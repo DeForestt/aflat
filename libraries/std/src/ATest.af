@@ -155,7 +155,7 @@ fn markFailure(const uni_string message) -> void {
 };
 
 // Accessor for the global fixture registry.
-export fn getFixtures() -> loan unordered_map::<adr,int> {
+export fn getFixtures() -> loan unordered_map::<adr, usize> {
     if fixtures == NULL {
         fixtures = new unordered_map::<adr,usize>();
     };
