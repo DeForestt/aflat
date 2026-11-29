@@ -44,7 +44,7 @@ unique class raw_buffer {
         return my;
     };
 
-    safe private fn address(const usize index) -> result::<adr> {
+    safe private fn address(const usize index) -> local result::<adr> {
         if index >= my.capacity {
             return res.reject::<adr>(new Error("Buffer index out of bounds"));
         };
@@ -150,7 +150,7 @@ unique class raw_buffer {
      * Non-unique classes and adr copy T bytes from value; adr callers pass ?pointer.
      * Unique arguments are consumed even on error. Other primitives pass by value.
      */
-    fn write(const usize index, const T value) -> local result::<bool> {
+    fn write(const usize index, const any value) -> local result::<bool> {
         const local LockGuard __guard = my.mutex.guard();
         mutable adr destination = NULL;
         const local result::<adr> checked = my.address(index);
