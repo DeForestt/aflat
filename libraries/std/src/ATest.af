@@ -44,7 +44,7 @@ shared class FixtureStruct {
     };
 };
 
-mutable unordered_map::<adr,int> fixtures = NULL;
+mutable unordered_map::<adr,usize> fixtures = NULL;
 mutable vector::<FixtureStruct> fixtureDefinitions = NULL;
 mutable Map fixtureData = NULL;
 
@@ -157,7 +157,7 @@ fn markFailure(const uni_string message) -> void {
 // Accessor for the global fixture registry.
 export fn getFixtures() -> loan unordered_map::<adr,int> {
     if fixtures == NULL {
-        fixtures = new unordered_map::<adr,int>();
+        fixtures = new unordered_map::<adr,usize>();
     };
     return fixtures;
 };
@@ -187,7 +187,7 @@ export fn tearDownFixtures() -> void {
     foreach key in keys {
         if built.has(key) {
             const any data = built.get(key).orElse(fn () panic("Fixture data not found"));
-            const int fixtureIndex = fixtures.get(key).expect("Fixture not found");
+            const usize fixtureIndex = fixtures.get(key).expect("Fixture not found");
             const FixtureStruct fixture = definitions.get(fixtureIndex).expect("Fixture definition not found");
             fixture.tearDown(data);
         };
@@ -212,7 +212,7 @@ export fn fix(const adr name, const adr setUp, * const adr tearDown) -> void {
     const let definitions = getFixtureDefinitions();
     if fixtures.has(name) {
         const let fixtureData = getFixtureData();
-        const int fixtureIndex = fixtures.get(name).expect("Fixture not found");
+        const usize fixtureIndex = fixtures.get(name).expect("Fixture not found");
         const FixtureStruct fixture = definitions.get(fixtureIndex).expect("Fixture definition not found");
         if fixtureData.has(name) {
             const any data = fixtureData.get(name).orElse(fn () panic("Fixture data not found"));
@@ -235,7 +235,7 @@ export fn getFixture(const uni_string name) -> loan any {
     };
     const let fixtures = getFixtures();
     const let definitions = getFixtureDefinitions();
-    const int fixtureIndex = fixtures.get(fixtureName).expect("Fixture not found");
+    const usize fixtureIndex = fixtures.get(fixtureName).expect("Fixture not found");
     const FixtureStruct fixture = definitions.get(fixtureIndex).expect("Fixture definition not found");
     const any data = fixture.setUp();
     fd.set(fixtureName, data);

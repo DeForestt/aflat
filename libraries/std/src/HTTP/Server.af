@@ -94,14 +94,14 @@ shared class Server {
             const string endpoint = msg.endpoint.copy();
             mutable HTTPMessage data = msg;
 
-            for int k = 0; k < self.middlewares.count(); k = k + 1 {
+            for usize k = 0; k < self.middlewares.count(); k = k + 1 {
                 const Middleware m = self.middlewares.get(k).expect("Middleware count currupted");
                 const adr implementation = m.implementations.get("before").or(NULL);
                 if implementation == NULL continue;
                 data = implementation(self, data);
             };
 
-            for int i = 0; i < self.endpoints.count(); i = i + 1 {
+            for usize i = 0; i < self.endpoints.count(); i = i + 1 {
                 const EndpointRef ref = self.endpoints.get(i).expect("Endpoint count currupted");
                 const Endpoint e = ref.get();
 
@@ -152,7 +152,7 @@ shared class Server {
                             r = $response.expect("HTTP handler response was unexpectedly empty");
                         };
 
-                        for int j = 0; j < self.middlewares.count(); j = j + 1 {
+                        for usize j = 0; j < self.middlewares.count(); j = j + 1 {
                             const Middleware m = self.middlewares.get(j).expect("Middleware count currupted");
                             const adr implementation = m.implementations.get("after").or(NULL);
                             if implementation == NULL continue;

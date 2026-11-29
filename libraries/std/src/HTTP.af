@@ -288,7 +288,7 @@ shared class HTTPMessage {
         my.statusMessage = other.statusMessage.copy();
         my.method = other.method;
 
-        for int i = 0; i < other.headers.count(); i = i + 1 {
+        for usize i = 0; i < other.headers.count(); i = i + 1 {
             const HTTPHeader header = other.headers.get(i).expect("Copy header failed");
             my.headers.push_back(header);
         };
@@ -311,13 +311,13 @@ shared class HTTPMessage {
         my.statusCode = firstLineParts.get(1).expect("Invalid HTTP message").copy();
         my.statusMessage = firstLineParts.get(2).expect("Invalid HTTP message").copy();
 
-        for int i = 3; i < firstLineParts.count(); i++ {
+        for usize i = 3; i < firstLineParts.count(); i++ {
             my.statusMessage = st.fString("%s %s", {my.statusMessage, firstLineParts.get(i)});
         };
 
         my.switch = false;
 
-        for int i = 0; i < lines.count(); i = i + 1 {
+        for usize i = 0; i < lines.count(); i = i + 1 {
             const string line = lines.get(i).expect("Invalid HTTP message").copy();
             if line == "\n" {
                 my.switch = true;
@@ -342,7 +342,7 @@ shared class HTTPMessage {
             string value = sections.get(1).expect("Invalid HTTP message").copy();
 
             if sections.count() > 2 {
-                for int j = 2; j < sections.count(); j = j + 1 {
+                for usize j = 2; j < sections.count(); j = j + 1 {
                     value = value + ":";
                     const string t = sections.get(j).expect("Invalid HTTP message").copy();
                     value = value + t;
@@ -489,7 +489,7 @@ shared class HTTPMessage {
     };
 
     string getHeader(const adr key) {
-        for int i = 0; i < my.headers.count(); i = i + 1 {
+        for usize i = 0; i < my.headers.count(); i = i + 1 {
             const HTTPHeader header = my.headers.get(i).expect("Get header failed");
             const string comp = new string(header.key);
             mutable string a = new string(header.key);
@@ -604,14 +604,14 @@ shared class HTTPRequest {
 
     private adr headersBuffer() {
         int total = 1;
-        for int i = 0; i < my.headers.count(); i = i + 1 {
+        for usize i = 0; i < my.headers.count(); i = i + 1 {
             const HTTPHeader header = my.headers.get(i).expect("Get header failed");
             total = total + str.len(header.key) + 2 + str.len(header.value) + 2;
         };
 
         const adr out = af_malloc(total);
         adr write = out;
-        for int i = 0; i < my.headers.count(); i = i + 1 {
+        for usize i = 0; i < my.headers.count(); i = i + 1 {
             const HTTPHeader header = my.headers.get(i).expect("Get header failed");
             af_memcpy(write, header.key, str.len(header.key));
             write = write + str.len(header.key);
@@ -720,7 +720,7 @@ shared class HTTPResponse {
         my.statusCode = other.statusCode.copy();
         my.body = other.body.copy();
 
-        for int i = 0; i < other.headers.count(); i = i + 1 {
+        for usize i = 0; i < other.headers.count(); i = i + 1 {
             const HTTPHeader header = other.headers.get(i).expect("Copy header failed");
             my.headers.push_back(header);
         };
@@ -747,7 +747,7 @@ shared class HTTPResponse {
 
     string getHeaders() {
         string ret = new string("");
-        for int i = 0; i < my.headers.count(); i = i + 1 {
+        for usize i = 0; i < my.headers.count(); i = i + 1 {
             const HTTPHeader header = my.headers.get(i).expect("Get header failed");
             ret = ret + header.key;
             ret = ret + ": ";

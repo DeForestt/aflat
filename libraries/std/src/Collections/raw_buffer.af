@@ -10,7 +10,7 @@ types(T)
  * Direct application use is a code smell: prefer vector or another owning collection.
  *
  * Owns its allocation, but DOES NOT enforce element ownership or track live slots.
- * my.type_sizehe enclosing collection must track initialization, length, moves and destruction,
+ * The enclosing collection must track initialization, length, moves and destruction,
  * clean up every live element, and prevent invalid loans and concurrent mutations.
  * Bounds checks cover capacity only. Reading uninitialized/taken/destroyed slots,
  * overwriting live unique values with write, or destroying a slot twice is invalid.
@@ -31,7 +31,14 @@ unique class raw_buffer {
     fn init(const usize capacity) -> Self {
         if capacity > 0 {
             assert(my.validate_capacity(capacity), "Buffer capacity exceeds byte-size limit");
-            my.head = af_malloc(capacity * my.type_size);
+            // af_malloc takes an int byte count (std.gs). A byte count
+            // that does not fit int cannot be allocated; the failed
+            // checked conversion leaves head NULL and trips the assert
+            // below, the documented allocation-failure path.
+            const local result::<int> byteCount = (capacity * my.type_size) as int;
+            if byteCount.isOk() {
+                my.head = af_malloc(byteCount.unwrap());
+            };
             assert(my.head != NULL, "Failed to allocate buffer");
         };
         return my;
@@ -69,7 +76,14 @@ unique class raw_buffer {
             return res.reject::<bool>(new Error("Buffer capacity exceeds byte-size limit"));
         };
 
-        const adr destination = af_malloc(newCapacity * my.type_size);
+        // af_malloc takes an int byte count (std.gs). A byte count that
+        // does not fit int cannot be allocated; report it through the
+        // same rejection as a NULL return below.
+        const local result::<int> byteCount = (newCapacity * my.type_size) as int;
+        if byteCount.isErr() {
+            return res.reject::<bool>(new Error("Failed to grow buffer"));
+        };
+        const adr destination = af_malloc(byteCount.unwrap());
 
         if destination == NULL {
             return res.reject::<bool>(
@@ -78,7 +92,10 @@ unique class raw_buffer {
         };
 
         if my.head != NULL {
-            af_memcpy(destination, my.head, my.capacity * my.type_size);
+            // The live buffer was allocated through af_malloc(int), so
+            // its byte count always fits int; this unwrap cannot fail.
+            const local result::<int> copyCount = (my.capacity * my.type_size) as int;
+            af_memcpy(destination, my.head, copyCount.unwrap());
             af_free(my.head);
         };
 
@@ -211,7 +228,7 @@ unique class raw_buffer {
 
     when (T is not primitive and T is unique)
     /** Destroy a live unique element in place; other types only get a bounds check.
-     * my.type_sizehe collection must mark the slot vacant. Bytes are not cleared.
+     * The collection must mark the slot vacant. Bytes are not cleared.
      */
     fn destroy(const usize index) -> local result::<bool> {
         const local LockGuard __guard = my.mutex.guard();
@@ -242,7 +259,7 @@ unique class raw_buffer {
 
     when (T is not primitive and T is unique)
     /** Take a live element; unique values move to a separate allocation without __copy__.
-     * my.type_sizehe collection must mark the slot vacant on success. Bytes are not cleared.
+     * The collection must mark the slot vacant on success. Bytes are not cleared.
      */
     fn take(const usize index) -> local result::<T> {
         const local LockGuard __guard = my.mutex.guard();
@@ -298,7 +315,7 @@ unique class raw_buffer {
     /**
      * Relocate a range within this buffer, allowing overlap. No allocation or hooks.
      * Source slots must be live; destination slots outside the source must be vacant.
-     * my.type_sizehe collection must mark source-only slots vacant and invalidate affected loans.
+     * The collection must mark source-only slots vacant and invalidate affected loans.
      * Empty ranges permit an index equal to capacity. Bytes are not cleared.
      */
     fn relocate(const usize source, const usize destination, const usize count) -> local result::<bool> {
@@ -356,7 +373,7 @@ unique class raw_buffer {
     when (T is not primitive)
     /**
      * Borrow a live class slot even when T has __copy__; never copies or owns T.
-     * my.type_sizehe lock ends on return. The collection must enforce the loan's lifetime.
+     * The lock ends on return. The collection must enforce the loan's lifetime.
      */
     fn borrow(const usize index) -> local result::<&T> {
         const local LockGuard __guard = my.mutex.guard();
@@ -377,8 +394,12 @@ unique class raw_buffer {
             return res.reject::<bool>(new Error("Buffer range out of bounds"));
         };
         if count > 0 {
+            // count <= my.capacity (checked above) and the source buffer
+            // was allocated through af_malloc(int), so the byte count
+            // always fits int; this unwrap cannot fail.
+            const local result::<int> copyCount = (count * my.type_size) as int;
             af_memcpy(destination.head + (destinationIndex * my.type_size),
-            my.head + (sourceIndex * my.type_size), count * my.type_size);
+            my.head + (sourceIndex * my.type_size), copyCount.unwrap());
         };
         return res.accept(true);
     };
@@ -386,7 +407,7 @@ unique class raw_buffer {
     /**
      * Move live slots into vacant slots of another buffer without allocating.
      * Does not consume either buffer, grow storage, clear bytes, or call hooks.
-     * my.type_sizehe collection must record the source as vacant after success.
+     * The collection must record the source as vacant after success.
      * Self-transfer uses relocate, including its overlap and empty-range rules.
      */
     fn transfer_to(const raw_buffer::<T> destination, const usize sourceIndex, const usize destinationIndex, const usize count) -> local result::<bool> {

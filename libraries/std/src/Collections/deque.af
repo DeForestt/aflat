@@ -19,22 +19,25 @@ types(T)
  */
 class deque {
     local private raw_buffer::<T> storage = raw_buffer::<T>(capasity);
-    private mutable int head_pointer = 0;
-    private mutable int count = 0;
+    private mutable usize head_pointer = 0;
+    private mutable usize count = 0;
 
 
-    fn init(int capasity) -> Self {
+    fn init(usize capasity) -> Self {
         return my;
     };
 
-    // Only called for nonempty deques. Avoid adding capacity to a large index.
-    private fn front_index() -> int {
-        mutable int front = my.head_pointer - my.count + 1;
-        if front < 0 {
-            let capacity = my.storage.capacity();
-            front = front + capacity;
+    // Only called for nonempty deques. Written so no intermediate can
+    // underflow in usize: when count <= head + 1 the front is a plain
+    // subtraction; otherwise the ring has wrapped and the front is
+    // head + 1 + (capacity - count), where every term is non-negative
+    // because count <= capacity.
+    private fn front_index() -> usize {
+        if my.count <= my.head_pointer + 1 {
+            return my.head_pointer + 1 - my.count;
         };
-        return front;
+        let capacity = my.storage.capacity();
+        return my.head_pointer + 1 + (capacity - my.count);
     };
 
     private fn ensure_room() -> local bool! {
@@ -43,11 +46,11 @@ class deque {
             return true;
         };
 
-        let max_capacity = 2147483647 / T;
+        let max_capacity = (-1 as wrap usize) / (T as wrap usize);
         if capacity == max_capacity {
             return res.reject::<bool>(new Error("Deque capacity limit reached"));
         };
-        mutable int next_capacity = 1;
+        mutable usize next_capacity = 1;
         if capacity > 0 {
             if capacity > max_capacity / 2 {
                 next_capacity = max_capacity;
@@ -69,12 +72,12 @@ class deque {
     };
 
     when (T is adr)
-    private fn write_value(int index, const T value) -> local bool! {
+    private fn write_value(usize index, const T value) -> local bool! {
         return my.storage.write(index, ?value);
     };
 
     when (T is primitive and T is not adr or T is not primitive and T is not unique)
-    private fn write_value(int index, const T value) -> local bool! {
+    private fn write_value(usize index, const T value) -> local bool! {
         return my.storage.write(index, value);
     };
 
@@ -107,10 +110,12 @@ class deque {
         };
         let __ready = my.ensure_room()!;
         let front = my.front_index();
-        mutable int put = front - 1;
+        mutable usize put = 0;
         if front == 0 {
             let capacity = my.storage.capacity();
             put = capacity - 1;
+        } else {
+            put = front - 1;
         };
         let written = my.write_value(put, value)!;
         my.count = my.count + 1;
@@ -124,10 +129,12 @@ class deque {
         };
         let __ready = my.ensure_room()!;
         let front = my.front_index();
-        mutable int put = front - 1;
+        mutable usize put = 0;
         if front == 0 {
             let capacity = my.storage.capacity();
             put = capacity - 1;
+        } else {
+            put = front - 1;
         };
         let written = my.storage.write(put, $value)!;
         my.count = my.count + 1;
@@ -273,8 +280,8 @@ class deque {
     fn del() -> void {
         if my.count > 0 {
             let capacity = my.storage.capacity();
-            mutable int index = my.front_index();
-            for mutable int remaining = my.count; remaining > 0; remaining = remaining - 1 {
+            mutable usize index = my.front_index();
+            for mutable usize remaining = my.count; remaining > 0; remaining = remaining - 1 {
                 my.storage.destroy(index).unwrap();
                 index = (index + 1) % capacity;
             };

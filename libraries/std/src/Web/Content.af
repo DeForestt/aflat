@@ -31,7 +31,7 @@ shared class Content {
         my.content = $my.cleanContent;
         mutable string buffer = my.content.copy();
 
-        for mutable int i = 0; i < my.bindings.count(); i = i + 1 {
+        for mutable usize i = 0; i < my.bindings.count(); i = i + 1 {
             const Bind binding = my.bindings.get(i).expect("Binding count corrupted");
             const string key = binding.key;
             const string val = binding.val;
