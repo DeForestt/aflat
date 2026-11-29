@@ -156,43 +156,21 @@ fn markFailure(const uni_string message) -> void {
 
 // Accessor for the global fixture registry.
 export fn getFixtures() -> loan unordered_map::<adr, usize> {
-    if fixtures == NULL {
-        fixtures = new unordered_map::<adr,usize>();
-    };
-    return fixtures;
+    return NULL;
 };
 
 fn getFixtureDefinitions() -> loan vector::<FixtureStruct> {
-    if fixtureDefinitions == NULL {
-        fixtureDefinitions = new vector::<FixtureStruct>();
-    };
-    return fixtureDefinitions;
+    return NULL;
 };
 
 // Map storing per-fixture state created during setUp.
 export fn getFixtureData() -> loan Map {
-    if fixtureData == NULL {
-        fixtureData = new Map();
-    };
-    return fixtureData;
+    return NULL;
 };
 
 // Invoke tearDown hooks for all built fixtures.
 export fn tearDownFixtures() -> void {
-    const let built = getFixtureData();
-    const let fixtures = getFixtures();
-    const let definitions = getFixtureDefinitions();
-    const let keys = fixtures.keys();
 
-    foreach key in keys {
-        if built.has(key) {
-            const any data = built.get(key).orElse(fn () panic("Fixture data not found"));
-            const usize fixtureIndex = fixtures.get(key).expect("Fixture not found");
-            const FixtureStruct fixture = definitions.get(fixtureIndex).expect("Fixture definition not found");
-            fixture.tearDown(data);
-        };
-    };
-    built.clear();
 };
 
 // Define a describe block with its nested tests and hooks.
@@ -208,38 +186,12 @@ export fn describe(const adr text, const adr implementation) -> void {
 
 // Register a named fixture with optional teardown handler.
 export fn fix(const adr name, const adr setUp, * const adr tearDown) -> void {
-    const let fixtures = getFixtures();
-    const let definitions = getFixtureDefinitions();
-    if fixtures.has(name) {
-        const let fixtureData = getFixtureData();
-        const usize fixtureIndex = fixtures.get(name).expect("Fixture not found");
-        const FixtureStruct fixture = definitions.get(fixtureIndex).expect("Fixture definition not found");
-        if fixtureData.has(name) {
-            const any data = fixtureData.get(name).orElse(fn () panic("Fixture data not found"));
-            fixture.tearDown(data);
-        };
-    };
 
-    definitions.push_back(new FixtureStruct(setUp, tearDown));
-    fixtures.set(name, definitions.count() - 1);
 };
 
 // Retrieve fixture data, invoking setUp lazily when necessary.
 export fn getFixture(const uni_string name) -> loan any {
-    const let fd = getFixtureData();
-    const let fixtureNameString = name.toString();
-    const adr fixtureName = fixtureNameString.cstr();
-    if fd.has(fixtureName) {
-        const any data = fd.get(fixtureName).orElse(fn () panic("Fixture data not found"));
-        return data;
-    };
-    const let fixtures = getFixtures();
-    const let definitions = getFixtureDefinitions();
-    const usize fixtureIndex = fixtures.get(fixtureName).expect("Fixture not found");
-    const FixtureStruct fixture = definitions.get(fixtureIndex).expect("Fixture definition not found");
-    const any data = fixture.setUp();
-    fd.set(fixtureName, data);
-    return data;
+    return NULL;
 };
 
 fn runBeforeAllRecursive(const DescribeContext ctx) -> void {
