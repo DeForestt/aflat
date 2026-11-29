@@ -32,12 +32,12 @@ unique class raw_buffer {
         if capacity > 0 {
             assert(my.validate_capacity(capacity), "Buffer capacity exceeds byte-size limit");
             // af_malloc takes an int byte count (std.gs). A byte count
-            // that does not fit int cannot be allocated; the failed
-            // checked conversion leaves head NULL and trips the assert
-            // below, the documented allocation-failure path.
-            const local result::<int> byteCount = (capacity * my.type_size) as int;
-            if byteCount.isOk() {
-                my.head = af_malloc(byteCount.unwrap());
+            // above INT_MAX cannot be allocated through that interface;
+            // leave head NULL so the assert below reports the failure.
+            // The guard makes the wrap conversion value-preserving.
+            const usize bytes = capacity * my.type_size;
+            if bytes <= 2147483647 {
+                my.head = af_malloc(bytes as wrap int);
             };
             assert(my.head != NULL, "Failed to allocate buffer");
         };
@@ -76,14 +76,15 @@ unique class raw_buffer {
             return res.reject::<bool>(new Error("Buffer capacity exceeds byte-size limit"));
         };
 
-        // af_malloc takes an int byte count (std.gs). A byte count that
-        // does not fit int cannot be allocated; report it through the
-        // same rejection as a NULL return below.
-        const local result::<int> byteCount = (newCapacity * my.type_size) as int;
-        if byteCount.isErr() {
+        // af_malloc takes an int byte count (std.gs). A byte count
+        // above INT_MAX cannot be allocated through that interface;
+        // report it through the same rejection as a NULL return below.
+        // The guard makes the wrap conversion value-preserving.
+        const usize bytes = newCapacity * my.type_size;
+        if bytes > 2147483647 {
             return res.reject::<bool>(new Error("Failed to grow buffer"));
         };
-        const adr destination = af_malloc(byteCount.unwrap());
+        const adr destination = af_malloc(bytes as wrap int);
 
         if destination == NULL {
             return res.reject::<bool>(
@@ -93,9 +94,9 @@ unique class raw_buffer {
 
         if my.head != NULL {
             // The live buffer was allocated through af_malloc(int), so
-            // its byte count always fits int; this unwrap cannot fail.
-            const local result::<int> copyCount = (my.capacity * my.type_size) as int;
-            af_memcpy(destination, my.head, copyCount.unwrap());
+            // its byte count always fits int; the wrap conversion
+            // cannot change it.
+            af_memcpy(destination, my.head, (my.capacity * my.type_size) as wrap int);
             af_free(my.head);
         };
 
@@ -396,10 +397,9 @@ unique class raw_buffer {
         if count > 0 {
             // count <= my.capacity (checked above) and the source buffer
             // was allocated through af_malloc(int), so the byte count
-            // always fits int; this unwrap cannot fail.
-            const local result::<int> copyCount = (count * my.type_size) as int;
+            // always fits int; the wrap conversion cannot change it.
             af_memcpy(destination.head + (destinationIndex * my.type_size),
-            my.head + (sourceIndex * my.type_size), copyCount.unwrap());
+            my.head + (sourceIndex * my.type_size), (count * my.type_size) as wrap int);
         };
         return res.accept(true);
     };
