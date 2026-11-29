@@ -10,7 +10,7 @@ types(T)
  * Direct application use is a code smell: prefer vector or another owning collection.
  *
  * Owns its allocation, but DOES NOT enforce element ownership or track live slots.
- * The enclosing collection must track initialization, length, moves and destruction,
+ * my.type_sizehe enclosing collection must track initialization, length, moves and destruction,
  * clean up every live element, and prevent invalid loans and concurrent mutations.
  * Bounds checks cover capacity only. Reading uninitialized/taken/destroyed slots,
  * overwriting live unique values with write, or destroying a slot twice is invalid.
@@ -19,36 +19,40 @@ types(T)
  */
 unique class raw_buffer {
     mutable private adr head = NULL;
-    mutable private int capacity = capacity;
+    mutable private usize capacity = capacity;
+    private usize type_size = T as wrap usize;
     private Lock mutex = new Lock();
 
+    private fn validate_capacity(usize capacity) -> bool {
+        return capacity <= (-1 as wrap usize) / my.type_size;
+    };
+
     /** Allocate uninitialized slots; invalid sizes/allocation failure panic. */
-    fn init(const int capacity) -> Self {
-        assert(capacity >= 0, "Buffer capacity must not be negative");
-        assert(capacity <= 2147483647 / T, "Buffer capacity exceeds byte-size limit");
+    fn init(const usize capacity) -> Self {
         if capacity > 0 {
-            my.head = af_malloc(capacity * T);
+            assert(my.validate_capacity(capacity), "Buffer capacity exceeds byte-size limit");
+            my.head = af_malloc(capacity * my.type_size);
             assert(my.head != NULL, "Failed to allocate buffer");
         };
         return my;
     };
 
-    safe private fn address(const int index) -> local result::<adr> {
-        if (index < 0) | (index >= my.capacity) {
+    safe private fn address(const usize index) -> result::<adr> {
+        if index >= my.capacity {
             return res.reject::<adr>(new Error("Buffer index out of bounds"));
         };
 
-        return res.accept(my.head + (index * T));
+        return res.accept(my.head + (index * my.type_size));
     };
 
     /** Number of allocated slots, not the number of live elements. */
-    safe fn capacity() -> int {
+    safe fn capacity() -> usize {
         const local LockGuard __guard = my.mutex.guard();
         return my.capacity;
     };
 
     /** Grow without constructing elements; invalidates all loans if storage moves. */
-    fn grow(const int newCapacity) -> local result::<bool> {
+    fn grow(const usize newCapacity) -> local result::<bool> {
         const local LockGuard __guard = my.mutex.guard();
 
         if newCapacity < my.capacity {
@@ -61,11 +65,11 @@ unique class raw_buffer {
             return res.accept(true);
         };
 
-        if newCapacity > 2147483647 / T {
+        if !my.validate_capacity(newCapacity) {
             return res.reject::<bool>(new Error("Buffer capacity exceeds byte-size limit"));
         };
 
-        const adr destination = af_malloc(newCapacity * T);
+        const adr destination = af_malloc(newCapacity * my.type_size);
 
         if destination == NULL {
             return res.reject::<bool>(
@@ -74,7 +78,7 @@ unique class raw_buffer {
         };
 
         if my.head != NULL {
-            af_memcpy(destination, my.head, my.capacity * T);
+            af_memcpy(destination, my.head, my.capacity * my.type_size);
             af_free(my.head);
         };
 
@@ -86,7 +90,7 @@ unique class raw_buffer {
 
     when (T is primitive)
     /** Read a live slot: primitive value, __copy__ result, or loan without __copy__. */
-    safe fn read(const int index) -> local result::<T> {
+    safe fn read(const usize index) -> local result::<T> {
         const local LockGuard __guard = my.mutex.guard();
         mutable adr val = NULL;
         const local result::<adr> checked = my.address(index);
@@ -98,7 +102,7 @@ unique class raw_buffer {
     };
 
     when (T is not primitive and T has __copy__)
-    safe fn read(const int index) -> local result::<T> {
+    safe fn read(const usize index) -> local result::<T> {
         const local LockGuard __guard = my.mutex.guard();
         mutable generic ptr = NULL;
         const local result::<adr> checked = my.address(index);
@@ -111,7 +115,7 @@ unique class raw_buffer {
     };
 
     when (T is not primitive and T missing __copy__)
-    fn read(const int index) -> local result::<&T> {
+    fn read(const usize index) -> local result::<&T> {
         const local LockGuard __guard = my.mutex.guard();
         const local result::<adr> checked = my.address(index);
         match $checked {
@@ -119,7 +123,7 @@ unique class raw_buffer {
             Ok(_) => {}
         };
         // Keep the returned loan tied to the buffer, not the temporary result.
-        const generic val = my.head + (index * T);
+        const generic val = my.head + (index * my.type_size);
         return res.accept::<&T>(val);
     };
 
@@ -129,7 +133,7 @@ unique class raw_buffer {
      * Non-unique classes and adr copy T bytes from value; adr callers pass ?pointer.
      * Unique arguments are consumed even on error. Other primitives pass by value.
      */
-    fn write(const int index, const any value) -> local result::<bool> {
+    fn write(const usize index, const T value) -> local result::<bool> {
         const local LockGuard __guard = my.mutex.guard();
         mutable adr destination = NULL;
         const local result::<adr> checked = my.address(index);
@@ -144,7 +148,7 @@ unique class raw_buffer {
     };
 
     when (T is not primitive and T is unique)
-    fn write(const int index, const T &&value) -> local result::<bool> {
+    fn write(const usize index, const T &&value) -> local result::<bool> {
         const local LockGuard __guard = my.mutex.guard();
         mutable adr destination = NULL;
         const local result::<adr> checked = my.address(index);
@@ -160,7 +164,7 @@ unique class raw_buffer {
     };
 
     when (T is primitive and T is not adr)
-    fn write(const int index, const T value) -> local result::<bool> {
+    fn write(const usize index, const T value) -> local result::<bool> {
         const local LockGuard __guard = my.mutex.guard();
         mutable adr destination = NULL;
         const local result::<adr> checked = my.address(index);
@@ -176,12 +180,12 @@ unique class raw_buffer {
 
     when (T is not primitive and T is not unique or T is adr)
     /** Replace a live slot; only unique elements have their old destructor called. */
-    fn replace(const int index, const any value) -> local result::<bool> {
+    fn replace(const usize index, const any value) -> local result::<bool> {
         return my.write(index, value);
     };
 
     when (T is not primitive and T is unique)
-    fn replace(const int index, const T &&value) -> local result::<bool> {
+    fn replace(const usize index, const T &&value) -> local result::<bool> {
         const local LockGuard __guard = my.mutex.guard();
         mutable adr destination = NULL;
         const local result::<adr> checked = my.address(index);
@@ -201,15 +205,15 @@ unique class raw_buffer {
     };
 
     when (T is primitive and T is not adr)
-    fn replace(const int index, const T value) -> local result::<bool> {
+    fn replace(const usize index, const T value) -> local result::<bool> {
         return my.write(index, value);
     };
 
     when (T is not primitive and T is unique)
     /** Destroy a live unique element in place; other types only get a bounds check.
-     * The collection must mark the slot vacant. Bytes are not cleared.
+     * my.type_sizehe collection must mark the slot vacant. Bytes are not cleared.
      */
-    fn destroy(const int index) -> local result::<bool> {
+    fn destroy(const usize index) -> local result::<bool> {
         const local LockGuard __guard = my.mutex.guard();
         mutable generic obj = NULL;
         const local result::<adr> checked = my.address(index);
@@ -225,7 +229,7 @@ unique class raw_buffer {
     };
 
     when (T is primitive or T is not unique)
-    fn destroy(const int index) -> local result::<bool> {
+    fn destroy(const usize index) -> local result::<bool> {
         const local LockGuard __guard = my.mutex.guard();
         const local result::<adr> checked = my.address(index);
         match $checked {
@@ -238,9 +242,9 @@ unique class raw_buffer {
 
     when (T is not primitive and T is unique)
     /** Take a live element; unique values move to a separate allocation without __copy__.
-     * The collection must mark the slot vacant on success. Bytes are not cleared.
+     * my.type_sizehe collection must mark the slot vacant on success. Bytes are not cleared.
      */
-    fn take(const int index) -> local result::<T> {
+    fn take(const usize index) -> local result::<T> {
         const local LockGuard __guard = my.mutex.guard();
         mutable adr source = NULL;
         const local result::<adr> checked = my.address(index);
@@ -266,7 +270,7 @@ unique class raw_buffer {
     };
 
     when (T is not primitive and T is not unique)
-    fn take(const int index) -> local result::<T> {
+    fn take(const usize index) -> local result::<T> {
         const local LockGuard __guard = my.mutex.guard();
         mutable generic source = NULL;
         const local result::<adr> checked = my.address(index);
@@ -279,13 +283,13 @@ unique class raw_buffer {
     };
 
     when (T is primitive)
-    fn take(const int index) -> local result::<T> {
+    fn take(const usize index) -> local result::<T> {
         return my.read(index);
     };
 
     // Check subtraction only after validating start; never add unchecked counts.
-    private fn contains_range(const int start, const int count) -> bool {
-        if (start < 0) | (count < 0) | (start > my.capacity) {
+    private fn contains_range(const usize start, const usize count) -> bool {
+        if start > my.capacity {
             return false;
         };
         return count <= my.capacity - start;
@@ -294,10 +298,10 @@ unique class raw_buffer {
     /**
      * Relocate a range within this buffer, allowing overlap. No allocation or hooks.
      * Source slots must be live; destination slots outside the source must be vacant.
-     * The collection must mark source-only slots vacant and invalidate affected loans.
+     * my.type_sizehe collection must mark source-only slots vacant and invalidate affected loans.
      * Empty ranges permit an index equal to capacity. Bytes are not cleared.
      */
-    fn relocate(const int source, const int destination, const int count) -> local result::<bool> {
+    fn relocate(const usize source, const usize destination, const usize count) -> local result::<bool> {
         const local LockGuard __guard = my.mutex.guard();
         const bool sourceValid = my.contains_range(source, count);
         const bool destinationValid = my.contains_range(destination, count);
@@ -310,21 +314,21 @@ unique class raw_buffer {
 
         // Copy whole slots in the direction that preserves unread source bytes.
         if destination > source {
-            for mutable int i = count; i > 0; i = i - 1 {
-                af_memcpy(my.head + ((destination + i - 1) * T),
-                my.head + ((source + i - 1) * T), T);
+            for mutable usize i = count; i > 0; i = i - 1 {
+                af_memcpy(my.head + ((destination + i - 1) * my.type_size),
+                my.head + ((source + i - 1) * my.type_size), T);
             };
         } else {
-            for mutable int i = 0; i < count; i = i + 1 {
-                af_memcpy(my.head + ((destination + i) * T),
-                my.head + ((source + i) * T), T);
+            for mutable usize i = 0; i < count; i = i + 1 {
+                af_memcpy(my.head + ((destination + i) * my.type_size),
+                my.head + ((source + i) * my.type_size), T);
             };
         };
         return res.accept(true);
     };
 
     /** Swap two live slots without allocation, __copy__, or destruction. */
-    fn swap(const int left, const int right) -> local result::<bool> {
+    fn swap(const usize left, const usize right) -> local result::<bool> {
         const local LockGuard __guard = my.mutex.guard();
         const bool leftValid = my.contains_range(left, 1);
         const bool rightValid = my.contains_range(right, 1);
@@ -336,9 +340,9 @@ unique class raw_buffer {
         };
 
         // A byte-sized local scratch works for every T without constructing a T.
-        const adr first = my.head + (left * T);
-        const adr second = my.head + (right * T);
-        for mutable int i = 0; i < T; i = i + 1 {
+        const adr first = my.head + (left * my.type_size);
+        const adr second = my.head + (right * my.type_size);
+        for mutable usize i = 0; i < my.type_size; i = i + 1 {
             const adr a = first + i;
             const adr b = second + i;
             const byte saved = a as byte;
@@ -352,29 +356,29 @@ unique class raw_buffer {
     when (T is not primitive)
     /**
      * Borrow a live class slot even when T has __copy__; never copies or owns T.
-     * The lock ends on return. The collection must enforce the loan's lifetime.
+     * my.type_sizehe lock ends on return. The collection must enforce the loan's lifetime.
      */
-    fn borrow(const int index) -> local result::<&T> {
+    fn borrow(const usize index) -> local result::<&T> {
         const local LockGuard __guard = my.mutex.guard();
         const local result::<adr> checked = my.address(index);
         match $checked {
             Err(&&err) => return res.reject::<&T>($err),
             Ok(_) => {}
         };
-        const generic value = my.head + (index * T);
+        const generic value = my.head + (index * my.type_size);
         return res.accept::<&T>(value);
     };
 
     // Both buffer locks must be held by transfer_to before entering this helper.
-    private fn transfer_locked(const raw_buffer::<T> destination, const int sourceIndex, const int destinationIndex, const int count) -> local result::<bool> {
+    private fn transfer_locked(const raw_buffer::<T> destination, const usize sourceIndex, const usize destinationIndex, const usize count) -> local result::<bool> {
         const bool sourceValid = my.contains_range(sourceIndex, count);
         const bool destinationValid = destination.contains_range(destinationIndex, count);
         if (sourceValid == false) | (destinationValid == false) {
             return res.reject::<bool>(new Error("Buffer range out of bounds"));
         };
         if count > 0 {
-            af_memcpy(destination.head + (destinationIndex * T),
-            my.head + (sourceIndex * T), count * T);
+            af_memcpy(destination.head + (destinationIndex * my.type_size),
+            my.head + (sourceIndex * my.type_size), count * my.type_size);
         };
         return res.accept(true);
     };
@@ -382,10 +386,10 @@ unique class raw_buffer {
     /**
      * Move live slots into vacant slots of another buffer without allocating.
      * Does not consume either buffer, grow storage, clear bytes, or call hooks.
-     * The collection must record the source as vacant after success.
+     * my.type_sizehe collection must record the source as vacant after success.
      * Self-transfer uses relocate, including its overlap and empty-range rules.
      */
-    fn transfer_to(const raw_buffer::<T> destination, const int sourceIndex, const int destinationIndex, const int count) -> local result::<bool> {
+    fn transfer_to(const raw_buffer::<T> destination, const usize sourceIndex, const usize destinationIndex, const usize count) -> local result::<bool> {
         const adr selfAddress = ?my.capacity;
         const adr otherAddress = ?destination.capacity;
         if selfAddress == otherAddress {
