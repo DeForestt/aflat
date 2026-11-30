@@ -1909,7 +1909,9 @@ fn main() -> int { return 0; };
   REQUIRE(built);
   // Error stores four pointers, its _hasMessage bool, and the Render
   // decorator's inline int: 32 + 1 + 4 realized as a 40-byte allocation.
-  CHECK(text.find("movl\t$40,%eax") != std::string::npos);
+  // af_malloc takes a usize size, so the size is materialized with a
+  // 64-bit move.
+  CHECK(text.find("movq\t$40,%rax") != std::string::npos);
   CHECK(text.find("call\tpub_Error_init") != std::string::npos);
 }
 
