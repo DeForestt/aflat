@@ -217,6 +217,8 @@ void ensureLazyConcreteGenericMethod(CodeGenerator &generator, Class *cls,
   generator.generatedFunctionNames().erase(emissionKey);
   auto saveEmittingLazyMethod = generator.emittingLazyConcreteMethod();
   generator.emittingLazyConcreteMethod() = true;
+  InstantiationScope instantiationScope(
+      generator, generator.makeClassInstantiationFrame(cls, func->logicalLine));
   auto bodyFile = generator.GenSTMT(body);
   generator.emittingLazyConcreteMethod() = saveEmittingLazyMethod;
   if (bodyFile.text.count == 0 && !bodyFile.hasLambda)

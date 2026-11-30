@@ -29,6 +29,41 @@ std::string lifecycleEmissionKey(std::string label) {
   return label;
 }
 
+// The first line of a template body: the smallest positive logical
+// line among its direct members. Used as a frame's fallback line for
+// alerts raised before any statement line is current (class layout).
+int firstBodyLine(ast::Statement *stmt) {
+  if (stmt == nullptr)
+    return 0;
+  if (auto *seq = dynamic_cast<ast::Sequence *>(stmt)) {
+    const int a = firstBodyLine(seq->Statement1);
+    const int b = firstBodyLine(seq->Statement2);
+    if (a <= 0)
+      return b;
+    if (b <= 0)
+      return a;
+    return std::min(a, b);
+  }
+  return stmt->logicalLine;
+}
+
+CodeGenerator::InstantiationFrame makeInstantiationFrame(
+    CodeGenerator &generator, const std::string &templateFile,
+    const std::string &templateSource, const std::string &baseName,
+    const std::vector<std::string> &types,
+    const std::unordered_map<std::string, std::string> &genericMap,
+    int definitionLine) {
+  CodeGenerator::InstantiationFrame frame;
+  frame.description = describeInstantiation(baseName, types);
+  frame.definitionFile = templateFile;
+  frame.definitionSource = templateSource;
+  frame.genericMap = genericMap;
+  frame.definitionLine = definitionLine;
+  std::tie(frame.siteFile, frame.siteLine, frame.siteSource) =
+      generator.instantiationSite();
+  return frame;
+}
+
 void emitGenericLifecycleMethod(CodeGenerator &generator, Class *cls,
                                 const std::string &methodName,
                                 asmc::File &output) {
@@ -81,6 +116,9 @@ void emitGenericLifecycleMethod(CodeGenerator &generator, Class *cls,
   generator.generatedFunctionNames().erase(emissionKey);
   const auto savedEmittingLazy = generator.emittingLazyConcreteMethod();
   generator.emittingLazyConcreteMethod() = true;
+  InstantiationScope instantiationScope(
+      generator,
+      generator.makeClassInstantiationFrame(cls, method->logicalLine));
   auto bodyFile = generator.GenSTMT(body);
   generator.emittingLazyConcreteMethod() = savedEmittingLazy;
   if (bodyFile.text.count == 0 && !bodyFile.hasLambda)
@@ -143,6 +181,34 @@ void CodeGenerator::ensureGenericMethod(Class *cls,
   emitGenericLifecycleMethod(*this, cls, methodName, output);
 }
 
+CodeGenerator::InstantiationFrame
+CodeGenerator::makeClassInstantiationFrame(Class *cls, int definitionLine) {
+  InstantiationFrame frame;
+  if (cls == nullptr)
+    return frame;
+  frame.definitionFile = cls->templateModuleFile.empty()
+                             ? this->diagnosticFile()
+                             : cls->templateModuleFile;
+  frame.definitionSource = cls->templateModuleSource.empty()
+                               ? this->source()
+                               : cls->templateModuleSource;
+  auto parsed = gen::utils::parseGenericName(cls->Ident, *this);
+  const std::string baseName = std::get<0>(parsed);
+  const std::vector<std::string> types = std::get<1>(parsed);
+  frame.description = describeInstantiation(baseName, types);
+  auto generic = genericTypes().find(baseName);
+  if (generic != genericTypes().end() && generic->second != nullptr) {
+    const auto &params = generic->second->genericTypes;
+    for (size_t i = 0; i < params.size() && i < types.size(); ++i)
+      frame.genericMap[params[i]] = types[i];
+  }
+  frame.genericMap["Self"] = cls->Ident;
+  frame.definitionLine = definitionLine;
+  std::tie(frame.siteFile, frame.siteLine, frame.siteSource) =
+      this->instantiationSite();
+  return frame;
+}
+
 Type **CodeGenerator::instantiateGenericClass(
     ast::Class *cls, const std::vector<std::string> &types,
     std::string &newName, asmc::File &OutputFile) {
@@ -165,7 +231,10 @@ Type **CodeGenerator::instantiateGenericClass(
   // Most requests resolve an existing specialization. Avoid retaining a copy
   // of its entire template AST in the compilation arena for each lookup.
   if (auto result = typeList()[newName]) {
-    ensureGenericLifecycleMethod(dynamic_cast<Class *>(*result), OutputFile);
+    auto *concrete = dynamic_cast<Class *>(*result);
+    InstantiationScope instantiationScope(
+        *this, makeClassInstantiationFrame(concrete, cls->logicalLine));
+    ensureGenericLifecycleMethod(concrete, OutputFile);
     return result;
   }
   auto classStatement = dynamic_cast<ast::Class *>(ast::deepCopy(cls));
@@ -177,14 +246,12 @@ Type **CodeGenerator::instantiateGenericClass(
   const std::string templateSource = cls->templateModuleSource.empty()
                                          ? this->source()
                                          : cls->templateModuleSource;
-  location.file = templateFile + " (generated template " + newName + ")";
+  location.file = templateFile;
   location.source = templateSource;
   location.generatedFromFile = this->diagnosticFile();
   location.generatedFromSource = this->source();
   location.generatedFromLine = this->logicalLine();
-  location.description = "template `" + cls->ident.ident + "`";
-  if (!types.empty())
-    location.description += " with types `" + joinTypes(types) + "`";
+  location.description = describeInstantiation(cls->ident.ident, types);
 
   classStatement->replaceTypes(genericMap);
   classStatement->ident.ident = newName;
@@ -216,6 +283,13 @@ Type **CodeGenerator::instantiateGenericClass(
         cls->templateModuleRoot, cls->templateModuleRoot, *this,
         cls->templateModuleCwd, cls->templateNamespaceMap, *OutputFile.lambdas);
   }
+  const int definitionLine = classStatement->logicalLine > 0
+                                 ? classStatement->logicalLine
+                                 : firstBodyLine(classStatement->statement);
+  InstantiationScope instantiationScope(
+      *this, makeInstantiationFrame(*this, templateFile, templateSource,
+                                    cls->ident.ident, types, genericMap,
+                                    definitionLine));
   OutputFile.lambdas->operator<<(this->GenSTMT(classStatement));
   auto result = typeList()[newName];
   auto *concreteClass =

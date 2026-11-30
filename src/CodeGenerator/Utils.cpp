@@ -2,6 +2,8 @@
 
 #include <unistd.h>
 
+#include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <unordered_map>
 
@@ -478,4 +480,60 @@ gen::utils::parseGenericName(const std::string &name,
   }
 
   return {base, actualTypes};
+}
+
+std::string gen::utils::substituteTemplateTypes(
+    const std::string &text,
+    const std::unordered_map<std::string, std::string> &genericMap) {
+  if (text.empty() || genericMap.empty())
+    return text;
+  std::vector<std::pair<std::string, std::string>> subs(genericMap.begin(),
+                                                        genericMap.end());
+  std::sort(subs.begin(), subs.end(), [](const auto &a, const auto &b) {
+    return a.first.size() > b.first.size();
+  });
+  auto isWordChar = [](char c) {
+    return std::isalnum(static_cast<unsigned char>(c)) || c == '_';
+  };
+  std::string out;
+  out.reserve(text.size());
+  size_t i = 0;
+  while (i < text.size()) {
+    bool replaced = false;
+    if (isWordChar(text[i]) && (i == 0 || !isWordChar(text[i - 1]))) {
+      for (const auto &[param, concrete] : subs) {
+        if (param.empty())
+          continue;
+        if (text.compare(i, param.size(), param) == 0 &&
+            (i + param.size() >= text.size() ||
+             !isWordChar(text[i + param.size()]))) {
+          out += concrete;
+          i += param.size();
+          replaced = true;
+          break;
+        }
+      }
+    }
+    if (!replaced) {
+      out += text[i];
+      ++i;
+    }
+  }
+  return out;
+}
+
+std::string
+gen::utils::describeInstantiation(const std::string &name,
+                                  const std::vector<std::string> &types) {
+  std::string description = "template `" + name + "`";
+  if (!types.empty()) {
+    description += " with types `";
+    for (size_t i = 0; i < types.size(); ++i) {
+      if (i > 0)
+        description += ", ";
+      description += types[i];
+    }
+    description += "`";
+  }
+  return description;
 }

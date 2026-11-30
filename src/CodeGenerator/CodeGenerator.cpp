@@ -200,6 +200,7 @@ struct gen::CodeGenerator::Impl {
   InferredTypeCallback inferredTypeCallback;
   std::optional<ast::SourceLocation> currentSourceLocation;
   std::vector<std::optional<ast::SourceLocation>> sourceLocationStack;
+  std::vector<InstantiationFrame> instantiationStack;
   std::filesystem::path cwd;
   links::LinkedList<std::string> breakContext;
   links::LinkedList<std::string> continueContext;
@@ -217,6 +218,37 @@ bool gen::CodeGenerator::traceAlert = false;
 
 void gen::CodeGenerator::enableAlertTrace(bool enable) { traceAlert = enable; }
 
+void gen::CodeGenerator::pushInstantiationFrame(InstantiationFrame frame) {
+  // A frame with neither a description nor a definition file carries
+  // no provenance (e.g. a null class); pushing it would only shadow
+  // the frames below it.
+  if (frame.description.empty() && frame.definitionFile.empty())
+    return;
+  impl->instantiationStack.push_back(std::move(frame));
+}
+
+void gen::CodeGenerator::popInstantiationFrame() {
+  if (!impl->instantiationStack.empty())
+    impl->instantiationStack.pop_back();
+}
+
+const std::vector<gen::CodeGenerator::InstantiationFrame> &
+gen::CodeGenerator::instantiationStack() const {
+  return impl->instantiationStack;
+}
+
+std::tuple<std::string, int, std::string>
+gen::CodeGenerator::instantiationSite() const {
+  if (impl->currentSourceLocation.has_value())
+    return {impl->currentSourceLocation->file, impl->logicalLine,
+            impl->currentSourceLocation->source};
+  if (!impl->instantiationStack.empty()) {
+    const auto &frame = impl->instantiationStack.back();
+    return {frame.definitionFile, impl->logicalLine, frame.definitionSource};
+  }
+  return {impl->diagnosticFile, impl->logicalLine, impl->source};
+}
+
 void gen::CodeGenerator::alert(std::string message, bool error,
                                const char *file, int line) {
   if (traceAlert && file) {
@@ -228,6 +260,33 @@ void gen::CodeGenerator::alert(std::string message, bool error,
       std::cerr << symbols[i] << std::endl;
     free(symbols);
   }
+  // When a template body is being generated, the truthful primary
+  // location lives in the innermost instantiation frame: on the lazy
+  // generation paths the generator's logical line already walks the
+  // template's own lines, but the current location (if any) belongs to
+  // the caller, so file and source must come from the frame. A current
+  // location that already names the definition file (the eager class
+  // path), or that carries some other provenance (a transform's), is
+  // kept as the primary location; the frames still contribute their
+  // notes below.
+  const auto &frames = impl->instantiationStack;
+  const auto &location = impl->currentSourceLocation;
+  auto primaryLocation = [&]() -> std::tuple<std::string, int, std::string> {
+    if (!frames.empty()) {
+      const auto &frame = frames.back();
+      int line = impl->logicalLine;
+      if (line <= 0)
+        line = frame.definitionLine;
+      if (location.has_value() && location->file == frame.definitionFile)
+        return {location->file, line, location->source};
+      if (location.has_value() && location->file != impl->diagnosticFile)
+        return {location->file, impl->logicalLine, location->source};
+      return {frame.definitionFile, line, frame.definitionSource};
+    }
+    if (location.has_value())
+      return {location->file, impl->logicalLine, location->source};
+    return {impl->diagnosticFile, impl->logicalLine, impl->source};
+  };
   if (error) {
     impl->errorFlag = true;
     std::string context;
@@ -235,7 +294,36 @@ void gen::CodeGenerator::alert(std::string message, bool error,
       context += "in class " + impl->scope->Ident + ": ";
     if (!impl->globalScope && impl->currentFunction != nullptr)
       context += "in function " + impl->currentFunction->ident.ident + ": ";
-    const auto &location = impl->currentSourceLocation;
+    if (!frames.empty()) {
+      const auto &frame = frames.back();
+      const auto [file, line, source] = primaryLocation();
+      error::report(file, line, context + message, source);
+      // The source as instantiated: the same window with the real
+      // types filled in, so the reader sees the code the compiler was
+      // actually generating.
+      if (!frame.genericMap.empty() && line > 0 &&
+          file == frame.definitionFile) {
+        std::cout << "instantiated as " << frame.description << ":\n";
+        error::report(frame.definitionFile, line, "instantiated source",
+                      gen::utils::substituteTemplateTypes(
+                          frame.definitionSource, frame.genericMap));
+      }
+      // The instantiation chain, innermost first.
+      constexpr size_t maxChainFrames = 8;
+      size_t shown = 0;
+      for (auto it = frames.rbegin();
+           it != frames.rend() && shown < maxChainFrames; ++it, ++shown) {
+        std::cout << "generated from " << it->description << ":\n";
+        error::report(it->siteFile, it->siteLine, "generation site",
+                      it->siteSource);
+      }
+      if (frames.size() > shown)
+        std::cout << "  ... and " << (frames.size() - shown)
+                  << " more instantiation(s)\n";
+      throw err::Exception("Line: " + std::to_string(line) + " " + context +
+                           message + " (in instantiation of " +
+                           frame.description + ")");
+    }
     if (location.has_value()) {
       error::report(location->file, impl->logicalLine, context + message,
                     location->source);
@@ -260,14 +348,8 @@ void gen::CodeGenerator::alert(std::string message, bool error,
       context += "in class " + impl->scope->Ident + ": ";
     if (!impl->globalScope && impl->currentFunction != nullptr)
       context += "in function " + impl->currentFunction->ident.ident + ": ";
-    const auto &location = impl->currentSourceLocation;
-    if (location.has_value()) {
-      error::warn(location->file, impl->logicalLine, context + message,
-                  location->source);
-    } else {
-      error::warn(impl->diagnosticFile, impl->logicalLine, context + message,
-                  impl->source);
-    }
+    const auto [file, line, source] = primaryLocation();
+    error::warn(file, line, context + message, source);
   }
 };
 

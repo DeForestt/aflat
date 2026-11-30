@@ -30,6 +30,27 @@ public:
   using InferredTypeCallback = std::function<void(
       const std::string &, const std::string &, const ast::Type &, int)>;
 
+  // One generic instantiation whose body is currently being generated.
+  // Frames form a stack (nested instantiations nest), and `alert`
+  // renders diagnostics against the innermost frame: the template's
+  // definition file and source, the source with the real types filled
+  // in, and the chain of instantiation sites that led here. Frames are
+  // pushed by every path that generates a specialized body — class
+  // instantiation, lazy concrete/lifecycle method emission, and
+  // generic function specialization.
+  struct InstantiationFrame {
+    std::string description; // template `Name` with types `A, B`
+    std::string definitionFile;
+    std::string definitionSource;
+    std::unordered_map<std::string, std::string> genericMap;
+    // Fallback line in the definition file for alerts raised before
+    // any statement line is current (e.g. during class layout).
+    int definitionLine = 0;
+    std::string siteFile;
+    int siteLine = 0;
+    std::string siteSource;
+  };
+
   struct EnvState {
     links::LinkedList<Symbol> SymbolTable;
     links::LinkedList<Symbol> GlobalSymbolTable;
@@ -115,6 +136,20 @@ public:
   void alert(std::string message, bool error = true, const char *file = nullptr,
              int line = 0);
   static void enableAlertTrace(bool enable);
+  void pushInstantiationFrame(InstantiationFrame frame);
+  void popInstantiationFrame();
+  const std::vector<InstantiationFrame> &instantiationStack() const;
+  // Build the frame for generating a body of the concrete generic
+  // class `cls` (its Ident carries the type arguments). The site is
+  // the generator's current diagnostic position. `definitionLine` is a
+  // fallback line in the definition file (see InstantiationFrame).
+  InstantiationFrame makeClassInstantiationFrame(gen::Class *cls,
+                                                 int definitionLine = 0);
+  // The (file, line, source) of the code currently being generated
+  // from: the active source location when there is one, else the
+  // innermost instantiation frame's definition file (the line counter
+  // walks that file's lines), else the module being compiled.
+  std::tuple<std::string, int, std::string> instantiationSite() const;
   gen::Type **instantiateGenericClass(ast::Class *cls,
                                       const std::vector<std::string> &types,
                                       std::string &newName,
@@ -241,6 +276,25 @@ private:
   static bool traceAlert;
   struct Impl;
   std::unique_ptr<Impl> impl;
+};
+
+// RAII guard for one InstantiationFrame, in the style of the source
+// location scopes used by GenSTMT/GenExpr.
+class InstantiationScope {
+public:
+  InstantiationScope(CodeGenerator &generator,
+                     CodeGenerator::InstantiationFrame frame)
+      : generator(generator) {
+    generator.pushInstantiationFrame(std::move(frame));
+  }
+
+  ~InstantiationScope() { generator.popInstantiationFrame(); }
+
+  InstantiationScope(const InstantiationScope &) = delete;
+  InstantiationScope &operator=(const InstantiationScope &) = delete;
+
+private:
+  CodeGenerator &generator;
 };
 } // namespace gen
 

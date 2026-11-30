@@ -40,6 +40,22 @@ using GenericNameConstruct = std::tuple<std::string, std::vector<std::string>>;
 std::tuple<std::string, std::vector<std::string>>
 parseGenericName(const std::string &name, CodeGenerator &generator);
 
+// Render source text as the compiler instantiated it: every template
+// parameter name in `genericMap` is replaced by its concrete type.
+// Replacement is textual and word-boundary based (longest parameter
+// names first, so `T` cannot clobber `T2`); it deliberately does not
+// re-print the AST, so the user's own formatting is preserved. Used
+// only for diagnostic rendering — never for code generation.
+std::string substituteTemplateTypes(
+    const std::string &text,
+    const std::unordered_map<std::string, std::string> &genericMap);
+
+// "template `Name` with types `A, B`" (or just "template `Name`" when
+// the type list is empty): the human-readable description of one
+// instantiation, shared by every diagnostic that reports one.
+std::string describeInstantiation(const std::string &name,
+                                  const std::vector<std::string> &types);
+
 template <typename T> std::string toString(const T &value) {
   std::stringstream ss;
   ss << value;
