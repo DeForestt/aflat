@@ -139,11 +139,8 @@ static void af_registry_remove(af_allocation_header *header,
         header->fields.active_previous;
 }
 
-void *af_malloc(int size) {
-  if (size < 0)
-    return NULL;
-
-  const size_t requested = (size_t)size;
+void *af_malloc(size_t size) {
+  const size_t requested = size;
   if (requested > SIZE_MAX - sizeof(af_allocation_header))
     return NULL;
 
@@ -193,11 +190,9 @@ int af_free(void *pointer) {
   return 0;
 }
 
-void *af_realloc(void *pointer, int size) {
+void *af_realloc(void *pointer, size_t size) {
   if (pointer == NULL)
     return af_malloc(size);
-  if (size < 0)
-    return NULL;
 
   pthread_mutex_lock(&af_registry_mutex);
   af_allocation_header *header = af_registry_find(pointer, NULL);
@@ -206,7 +201,7 @@ void *af_realloc(void *pointer, int size) {
     return NULL;
   }
   const size_t previous_size = header->fields.size;
-  if (previous_size >= (size_t)size) {
+  if (previous_size >= size) {
     pthread_mutex_unlock(&af_registry_mutex);
     return pointer;
   }
