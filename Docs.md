@@ -278,23 +278,58 @@ small `truncateToInt` helper (a raw read of the value's low bytes, the
 same pointer-cast read as `ascii`) at the former `0 +` sites, and
 `as wrap` is the spelling to prefer in new code.
 
-### Collection sizes are `usize`
+## Template error messages
 
-The standard collections — `raw_buffer`, `vector`, `deque`, and
-`unordered_map` — now use `usize` for every size, count, capacity, and
-index in their public APIs. `count()` and `capacity()` return `usize`,
-index parameters are `usize`, and `deque`/`unordered_map` counts are
-`usize` as well. String lengths are unchanged: they stay `int`.
+When code generation fails inside a generic class or function
+instantiation, the diagnostic is reported against the file the template
+was **defined** in — not the file that instantiated it — and shows:
 
-Code that indexes collections has to follow. Loop counters that index a
-collection should be `usize` (or be converted explicitly at the call
-site); an `int` counter no longer converts implicitly, because a
-negative counter is exactly the bug the type change exists to catch.
-Negative indices are now compile-time diagnostics rather than runtime
-errors. The old 2 GiB element cap is gone: growth is bounded by the
-`usize` byte-size limit. (The allocator interface still takes an `int`
-byte count, and `raw_buffer` guards that crossing so an oversized
-request fails as an allocation failure instead of wrapping.)
+1. the definition file and line, with the template's own source;
+2. an `instantiated source` rendering of the same source with each
+   template parameter replaced by the concrete type of the failing
+   instantiation;
+3. the instantiation site as a `generation site` note. For nested
+   generics the notes form a chain, innermost instantiation first.
+
+```aflat
+// defs.af
+types(T)
+class Sizer {
+    usize type_size = T as wrap usize;
+    fn init() -> Self { return my; };
+};
+
+// main.af
+import Sizer from "./defs";
+fn main() -> int {
+    let s = new Sizer::<int>();
+    return 0;
+};
+```
+
+The failing cast operand is the template parameter itself, so this
+reports:
+
+```
+error: defs.af:3: in class Sizer<int>: in function init: variable not found T
+ --> defs.af:3
+    3 |     usize type_size = T as wrap usize;
+
+instantiated as template `Sizer` with types `int`:
+error: defs.af:3: instantiated source
+ --> defs.af:3
+    3 |     usize type_size = int as wrap usize;
+
+generated from template `Sizer` with types `int`:
+error: main.af:4: generation site
+ --> main.af:4
+    4 |     let s = new Sizer::<int>();
+```
+
+The substituted rendering is a textual substitution of the parameter
+names in the definition source — the template's own formatting is
+preserved. Errors that do not involve a template are reported exactly
+as before, with no instantiation notes.
 
 ## User Defined Types...
 Class and union values are addressed through an 8-byte reference on x86-64.
