@@ -248,6 +248,105 @@ fn main() -> int {
   CHECK(findDiagnostic(diagnostics, "generation site") != nullptr);
 }
 
+TEST_CASE("error in an imported generic function names the definition file",
+          "[template-errors]") {
+  const std::string defs = R"(types(T)
+export fn pick(const T x) -> T {
+    return missing_variable;
+};
+)";
+  const std::string main = R"(.needs <std>
+import {pick} from "./defs" under defs;
+fn main() -> int {
+    return defs.pick::<int>(3);
+};
+)";
+  bool compiled = true;
+  const auto diagnostics =
+      compileProgram("template_errors_generic_function", defs, main, compiled);
+  REQUIRE_FALSE(compiled);
+
+  const auto *primary =
+      findDiagnostic(diagnostics, "variable not found missing_variable");
+  REQUIRE(primary != nullptr);
+  CHECK(endsWith(primary->file, "defs.af"));
+  CHECK(primary->line == 3);
+
+  const auto *instantiated = findDiagnostic(diagnostics, "instantiated source");
+  REQUIRE(instantiated != nullptr);
+  CHECK(instantiated->source.find("pick(const int x) -> int") !=
+        std::string::npos);
+
+  const auto *site = findDiagnostic(diagnostics, "generation site");
+  REQUIRE(site != nullptr);
+  CHECK(endsWith(site->file, "main.af"));
+  CHECK(site->line == 4);
+}
+
+TEST_CASE("error in a same-module generic function is substituted",
+          "[template-errors]") {
+  const std::string main = R"(.needs <std>
+types(T)
+fn pick(const T x) -> T {
+    return missing_variable;
+};
+fn main() -> int {
+    return pick::<int>(3);
+};
+)";
+  bool compiled = true;
+  const auto diagnostics = compileProgram("template_errors_generic_function_same",
+                                          "", main, compiled);
+  REQUIRE_FALSE(compiled);
+
+  const auto *primary =
+      findDiagnostic(diagnostics, "variable not found missing_variable");
+  REQUIRE(primary != nullptr);
+  CHECK(endsWith(primary->file, "main.af"));
+  CHECK(primary->line == 4);
+
+  const auto *instantiated = findDiagnostic(diagnostics, "instantiated source");
+  REQUIRE(instantiated != nullptr);
+  CHECK(instantiated->source.find("pick(const int x) -> int") !=
+        std::string::npos);
+
+  const auto *site = findDiagnostic(diagnostics, "generation site");
+  REQUIRE(site != nullptr);
+  CHECK(site->line == 7);
+}
+
+TEST_CASE("generic function with inferred types reports the inferred types",
+          "[template-errors]") {
+  const std::string defs = R"(types(T)
+export fn pick(const T x) -> T {
+    return missing_variable;
+};
+)";
+  const std::string main = R"(.needs <std>
+import {pick} from "./defs" under defs;
+fn main() -> int {
+    return defs.pick(3);
+};
+)";
+  bool compiled = true;
+  const auto diagnostics = compileProgram(
+      "template_errors_generic_function_inferred", defs, main, compiled);
+  REQUIRE_FALSE(compiled);
+
+  const auto *primary =
+      findDiagnostic(diagnostics, "variable not found missing_variable");
+  REQUIRE(primary != nullptr);
+  CHECK(endsWith(primary->file, "defs.af"));
+  CHECK(primary->line == 3);
+  // The type was inferred from the argument, and the instantiated
+  // source shows whatever type inference produced.
+  const auto *instantiated = findDiagnostic(diagnostics, "instantiated source");
+  REQUIRE(instantiated != nullptr);
+  CHECK(instantiated->source.find("pick(const") != std::string::npos);
+  CHECK(instantiated->source.find("missing_variable") != std::string::npos);
+  CHECK(findDiagnostic(diagnostics, "generation site") != nullptr);
+}
+
 TEST_CASE("non-template errors render without instantiation notes",
           "[template-errors]") {
   const std::string main = R"(.needs <std>

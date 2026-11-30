@@ -315,6 +315,11 @@ static void stampImportedGeneratedSources(ast::Statement *stmt,
   } else if (auto cls = dynamic_cast<ast::Class *>(stmt)) {
     cls->templateModuleFile = file;
     cls->templateModuleSource = source;
+  } else if (auto func = dynamic_cast<ast::Function *>(stmt)) {
+    if (func->definitionFile.empty()) {
+      func->definitionFile = file;
+      func->definitionSource = source;
+    }
   } else if (auto trans = dynamic_cast<ast::Transform *>(stmt)) {
     trans->definitionFile = file;
     trans->definitionSource = source;

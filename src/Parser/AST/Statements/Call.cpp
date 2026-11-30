@@ -390,8 +390,31 @@ gen::GenerationResult Call::generateAttempt(
         func->globalLocked = true;
         func->wasGeneric = true;
 
+        // Diagnostics raised while generating the specialized body
+        // belong to the template's definition, not the call site:
+        // carry the definition's file/source and the type map in an
+        // instantiation frame for the generation below.
+        gen::CodeGenerator::InstantiationFrame frame;
+        {
+          std::vector<std::string> orderedTypes;
+          for (const auto &param : f->genericTypes) {
+            auto it = genericMap.find(param);
+            if (it != genericMap.end())
+              orderedTypes.push_back(it->second);
+          }
+          frame.description =
+              gen::utils::describeInstantiation(f->ident.ident, orderedTypes);
+        }
+        frame.definitionFile = func->definitionFile;
+        frame.definitionSource = func->definitionSource;
+        frame.genericMap = genericMap;
+        frame.definitionLine = func->logicalLine;
+        std::tie(frame.siteFile, frame.siteLine, frame.siteSource) =
+            generator.instantiationSite();
+
         this->ident = func->ident.ident;
         if (!generator.suppressLazyMethodEmission()) {
+          gen::InstantiationScope instantiationScope(generator, frame);
           bool generated = false;
 
           auto saveReturnType = generator.returnType();
