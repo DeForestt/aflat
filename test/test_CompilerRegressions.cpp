@@ -1926,16 +1926,22 @@ TEST_CASE("nested new uses finalized class layouts", "[codegen][new]") {
   const auto bothImportedAssembly = dir / "both_imported.s";
 
   std::ofstream(source) << R"(.needs <std>
+fn allocBytes(const int size) -> adr {
+  return af_malloc(size as wrap usize);
+};
+fn copyBytes(adr dst, immutable adr src, const int size) -> void {
+  af_memcpy(dst, src, size as wrap usize);
+};
 unique class View {
   adr data = data;
   int size = size;
   fn init(adr data, int size) -> Self { return my; };
 };
 unique class Owner {
-  adr data = af_malloc(view.size);
+  adr data = allocBytes(view.size);
   int size = view.size;
   fn init(immutable View&& view) -> Self {
-    af_memcpy(my.data, view.data, my.size);
+    copyBytes(my.data, view.data, my.size);
     delete view;
     return my;
   };
@@ -1959,11 +1965,17 @@ unique class View {
 )";
   std::ofstream(innerImportedSource) << R"(.needs <std>
 import View from "./ViewOnly";
+fn allocBytes(const int size) -> adr {
+  return af_malloc(size as wrap usize);
+};
+fn copyBytes(adr dst, immutable adr src, const int size) -> void {
+  af_memcpy(dst, src, size as wrap usize);
+};
 unique class Owner {
-  adr data = af_malloc(view.size);
+  adr data = allocBytes(view.size);
   int size = view.size;
   fn init(immutable View&& view) -> Self {
-    af_memcpy(my.data, view.data, my.size);
+    copyBytes(my.data, view.data, my.size);
     delete view;
     return my;
   };
@@ -1980,16 +1992,22 @@ fn main() -> int { return 0; };
       innerImportedBuilt ? readFile(innerImportedAssembly) : std::string();
 
   std::ofstream(dir / "Models.af") << R"(.needs <std>
+fn allocBytes(const int size) -> adr {
+  return af_malloc(size as wrap usize);
+};
+fn copyBytes(adr dst, immutable adr src, const int size) -> void {
+  af_memcpy(dst, src, size as wrap usize);
+};
 unique class ImportedView {
   adr data = data;
   int size = size;
   fn init(adr data, int size) -> Self { return my; };
 };
 unique class ImportedOwner {
-  adr data = af_malloc(view.size);
+  adr data = allocBytes(view.size);
   int size = view.size;
   fn init(ImportedView&& view) -> Self {
-    af_memcpy(my.data, view.data, my.size);
+    copyBytes(my.data, view.data, my.size);
     delete view;
     return my;
   };
