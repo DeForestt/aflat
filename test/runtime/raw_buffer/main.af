@@ -86,7 +86,12 @@ fn main() -> int {
         test.it("rejects overflowing growth without changing storage", fn () {
             let buffer = raw_buffer::<int>(1);
             assertBufferValue(buffer.write(0, 42), true);
-            test.assertErr(buffer.grow(2147483647));
+            // 2^62 elements of 4 bytes overflow the byte-size limit
+            // validate_capacity enforces, so growth is rejected before
+            // any allocation. (Byte counts above INT_MAX are
+            // allocatable now that af_malloc takes usize, so the old
+            // 2^31-1 element probe no longer fails.)
+            test.assertErr(buffer.grow(4611686018427387904));
             test.assertEqual(1, buffer.capacity());
             assertBufferValue(buffer.read(0), 42);
         });

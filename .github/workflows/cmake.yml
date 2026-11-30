@@ -58,6 +58,8 @@ jobs:
           exit $status
       - name: Test raw buffer storage
         run: python3 test/runtime/raw_buffer/run.py
+      - name: Test allocator usize interface
+        run: python3 test/runtime/allocator_usize/run.py
       - name: Test vector storage
         run: python3 test/runtime/vector/run.py
       - name: Test deque storage

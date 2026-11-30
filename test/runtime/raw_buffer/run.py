@@ -41,19 +41,23 @@ def main():
                                   timeout=60)
         assert rejected.returncode != 0, "negative capacity compiled"
         assert "does not fit in usize" in rejected.stdout + rejected.stderr, rejected
-        # An element count whose byte size exceeds the allocator's int
-        # byte count is rejected at runtime as an allocation failure.
+        # An element count whose byte size exceeds the limit
+        # validate_capacity enforces is rejected at runtime by the
+        # constructor assert. (Byte counts above INT_MAX are
+        # allocatable now that af_malloc takes usize, so the probe
+        # uses an element count that cannot fit the byte-size limit.)
         (project / "src/main.af").write_text(
             '.needs <std>\nimport raw_buffer from "Collections/raw_buffer";\n'
             'fn main() -> int {\n'
-            '    let buffer = raw_buffer::<int>(2147483647);\n'
+            '    let buffer = raw_buffer::<int>(4611686018427387904);\n'
             '    return 0;\n};\n')
         subprocess.run([ROOT / "bin/aflat", "--no-cache", "build"],
                        cwd=project, check=True, timeout=60)
         invalid = subprocess.run([project / "bin/a.out"], cwd=project,
                                  text=True, capture_output=True, timeout=10)
         assert invalid.returncode != 0, "invalid capacity was accepted"
-        assert "Failed to allocate buffer" in invalid.stdout + invalid.stderr, invalid
+        assert "Buffer capacity exceeds byte-size limit" in (
+            invalid.stdout + invalid.stderr), invalid
         print("Constructor checks: negative capacity is a compile error; "
               "overflowing capacities rejected")
 
