@@ -348,9 +348,9 @@ class Student {
     // Fields that can be modified after the object is created
     // must be marked as `mutable`.
 
-    mutable int id;
+    mutable u64 id;
     mutable uni_string name = "";
-    mutable int average;
+    mutable u64 average;
 
     fn init() -> Self { return my; };
 };
@@ -365,9 +365,9 @@ import uni_string from "uni_string";
 import {print} from "uni_string" under uni;
 
 class Student {
-    mutable int id;
+    mutable u64 id;
     mutable uni_string name = "";
-    mutable int average;
+    mutable u64 average;
 
     fn init() -> Self { return my; };
 };
@@ -416,8 +416,8 @@ class Student {
     // such as `uni_string`, vectors, maps, or other classes that
     // manage memory.
 
-    mutable int id;
-    mutable int average;
+    mutable u64 id;
+    mutable u64 average;
 };
 
 fn main() -> int {
@@ -471,13 +471,13 @@ import uni_string from "uni_string";
 import {print} from "uni_string" under uni;
 
 class Student {
-    mutable int id;
+    mutable u64 id;
     mutable uni_string name = "";
-    mutable int average;
+    mutable u64 average;
 
     // The constructor is called automatically whenever
     // a Student object is created.
-    fn init(int id, uni_string &&name, int average) -> Student {
+    fn init(u64 id, uni_string &&name, u64 average) -> Student {
 
         // `my` refers to the object currently being created.
         // Use it to access the object's fields.
@@ -512,11 +512,11 @@ import uni_string from "uni_string";
 import {print} from "uni_string" under uni;
 
 class Student {
-    mutable int id;
+    mutable u64 id;
     mutable uni_string name = "";
-    mutable int average;
+    mutable u64 average;
 
-    fn init(int id, uni_string &&name, int average) -> Student {
+    fn init(u64 id, uni_string &&name, u64 average) -> Student {
         my.id = id;
         my.name = $name;
         my.average = average;
@@ -549,11 +549,11 @@ import uni_string from "uni_string";
 import {print} from "uni_string" under uni;
 
 class Student {
-    mutable int id;
+    mutable u64 id;
     mutable uni_string name = "";
-    mutable int average;
+    mutable u64 average;
 
-    fn init(int id, uni_string &&name, int average) -> Student {
+    fn init(u64 id, uni_string &&name, u64 average) -> Student {
         my.id = id;
         my.name = $name;
         my.average = average;
@@ -597,11 +597,11 @@ import {print} from "uni_string" under uni;
 import vector from "Collections/Vector";
 
 class Student {
-    mutable int id;
+    mutable u64 id;
     mutable uni_string name = "";
-    mutable int average;
+    mutable u64 average;
 
-    fn init(int id, uni_string &&name, int average) -> Student {
+    fn init(u64 id, uni_string &&name, u64 average) -> Student {
         my.id = id;
         my.name = $name;
         my.average = average;
@@ -681,11 +681,11 @@ import uni_string from "uni_string";
 import {print} from "uni_string" under uni;
 
 class Student {
-    mutable int id;
+    mutable u64 id;
     mutable uni_string name = "";
-    mutable int average;
+    mutable u64 average;
 
-    fn init(int id, uni_string &&name, int average) -> Student {
+    fn init(u64 id, uni_string &&name, u64 average) -> Student {
         my.id = id;
         my.name = $name;
         my.average = average;
@@ -745,7 +745,7 @@ aflat module Assignment
 Inside `src/Assignment/mod.af`, create an `Assignment` class with the following fields:
 
 * `uni_string name`
-* `int grade`
+* `u32 grade`
 
 Your class should also include a constructor that accepts both values and stores them in the object's fields.
 
@@ -760,17 +760,19 @@ One implementation for `src/Assignment/mod.af` is:
 import uni_string from "uni_string";
 
 class Assignment {
-    uni_string name = $name;
-    int grade = grade;
+    mutable uni_string name = "";
+    mutable u32 grade;
 
-    fn init(const uni_string &&name, const int grade) -> Self {
+    fn init(uni_string &&name, u32 grade) -> Self {
+        my.grade = grade;
+        my.name = $name;
         return my;
     };
 };
 ```
 
-The initializer moves the incoming name into the field. Reading `grade` copies
-an integer, so it needs no ownership transfer.
+The constructor moves the incoming name into the field. Reading `grade` copies
+a `u32`, so it needs no ownership transfer.
 
 
 
@@ -791,14 +793,14 @@ import vector from "Collections/Vector";
 import Assignment from "../Assignment";
 
 class Student {
-    mutable int id;
+    mutable u64 id;
     mutable uni_string name = "";
-    mutable int average;
+    mutable u64 average;
 
     // A Student can have many assignments.
     vector::<Assignment> assignments = new vector::<Assignment>();
 
-    fn init(int id, uni_string &&name, int average) -> Student {
+    fn init(u64 id, uni_string &&name, u64 average) -> Student {
         my.id = id;
         my.name = $name;
         my.average = average;
@@ -832,23 +834,28 @@ Adding assignments is useful, but we'd also like the student's average to stay u
 Add a new field to the `Student` class:
 
 ```js
-mutable int totalPoints = 0;
+mutable u64 totalPoints = 0;
 ```
 
 Now update `addAssignment()` so that it recalculates the average every time a new assignment is added.
 
 ```js
 fn addAssignment(Assignment &&assignment) -> void {
+    my.assignments.push_back($assignment);
 
     my.totalPoints = my.totalPoints + assignment.grade;
 
-    my.assignments.push_back($assignment);
-
-    int count = my.assignments.count();
+    let count = my.assignments.count();
 
     my.average = my.totalPoints / count;
 };
 ```
+
+Note the types at work here: `count()` returns a `usize`, and `totalPoints`
+and `average` are `u64`. On a 64-bit target the two are the same width, so
+the division needs no conversion. Storing the count in an `int` would now be
+an error — a `usize` can hold values an `int` cannot, so the compiler asks
+for an explicit conversion instead of silently narrowing it.
 
 Now every time an assignment is added, the student's average is updated automatically. Code that uses the `Student` class never has to calculate the average itself.
 
@@ -903,16 +910,16 @@ import vector from "Collections/Vector";
 import Assignment from "../Assignment";
 
 class Student {
-    mutable int id;
+    mutable u64 id;
     mutable uni_string name = "";
 
     // Only code inside the Student class can access this field.
-    private mutable int average;
+    private mutable u64 average;
 
-    mutable int totalPoints = 0;
+    mutable u64 totalPoints = 0;
     vector::<Assignment> assignments = new vector::<Assignment>();
 
-    fn init(int id, uni_string &&name, int average) -> Student {
+    fn init(u64 id, uni_string &&name, u64 average) -> Student {
         my.id = id;
         my.name = $name;
         my.average = average;
@@ -924,11 +931,11 @@ class Student {
     };
 
     fn addAssignment(Assignment &&assignment) -> void {
-        my.totalPoints = my.totalPoints + assignment.grade;
-
         my.assignments.push_back($assignment);
 
-        int count = my.assignments.count();
+        my.totalPoints = my.totalPoints + assignment.grade;
+
+        let count = my.assignments.count();
 
         my.average = my.totalPoints / count;
     };
@@ -950,7 +957,7 @@ However, there is still a problem. Other code may need to **read** the student's
 The solution is to provide a **getter** method.
 
 ```js
-fn getAverage() -> int {
+fn getAverage() -> u64 {
     return my.average;
 };
 ```
@@ -1047,16 +1054,14 @@ fn main() -> int {
     let roster = new vector::<Student>();
 
     while true {
-        uni.print("\n-- Student Roster --\n");
+        uni.print("\n--Student Roster--\n");
 
         foreach student in roster {
             student.printInfo();
         };
 
         uni.print("--------------------\n");
-        uni.print("1. Add a student\n");
-        uni.print("2. Add a grade\n");
-        uni.print("Type 'quit' to exit.\n");
+        uni.print("Menu : 1. Add a student | 2. Add Grade | quit\n> ");
 
         let input = uni.read_string("Enter a command: ");
     };
@@ -1079,7 +1084,10 @@ fn addStudent(vector::<Student> roster) -> void {
 
     // For this simple program, the next ID is based on
     // the number of students already in the roster.
-    int id = roster.count() + 1;
+    // count() returns a usize; the value flows straight into
+    // the Student constructor's u64 id — the two are the same
+    // width, so no explicit conversion is needed.
+    let id = 1 + roster.count();
 
     roster.push_back(new Student(id, $name, 0));
 };
@@ -1098,16 +1106,14 @@ fn main() -> int {
     let roster = new vector::<Student>();
 
     while true {
-        uni.print("\n-- Student Roster --\n");
+        uni.print("\n--Student Roster--\n");
 
         foreach student in roster {
             student.printInfo();
         };
 
         uni.print("--------------------\n");
-        uni.print("1. Add a student\n");
-        uni.print("2. Add a grade\n");
-        uni.print("Type 'quit' to exit.\n");
+        uni.print("Menu : 1. Add a student | 2. Add Grade | quit\n> ");
 
         let input = uni.read_string("Enter a command: ");
 
@@ -1125,20 +1131,32 @@ fn main() -> int {
 Adding a grade requires a few more steps:
 
 1. Ask for a student ID.
-2. Convert the ID from a string to an integer.
+2. Convert the ID from a string to an integer, then to the `usize` the roster search uses.
 3. Find the matching student.
-4. Ask for the assignment name and grade.
+4. Ask for the assignment name and grade, converting the grade to the `u32` an `Assignment` stores.
 5. Create the assignment and add it to the student.
 
 Add the following function above `main()`.
 
 ```js
 fn addGrade(vector::<Student> roster) -> bool {
-    let idInput = uni.read_string("Enter student id: ");
+    let id = uni.read_string("Enter student id: ");
 
     // Convert the user's input into an integer.
     // Return false if the user did not enter a valid number.
-    int id = match idInput.to_int() {
+    let id = match id.to_int() {
+        Ok(value) => value,
+        Err(err) => {
+            uni.print("Invalid ID. Please enter a valid integer.\n");
+            return false;
+        }
+    };
+
+    // The roster search works in usize, the same type count()
+    // returns, so convert the id before searching. `as` yields
+    // a result when a conversion can fail — a negative id has
+    // no usize value — so it is matched just like to_int().
+    let id = match id as usize {
         Ok(value) => value,
         Err(err) => {
             uni.print("Invalid ID. Please enter a valid integer.\n");
@@ -1151,50 +1169,56 @@ fn addGrade(vector::<Student> roster) -> bool {
      *
      * The anonymous function is called for each Student.
      * It returns true when the student's ID matches the ID
-     * entered by the user.
+     * entered by the user. The student's id is a u64 and the
+     * wanted id is a usize; the two are the same width, so
+     * they compare directly.
      *
      * The ID is passed into the anonymous function by reference.
      * References will be covered in more detail later.
      */
     let student = match roster.findFirst(
-        fn (Student current, int& wantedId) return current.id == wantedId,
+        fn (Student s, usize& wantedId) return s.id == wantedId,
         ?id
     ) {
-        Some(value) => value,
-        None() => {
+        Some(s) => s,
+        None => {
             uni.print("Student not found.\n");
             return false;
         }
     };
 
-    let assignmentName =
-        uni.read_string("Enter assignment name: ");
+    let assignmentName = uni.read_string("Enter assignment name: ");
 
-    let gradeInput =
-        uni.read_string("Enter assignment grade: ");
+    let grade = uni.read_string("Enter assignment grade: ");
 
-    match gradeInput.to_int() {
-        Ok(grade) => {
-            // Create the assignment, then transfer ownership
-            // to the student's assignment vector.
-            let assignment =
-                new Assignment($assignmentName, grade);
-
-            student.addAssignment($assignment);
-
-            // student borrows the existing roster entry; it is already updated.
-
-            return true;
-        },
-
+    // The grade goes through the same two steps as the id:
+    // text to int, then a checked conversion to the u32 the
+    // Assignment stores.
+    let grade = match grade.to_int() {
+        Ok(value) => value,
         Err(err) => {
-            uni.print(
-                "Invalid grade. Please enter a valid integer.\n"
-            );
-
+            uni.print("Invalid grade. Please enter a valid integer.\n");
             return false;
         }
     };
+
+    let grade = match grade as u32 {
+        Ok(value) => value,
+        Err(err) => {
+            uni.print("Invalid grade. Please enter a valid integer.\n");
+            return false;
+        }
+    };
+
+    // Create the assignment, then transfer ownership
+    // to the student's assignment vector.
+    let assignment = new Assignment($assignmentName, grade);
+
+    student.addAssignment($assignment);
+
+    // student borrows the existing roster entry; it is already updated.
+
+    return true;
 };
 ```
 
@@ -1221,16 +1245,14 @@ fn main() -> int {
     let roster = new vector::<Student>();
 
     while true {
-        uni.print("\n-- Student Roster --\n");
+        uni.print("\n--Student Roster--\n");
 
         foreach student in roster {
             student.printInfo();
         };
 
         uni.print("--------------------\n");
-        uni.print("1. Add a student\n");
-        uni.print("2. Add a grade\n");
-        uni.print("Type 'quit' to exit.\n");
+        uni.print("Menu : 1. Add a student | 2. Add Grade | quit\n> ");
 
         let input = uni.read_string("Enter a command: ");
 
@@ -1270,79 +1292,82 @@ import Assignment from "./Assignment";
 fn addStudent(vector::<Student> roster) -> void {
     let name = uni.read_string("Enter student name: ");
 
-    int id = roster.count() + 1;
+    let id = 1 + roster.count();
 
     roster.push_back(new Student(id, $name, 0));
 };
 
 fn addGrade(vector::<Student> roster) -> bool {
-    let idInput = uni.read_string("Enter student id: ");
+    let id = uni.read_string("Enter student id: ");
 
-    int id = match idInput.to_int() {
+    let id = match id.to_int() {
         Ok(value) => value,
         Err(err) => {
-            uni.print(
-                "Invalid ID. Please enter a valid integer.\n"
-            );
+            uni.print("Invalid ID. Please enter a valid integer.\n");
+            return false;
+        }
+    };
 
+    let id = match id as usize {
+        Ok(value) => value,
+        Err(err) => {
+            uni.print("Invalid ID. Please enter a valid integer.\n");
             return false;
         }
     };
 
     let student = match roster.findFirst(
-        fn (Student current, int& wantedId)
-            return current.id == wantedId,
+        fn (Student s, usize& wantedId) return s.id == wantedId,
         ?id
     ) {
-        Some(value) => value,
+        Some(s) => s,
         None() => {
             uni.print("Student not found.\n");
             return false;
         }
     };
 
-    let assignmentName =
-        uni.read_string("Enter assignment name: ");
+    let assignmentName = uni.read_string("Enter assignment name: ");
 
-    let gradeInput =
-        uni.read_string("Enter assignment grade: ");
+    let grade = uni.read_string("Enter assignment grade: ");
 
-    match gradeInput.to_int() {
-        Ok(grade) => {
-            let assignment =
-                new Assignment($assignmentName, grade);
-
-            student.addAssignment($assignment);
-
-            // The borrowed roster entry was updated in place.
-
-            return true;
-        },
-
+    let grade = match grade.to_int() {
+        Ok(value) => value,
         Err(err) => {
-            uni.print(
-                "Invalid grade. Please enter a valid integer.\n"
-            );
-
+            uni.print("Invalid grade. Please enter a valid integer.\n");
             return false;
         }
     };
+
+    let grade = match grade as u32 {
+        Ok(value) => value,
+        Err(err) => {
+            uni.print("Invalid grade. Please enter a valid integer.\n");
+            return false;
+        }
+    };
+
+    let assignment = new Assignment($assignmentName, grade);
+
+    student.addAssignment($assignment);
+
+    // The borrowed roster entry was updated in place.
+
+    return true;
 };
 
 fn main() -> int {
     let roster = new vector::<Student>();
 
     while true {
-        uni.print("\n-- Student Roster --\n");
+        uni.print("\n--Student Roster--\n");
 
         foreach student in roster {
             student.printInfo();
         };
 
         uni.print("--------------------\n");
-        uni.print("1. Add a student\n");
-        uni.print("2. Add a grade\n");
-        uni.print("Type 'quit' to exit.\n");
+        uni.print("Menu : 1. Add a student | 2. Add Grade | quit\n> ");
 
         let input = uni.read_string("Enter a command: ");
 
@@ -1502,57 +1527,45 @@ The function can then:
 
 * Return `true` when the grade is added.
 * Propagate conversion errors with `!`.
-* Return a custom error when the student cannot be found.
+* Report a missing student itself and return `false`.
 
-First, make sure the main module imports `Error` and the result helpers.
+First, make sure the main module imports the result helpers.
 
 ```js
-import Render from "Utils/Error/Render";
-import Error from "Utils/Error";
 import result from "Utils/result";
 import {accept, reject} from "Utils/result" under res;
-import {resultWrapper} from "Utils/result" under result;
 ```
 
 Now update `addGrade()`:
 
 ```js
 fn addGrade(vector::<Student> roster) -> bool! {
-    let idInput =
-        uni.read_string("Enter student id: ");
+    let id = uni.read_string("Enter student id: ");
 
-    // to_int() returns a result.
-    // `!` extracts the integer or immediately returns
-    // the conversion error to the caller.
-    int id = idInput.to_int()!;
+    // to_int() returns a result, and the checked conversion
+    // to usize returns one too. The bubble operator unwraps
+    // each in turn; if either fails, its error is returned
+    // to the caller (not stack unwinding, just returning).
+    let id = id.to_int()!;
+    let id = id as usize!;
 
-    let student = match roster.findFirst(
-        fn (Student current, int& wantedId)
-            return current.id == wantedId,
-        ?id
-    ) {
-        Some(value) => value,
-
-        // A missing student is not a conversion error, so
-        // we create our own error with `reject`.
-        None() => {
-            return res.reject::<bool>(
-                new Error("Student not found")
-            );
+    let student = match roster.findFirst(fn (Student s, usize& i) {
+        return s.id == i;
+    }, ?id) {
+        Some(s) => s,
+        None => {
+            uni.print("Student not found.\n");
+            return false;
         }
     };
 
-    let assignmentName =
-        uni.read_string("Enter assignment name: ");
+    let assignmentName = uni.read_string("Enter assignment name: ");
 
-    let gradeInput =
-        uni.read_string("Enter assignment grade: ");
+    let grade = uni.read_string("Enter assignment grade: ");
+    let grade = grade.to_int()!;
+    let grade = grade as u32!;
 
-    // This conversion can also fail, so we propagate its error.
-    int grade = gradeInput.to_int()!;
-
-    let assignment =
-        new Assignment($assignmentName, grade);
+    let assignment = new Assignment($assignmentName, grade);
 
     student.addAssignment($assignment);
 
@@ -1564,7 +1577,7 @@ fn addGrade(vector::<Student> roster) -> bool! {
 };
 ```
 
-Notice that we no longer print errors inside `addGrade()`. The function only performs the operation and reports its result. The caller decides how the error should be shown.
+Notice that the conversion errors are no longer printed inside `addGrade()`. They travel back to the caller as the function's result, and the caller decides how they should be shown. The one message `addGrade()` still prints itself is "Student not found." — a lookup outcome rather than a conversion failure, reported with a plain `false`.
 
 This separation makes the function easier to reuse. A graphical application, for example, could display the same error in a dialog instead of printing it to the terminal.
 
@@ -1577,44 +1590,30 @@ fn main() -> int {
     let roster = new vector::<Student>();
 
     while true {
-        uni.print("\n-- Student Roster --\n");
+        uni.print("\n--Student Roster--\n");
 
-        foreach student in roster {
-            student.printInfo();
+        foreach s in roster {
+            s.printInfo();
         };
-
         uni.print("--------------------\n");
-        uni.print("1. Add a student\n");
-        uni.print("2. Add a grade\n");
-        uni.print("Type 'quit' to exit.\n");
-
-        let input =
-            uni.read_string("Enter a command: ");
-
+        uni.print("Menu : 1. Add a student | 2. Add Grade | quit\n> ");
+        let input = uni.read_string("Enter a command: ");
         if input == "1" {
             addStudent(roster);
-
         } else if input == "2" {
             match addGrade(roster) {
-                Ok(success) => {
-                    uni.print(
-                        "Grade added successfully.\n"
-                    );
+                Ok => {
+                    uni.print("Grade added successfully.\n");
                 },
-
-                Err(err) => {
-                    uni.print(`{err}\n`);
-                }
+                Err(e) => {
+                    uni.print(`Error: {e}\n`);
+                },
             };
-
         } else if input == "quit" | input == "exit" {
             uni.print("Exiting program.\n");
             break;
-
         } else {
-            uni.print(
-                "Invalid command. Please try again.\n"
-            );
+            uni.print("Invalid command. Please try again.\n");
         };
     };
 
@@ -1622,15 +1621,14 @@ fn main() -> int {
 };
 ```
 
-The `success` value is not especially important here because a successful call always returns `true`. However, `Ok` still contains the value returned by `addGrade()`, so its pattern must bind that value.
+Here the `Ok` arm does not bind the value at all: a successful call always wraps the same `true`, and the arm only needs to acknowledge it. Bind it — `Ok(success)` — when the value matters.
 
-The important difference is that the caller now receives useful information when the operation fails.
+The important difference is that the caller now receives useful information when the operation fails. The errors that reach `main()` are the conversion failures:
 
-For example, the error may report that:
+* The student ID was not a valid integer, or fell outside the `usize` range.
+* The assignment grade was not a valid integer, or fell outside the `u32` range.
 
-* The student ID was not a valid integer.
-* No student exists with that ID.
-* The assignment grade was not a valid integer.
+A student ID that parses but does not exist is reported by `addGrade()` itself, which prints "Student not found." and returns `false`.
 
 ## Why Use Results?
 
