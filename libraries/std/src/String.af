@@ -70,8 +70,9 @@ unique safe dynamic class string {
     mutable private int itter = 0;
 
     string init(const adr head) {
-        my.head = af_malloc(str.len(head) + 1);
-        af_memcpy(my.head, head, str.len(head) + 1);
+        const int headBytes = str.len(head) + 1;
+        my.head = af_malloc(headBytes as wrap usize);
+        af_memcpy(my.head, head, headBytes as wrap usize);
         my.refcount = 1;
         my.permanent = false;
         return my;
@@ -127,8 +128,9 @@ unique safe dynamic class string {
         if my.head != NULL {
             af_free(my.head);
         };
-        my.head = af_malloc(str.len(other.head) + 1);
-        af_memcpy(my.head, other.head, str.len(other.head) + 1);
+        const int otherBytes = str.len(other.head) + 1;
+        my.head = af_malloc(otherBytes as wrap usize);
+        af_memcpy(my.head, other.head, otherBytes as wrap usize);
         my.refcount = 1;
         my.permanent = false;
         return my;
@@ -139,8 +141,9 @@ unique safe dynamic class string {
         if my.head != NULL {
             af_free(my.head);
         };
-        my.head = af_malloc(str.len(other.head) + 1);
-        af_memcpy(my.head, other.head, str.len(other.head) + 1);
+        const int otherBytes = str.len(other.head) + 1;
+        my.head = af_malloc(otherBytes as wrap usize);
+        af_memcpy(my.head, other.head, otherBytes as wrap usize);
         my.refcount = 1;
         my.permanent = false;
         delete other;
@@ -153,8 +156,9 @@ unique safe dynamic class string {
     };
 
     fn __from__(const string other) -> Self {
-        my.head = af_malloc(str.len(other.head) + 1);
-        af_memcpy(my.head, other.head, str.len(other.head) + 1);
+        const int otherBytes = str.len(other.head) + 1;
+        my.head = af_malloc(otherBytes as wrap usize);
+        af_memcpy(my.head, other.head, otherBytes as wrap usize);
         my.refcount = 1;
         my.permanent = false;
         return my;
@@ -205,7 +209,8 @@ unique safe dynamic class string {
      * copy the string into a buffer
      */
     fn copyTo(const adr buff) -> int {
-        af_memcpy(buff, my.head, str.len(my.head) + 1);
+        const int headBytes = str.len(my.head) + 1;
+        af_memcpy(buff, my.head, headBytes as wrap usize);
         return 0;
     };
 
@@ -228,7 +233,7 @@ unique safe dynamic class string {
             buff =: input;
             if(input == nl){buff =: null};
             buffSize = buffSize + 1;
-            save = af_realloc(save, buffSize);
+            save = af_realloc(save, buffSize as wrap usize);
             buff = save;
             i = i + 1;
         };
@@ -253,7 +258,8 @@ unique safe dynamic class string {
     fn split(const char delim) -> vector::<string> {
         const vector::<string> vec = new vector::<string>();
         const int myLen = str.len(my.head);
-        const adr base = af_malloc(myLen + 1);
+        const int baseBytes = myLen + 1;
+        const adr base = af_malloc(baseBytes as wrap usize);
         mutable int buffIndex = 0;
 
         for int i = 0; i < myLen; i = i + 1 {
@@ -279,7 +285,8 @@ unique safe dynamic class string {
     fn splitAtFirst(const char delim) -> vector::<string> {
         const vector::<string> vec = new vector::<string>();
         const int myLen = str.len(my.head);
-        const adr base = af_malloc(myLen + 1);
+        const int baseBytes = myLen + 1;
+        const adr base = af_malloc(baseBytes as wrap usize);
         mutable int buffIndex = 0;
         mutable int splitIndex = -1;
 
@@ -326,9 +333,11 @@ unique safe dynamic class string {
     string concat<<+>>(const string other) {
         const int myLen = str.len(my.head);
         const int otherLen = str.len(other.head);
-        const adr newHead = af_malloc(myLen + otherLen + 1);
-        af_memcpy(newHead, my.head, myLen);
-        af_memcpy(newHead + myLen, other.head, otherLen + 1);
+        const int newHeadBytes = myLen + otherLen + 1;
+        const adr newHead = af_malloc(newHeadBytes as wrap usize);
+        af_memcpy(newHead, my.head, myLen as wrap usize);
+        const int otherBytes = otherLen + 1;
+        af_memcpy(newHead + myLen, other.head, otherBytes as wrap usize);
         const string newString = new string(newHead);
         af_free($newHead);
         return $newString;
@@ -355,7 +364,8 @@ unique safe dynamic class string {
     };
 
     string toUpper() {
-        adr newhead = af_malloc(my.len() + 1);
+        const int newHeadBytes = my.len() + 1;
+        adr newhead = af_malloc(newHeadBytes as wrap usize);
         const adr save = newhead;
         const int length = my.len();
         int i = 0;
@@ -373,7 +383,8 @@ unique safe dynamic class string {
     };
 
     string toLower() {
-        adr newhead = af_malloc(my.len() + 1);
+        const int newHeadBytes = my.len() + 1;
+        adr newhead = af_malloc(newHeadBytes as wrap usize);
         const adr save = newhead;
         const int length = my.len();
         int i = 0;
@@ -391,7 +402,8 @@ unique safe dynamic class string {
     };
 
     string title() {
-        adr newhead = af_malloc(my.len() + 1);
+        const int newHeadBytes = my.len() + 1;
+        adr newhead = af_malloc(newHeadBytes as wrap usize);
         const adr save = newhead;
         const int length = my.len();
         int i = 0;
@@ -416,9 +428,10 @@ unique safe dynamic class string {
     };
 
     string replaceChar(const char old, const char n) {
-        char[10] newHead = af_malloc(my.len() + 1);
         const int length = my.len();
-        af_memcpy(newHead, my.head, length + 1);
+        const int copyBytes = length + 1;
+        char[10] newHead = af_malloc(copyBytes as wrap usize);
+        af_memcpy(newHead, my.head, copyBytes as wrap usize);
         for int i = 0; i < length; i = i + 1 {
             const char c = newHead[i];
             if (c == old) newHead[i] = n;
@@ -465,7 +478,8 @@ unique safe dynamic class string {
         if (occurrences == 0) return new string(my.head);
 
         const int newLen = myLen + occurrences * (nLen - subLen);
-        const adr head = af_malloc(newLen + 1);
+        const int headBytes = newLen + 1;
+        const adr head = af_malloc(headBytes as wrap usize);
         adr write = head;
         int read = 0;
 
@@ -474,14 +488,15 @@ unique safe dynamic class string {
             if (index == -1) break;
 
             const int chunk = index - read;
-            af_memcpy(write, my.head + read, chunk);
+            af_memcpy(write, my.head + read, chunk as wrap usize);
             write = write + chunk;
-            af_memcpy(write, n.head, nLen);
+            af_memcpy(write, n.head, nLen as wrap usize);
             write = write + nLen;
             read = index + subLen;
         };
 
-        af_memcpy(write, my.head + read, myLen - read);
+        const int tailBytes = myLen - read;
+        af_memcpy(write, my.head + read, tailBytes as wrap usize);
         write = write + myLen - read;
         write =: '\0';
         const string newString = new string(head);
@@ -493,8 +508,9 @@ unique safe dynamic class string {
         const int length = my.len();
         if (start < 0) | (start > length) | (end < 0) | (end > length) | (start > end) return new string("");
         const int newLength = end - start;
-        char[10] newHead = af_malloc(newLength + 1);
-        af_memcpy(newHead, my.head + start, newLength);
+        const int allocBytes = newLength + 1;
+        char[10] newHead = af_malloc(allocBytes as wrap usize);
+        af_memcpy(newHead, my.head + start, newLength as wrap usize);
         newHead[newLength] = '\0';
         const string newString = new string(newHead);
         af_free($newHead);
@@ -523,8 +539,9 @@ unique safe dynamic class string {
 
     string push(const char ch) {
         const int length = my.len();
-        const char[10] newHead = af_malloc(length + 2);
-        af_memcpy(newHead, my.head, length);
+        const int allocBytes = length + 2;
+        const char[10] newHead = af_malloc(allocBytes as wrap usize);
+        af_memcpy(newHead, my.head, length as wrap usize);
         adr next = newHead + length;
         next =: ch;
         next = next + 1;
@@ -537,10 +554,12 @@ unique safe dynamic class string {
     string insert(const int i, const string n) {
         const int length = my.len();
         const int nLength = n.len();
-        char[10] newHead = af_malloc(length + nLength + 1);
-        af_memcpy(newHead, my.head, i);
-        af_memcpy(newHead + i, n.head, nLength);
-        af_memcpy(newHead + i + nLength, my.head + i, length - i);
+        const int allocBytes = length + nLength + 1;
+        char[10] newHead = af_malloc(allocBytes as wrap usize);
+        af_memcpy(newHead, my.head, i as wrap usize);
+        af_memcpy(newHead + i, n.head, nLength as wrap usize);
+        const int tailBytes = length - i;
+        af_memcpy(newHead + i + nLength, my.head + i, tailBytes as wrap usize);
         newHead[length + nLength] = '\0';
         const string newString = new string(newHead);
         af_free($newHead);
@@ -606,7 +625,7 @@ export string readString(*const string prompt) {
         buff =: input;
         if(input == nl){buff =: null};
         buffSize = buffSize + 1;
-        save = af_realloc(save, buffSize);
+        save = af_realloc(save, buffSize as wrap usize);
         buff = save;
         i = i + 1;
     };

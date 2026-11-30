@@ -124,7 +124,7 @@ unique class owned {
 };
 
 class byte_buffer {
-    private mutable adr buffer = af_malloc(size);
+    private mutable adr buffer = af_malloc(size as wrap usize);
     private mutable adr cursor = my.buffer;
     private adr end = my.buffer + size;
     int size = size;
@@ -155,7 +155,7 @@ class byte_buffer {
         if bytes < 0 return false;
         const adr next_cursor = my.cursor + bytes;
         if next_cursor > my.end return false;
-        af_memcpy(my.cursor, source, bytes);
+        af_memcpy(my.cursor, source, bytes as wrap usize);
         my.cursor = next_cursor;
         return true;
     };

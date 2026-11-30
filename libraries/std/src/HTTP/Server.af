@@ -160,8 +160,9 @@ shared class Server {
                         };
 
                         const string out = r.toString();
-                        const adr response = af_malloc(out.len() + 1);
-                        af_memcpy(response, out.cstr(), out.len() + 1);
+                        const int outBytes = out.len() + 1;
+                        const adr response = af_malloc(outBytes as wrap usize);
+                        af_memcpy(response, out.cstr(), outBytes as wrap usize);
                         return response;
                     };
                 };
@@ -172,15 +173,17 @@ shared class Server {
                 const let handler = notFound.imp;
                 const HTTPResponse r = handler(self, data);
                 const string out = r.toString();
-                const adr response = af_malloc(out.len() + 1);
-                af_memcpy(response, out.cstr(), out.len() + 1);
+                const int outBytes = out.len() + 1;
+                const adr response = af_malloc(outBytes as wrap usize);
+                af_memcpy(response, out.cstr(), outBytes as wrap usize);
                 return response;
             };
             const string msg = `Endpoint: [{method}] {endpoint} not implemented`;
             const HTTPResponse r = new HTTPResponse(msg.cstr(), "501", "Not Implemented");
             const string out = r.toString();
-            const adr response = af_malloc(out.len() + 1);
-            af_memcpy(response, out.cstr(), out.len() + 1);
+            const int outBytes = out.len() + 1;
+            const adr response = af_malloc(outBytes as wrap usize);
+            af_memcpy(response, out.cstr(), outBytes as wrap usize);
             return response;
         }, my, my.workerCount, my.maxRequestBytes, my.timeoutMs);
     };

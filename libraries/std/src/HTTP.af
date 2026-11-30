@@ -233,18 +233,22 @@ shared class HTTPHeader {
     adr value = "";
 
     HTTPHeader init(const adr key, const adr value) {
-        my.key = af_malloc(str.len(key) + 1);
-        af_memcpy(my.key, key, str.len(key) + 1);
-        my.value = af_malloc(str.len(value) + 1);
-        af_memcpy(my.value, value, str.len(value) + 1);
+        const int keyBytes = str.len(key) + 1;
+        my.key = af_malloc(keyBytes as wrap usize);
+        af_memcpy(my.key, key, keyBytes as wrap usize);
+        const int valueBytes = str.len(value) + 1;
+        my.value = af_malloc(valueBytes as wrap usize);
+        af_memcpy(my.value, value, valueBytes as wrap usize);
         return my;
     };
 
     fn __from__(const HTTPHeader other) -> Self {
-        my.key = af_malloc(str.len(other.key) + 1);
-        af_memcpy(my.key, other.key, str.len(other.key) + 1);
-        my.value = af_malloc(str.len(other.value) + 1);
-        af_memcpy(my.value, other.value, str.len(other.value) + 1);
+        const int keyBytes = str.len(other.key) + 1;
+        my.key = af_malloc(keyBytes as wrap usize);
+        af_memcpy(my.key, other.key, keyBytes as wrap usize);
+        const int valueBytes = str.len(other.value) + 1;
+        my.value = af_malloc(valueBytes as wrap usize);
+        af_memcpy(my.value, other.value, valueBytes as wrap usize);
         return my;
     };
 
@@ -363,8 +367,9 @@ shared class HTTPMessage {
         else
         mq.subString(mq.indexOf('=') + 1, mq.indexOf('&'));
 
-        const let valptr = af_malloc(str.len(value.cstr()) + 1);
-        af_memcpy(valptr, value.cstr(), str.len(value.cstr()) + 1);
+        const int valueBytes = str.len(value.cstr()) + 1;
+        const let valptr = af_malloc(valueBytes as wrap usize);
+        af_memcpy(valptr, value.cstr(), valueBytes as wrap usize);
         const let endPointer = valptr + str.len(value.cstr());
         endPointer =: '\0';
         my.query.set(key.cstr(), valptr);
@@ -578,8 +583,9 @@ shared class HTTPRequest {
     };
 
     int setHost(const adr host) {
-        const adr copy = af_malloc(str.len(host) + 1);
-        af_memcpy(copy, host, str.len(host) + 1);
+        const int hostBytes = str.len(host) + 1;
+        const adr copy = af_malloc(hostBytes as wrap usize);
+        af_memcpy(copy, host, hostBytes as wrap usize);
         af_free(my.host);
         my.host = copy;
         return 0;
@@ -590,8 +596,9 @@ shared class HTTPRequest {
     };
 
     int setEndpoint(const adr endpoint) {
-        const adr copy = af_malloc(str.len(endpoint) + 1);
-        af_memcpy(copy, endpoint, str.len(endpoint) + 1);
+        const int endpointBytes = str.len(endpoint) + 1;
+        const adr copy = af_malloc(endpointBytes as wrap usize);
+        af_memcpy(copy, endpoint, endpointBytes as wrap usize);
         af_free(my.endpoint);
         my.endpoint = copy;
         return 0;
@@ -609,15 +616,17 @@ shared class HTTPRequest {
             total = total + str.len(header.key) + 2 + str.len(header.value) + 2;
         };
 
-        const adr out = af_malloc(total);
+        const adr out = af_malloc(total as wrap usize);
         adr write = out;
         for usize i = 0; i < my.headers.count(); i = i + 1 {
             const HTTPHeader header = my.headers.get(i).expect("Get header failed");
-            af_memcpy(write, header.key, str.len(header.key));
+            const int keyBytes = str.len(header.key);
+            af_memcpy(write, header.key, keyBytes as wrap usize);
             write = write + str.len(header.key);
             af_memcpy(write, ": ", 2);
             write = write + 2;
-            af_memcpy(write, header.value, str.len(header.value));
+            const int valueBytes = str.len(header.value);
+            af_memcpy(write, header.value, valueBytes as wrap usize);
             write = write + str.len(header.value);
             af_memcpy(write, "\r\n", 2);
             write = write + 2;
@@ -627,8 +636,9 @@ shared class HTTPRequest {
     };
 
     void setBody(const adr body) {
-        const adr copy = af_malloc(str.len(body) + 1);
-        af_memcpy(copy, body, str.len(body) + 1);
+        const int bodyBytes = str.len(body) + 1;
+        const adr copy = af_malloc(bodyBytes as wrap usize);
+        af_memcpy(copy, body, bodyBytes as wrap usize);
         af_free(my.body);
         my.body = copy;
         const adr contentLen = af_malloc(10);
@@ -652,26 +662,31 @@ shared class HTTPRequest {
         const adr headers = my.headersBuffer();
         const int total = method.len() + 1 + endpoint.len() + 9 + 8 + host.len() + 2 +
         str.len(headers) + 2 + str.len(my.body) + 1;
-        const adr out = af_malloc(total);
+        const adr out = af_malloc(total as wrap usize);
         adr write = out;
 
-        af_memcpy(write, method.cstr(), method.len());
+        const int methodBytes = method.len();
+        af_memcpy(write, method.cstr(), methodBytes as wrap usize);
         write = write + method.len();
         write =: ' ';
         write = write + 1;
-        af_memcpy(write, endpoint.cstr(), endpoint.len());
+        const int endpointBytes = endpoint.len();
+        af_memcpy(write, endpoint.cstr(), endpointBytes as wrap usize);
         write = write + endpoint.len();
         af_memcpy(write, " HTTP/1.1\r\nHost: ", 17);
         write = write + 17;
-        af_memcpy(write, host.cstr(), host.len());
+        const int hostBytes = host.len();
+        af_memcpy(write, host.cstr(), hostBytes as wrap usize);
         write = write + host.len();
         af_memcpy(write, "\r\n", 2);
         write = write + 2;
-        af_memcpy(write, headers, str.len(headers));
+        const int headersBytes = str.len(headers);
+        af_memcpy(write, headers, headersBytes as wrap usize);
         write = write + str.len(headers);
         af_memcpy(write, "\r\n", 2);
         write = write + 2;
-        af_memcpy(write, my.body, str.len(my.body));
+        const int bodyBytes = str.len(my.body);
+        af_memcpy(write, my.body, bodyBytes as wrap usize);
         write = write + str.len(my.body);
         write =: '\0';
 
@@ -688,7 +703,7 @@ shared class HTTPRequest {
 
     result::<HTTPMessage> send(const int bufferSize) {
         const adr msg = my.rawToString();
-        const adr buffer = af_malloc(bufferSize);
+        const adr buffer = af_malloc(bufferSize as wrap usize);
         const adr host = my.host;
         const adr endpoint = my.endpoint;
         const adr port = my.port;

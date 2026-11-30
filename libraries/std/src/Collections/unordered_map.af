@@ -16,8 +16,9 @@ shared class u_map_entry {
 
     when (K is adr)
     fn init(const adr key, const V &&value) -> Self {
-        my.key = af_malloc(st.len(key) + 1);
-        af_memcpy(my.key, key, st.len(key) + 1);
+        const int keyBytes = st.len(key) + 1;
+        my.key = af_malloc(keyBytes as wrap usize);
+        af_memcpy(my.key, key, keyBytes as wrap usize);
         return my;
     };
 
