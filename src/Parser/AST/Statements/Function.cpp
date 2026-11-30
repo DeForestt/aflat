@@ -467,6 +467,14 @@ gen::GenerationResult const Function::generate(gen::CodeGenerator &generator) {
   }
 
   auto registerGenericFunction = [&]() {
+    // A generic function's home module: diagnostics raised while a
+    // specialization is generated belong to the definition. Import
+    // stamps imported functions; a same-module function takes the
+    // module currently being compiled.
+    if (this->definitionFile.empty()) {
+      this->definitionFile = generator.diagnosticFile();
+      this->definitionSource = generator.source();
+    }
     auto &functions = generator.genericFunctions();
     const std::string baseIdent = this->ident.ident;
     int nextOverload = 0;

@@ -28,6 +28,12 @@ public:
                                          // need to be converted
   std::vector<Type> argTypes;
   std::vector<std::string> genericTypes;
+  // The file (and its source text) this function was defined in, when
+  // known. Import stamps it for functions coming from another module;
+  // used to report diagnostics raised while generating a generic
+  // specialization against the definition rather than the caller.
+  std::string definitionFile = "";
+  std::string definitionSource = "";
   links::LinkedList<Expr *> decoratorArgs;
   bool wasGeneric = false;
   std::vector<bool> mutability;
@@ -82,7 +88,8 @@ public:
         mutability(Other.mutability), isLambda(Other.isLambda),
         mask(Other.mask), has_return(Other.has_return),
         optional(Other.optional), useType(Other.useType),
-        genericTypes(Other.genericTypes), autoType(Other.autoType),
+        genericTypes(Other.genericTypes), definitionFile(Other.definitionFile),
+        definitionSource(Other.definitionSource), autoType(Other.autoType),
         globalLocked(Other.globalLocked), safe(Other.safe),
         isAsync(Other.isAsync), isAsyncBody(Other.isAsyncBody),
         sinksReceiver(Other.sinksReceiver),
