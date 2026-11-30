@@ -196,7 +196,7 @@ jobs:
           set +e
           ./a.test "~[conversions]~[sized-types]~[inttypes]~[template-errors]" -r compact > test-out.txt 2>&1
           status=$?
-          grep -E "FAILED:|test cases:|assertions:" test-out.txt > failures.txt || true
+          grep -E ": failed|test cases|assertions" test-out.txt > failures.txt || true
           wc -l test-out.txt failures.txt > counts.txt
           python3 ../test/ci_report.py counts.txt "unit diag counts"
           python3 ../test/ci_report.py failures.txt "unit all other cases"
