@@ -1,0 +1,15 @@
+.needs <std>
+unique class Items {
+  fn count() -> i32 { return 2; };
+};
+unique class My {
+  i32 total = 183;
+  local Items items;
+  fn init() -> Self { return my; };
+  fn avg() -> i32 { return my.total / my.items.count(); };
+};
+fn main() -> i32 {
+  let m = new My();
+  assert(m.avg() == 91, "f02 method call right operand");
+  return 0;
+};

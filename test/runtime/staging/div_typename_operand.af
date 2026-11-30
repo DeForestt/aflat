@@ -1,0 +1,6 @@
+.needs <std>
+fn main() -> i32 {
+  const usize a = (-1 as wrap usize) / (i32 as wrap usize);
+  assert(a == 4611686018427387903, "f01b type name operand");
+  return 0;
+};

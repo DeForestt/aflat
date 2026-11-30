@@ -1198,53 +1198,86 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
         this->resolveSymbol(deRef.Ident, deRef.modList, OutputFile,
                             links::LinkedList<ast::Expr *>(), false);
 
+    bool handledAsSizeofCast = false;
     if (!std::get<2>(resolved)) {
-      alert("variable not found to deRef" + deRef.Ident, true, __FILE__,
-            __LINE__);
+      // A bare type name as the operand (`i32 as usize`, `T as usize`
+      // after substitution) is the sizeof form, not a variable to
+      // dereference: the operand's value is the type's size, a
+      // compile-time constant. Materialize it as an integer literal
+      // and run it through the cast machinery, which judges constant
+      // operands at compile time like any other literal cast.
+      const bool namesType = deRef.modList.count == 0 &&
+                             (typeList()[deRef.Ident] != nullptr ||
+                              parse::PRIMITIVE_TYPES.find(deRef.Ident) !=
+                                  parse::PRIMITIVE_TYPES.end());
+      if (namesType) {
+        auto *sizeVar = new ast::Var();
+        sizeVar->Ident = deRef.Ident;
+        sizeVar->logicalLine = deRef.logicalLine;
+        asmc::File probeFile;
+        gen::Expr sizeValue = this->GenExpr(sizeVar, probeFile);
+        if (!sizeValue.access.empty() && sizeValue.access[0] == '$') {
+          auto *literal = new ast::IntLiteral();
+          literal->val = std::stoll(sizeValue.access.substr(1));
+          literal->logicalLine = deRef.logicalLine;
+          auto *cast = new ast::ExplicitCast();
+          cast->logicalLine = deRef.logicalLine;
+          cast->expr = literal;
+          cast->targetType = deRef.type.typeName;
+          cast->wrap = false;
+          output = this->genExplicitCast(cast, OutputFile);
+          handledAsSizeofCast = true;
+        }
+      }
+      if (!handledAsSizeofCast)
+        alert("variable not found to deRef" + deRef.Ident, true, __FILE__,
+              __LINE__);
     }
 
-    gen::Symbol *sym = &std::get<1>(resolved);
+    if (!handledAsSizeofCast) {
+      gen::Symbol *sym = &std::get<1>(resolved);
 
-    // An `as` on an integer-typed variable is the explicit conversion
-    // (design section 4), not a dereference: the variable's value is
-    // converted, not read through. adr-typed variables (and
-    // references) keep the dereference below.
-    const bool divertToCast =
-        !sym->type.isReference &&
-        gen::utils::classifiableIntType(sym->type.typeName) != nullptr &&
-        gen::utils::classifiableIntType(deRef.type.typeName) != nullptr;
-    if (divertToCast) {
-      auto *varExpr = new ast::Var();
-      varExpr->Ident = deRef.Ident;
-      varExpr->modList = deRef.modList;
-      varExpr->logicalLine = deRef.logicalLine;
-      auto *cast = new ast::ExplicitCast();
-      cast->logicalLine = deRef.logicalLine;
-      cast->expr = varExpr;
-      cast->targetType = deRef.type.typeName;
-      cast->wrap = false;
-      output = this->genExplicitCast(cast, OutputFile);
-    } else {
-      asmc::Mov *mov = new asmc::Mov();
-      asmc::Mov *mov2 = new asmc::Mov();
+      // An `as` on an integer-typed variable is the explicit conversion
+      // (design section 4), not a dereference: the variable's value is
+      // converted, not read through. adr-typed variables (and
+      // references) keep the dereference below.
+      const bool divertToCast =
+          !sym->type.isReference &&
+          gen::utils::classifiableIntType(sym->type.typeName) != nullptr &&
+          gen::utils::classifiableIntType(deRef.type.typeName) != nullptr;
+      if (divertToCast) {
+        auto *varExpr = new ast::Var();
+        varExpr->Ident = deRef.Ident;
+        varExpr->modList = deRef.modList;
+        varExpr->logicalLine = deRef.logicalLine;
+        auto *cast = new ast::ExplicitCast();
+        cast->logicalLine = deRef.logicalLine;
+        cast->expr = varExpr;
+        cast->targetType = deRef.type.typeName;
+        cast->wrap = false;
+        output = this->genExplicitCast(cast, OutputFile);
+      } else {
+        asmc::Mov *mov = new asmc::Mov();
+        asmc::Mov *mov2 = new asmc::Mov();
 
-      mov->logicalLine = logicalLine();
-      mov2->logicalLine = logicalLine();
+        mov->logicalLine = logicalLine();
+        mov2->logicalLine = logicalLine();
 
-      mov->size = asmc::QWord;
-      mov->from = std::get<0>(resolved);
-      mov->to = registers()["%rax"]->get(asmc::QWord);
+        mov->size = asmc::QWord;
+        mov->from = std::get<0>(resolved);
+        mov->to = registers()["%rax"]->get(asmc::QWord);
 
-      mov2->from = "(" + registers()["%rax"]->get(asmc::QWord) + ")";
-      mov2->size = deRef.type.size;
-      mov2->to = registers()["%rax"]->get(deRef.type.size);
+        mov2->from = "(" + registers()["%rax"]->get(asmc::QWord) + ")";
+        mov2->size = deRef.type.size;
+        mov2->to = registers()["%rax"]->get(deRef.type.size);
 
-      output.access = mov2->to;
-      output.size = mov2->size;
-      output.type = deRef.type.typeName;
+        output.access = mov2->to;
+        output.size = mov2->size;
+        output.type = deRef.type.typeName;
 
-      OutputFile.text << mov;
-      OutputFile.text << mov2;
+        OutputFile.text << mov;
+        OutputFile.text << mov2;
+      }
     }
   } else if (dynamic_cast<ast::Compound *>(expr) != nullptr) {
     ast::Compound comp = *dynamic_cast<ast::Compound *>(expr);
@@ -1530,6 +1563,17 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
                                  *divCommon);
           mov->op = expr1.op;
 
+          // The divisor's generation can overwrite %rax: any call,
+          // cast, or nested expression leaves its result there. The
+          // dividend staged above would be lost (a division by a call
+          // divided the call's result by itself), so spill it to the
+          // stack while the divisor is generated and restore it once
+          // the divisor sits in %rcx.
+          auto *pushDividend = new asmc::Push();
+          pushDividend->logicalLine = logicalLine();
+          pushDividend->op = registers()["%rax"]->get(asmc::QWord);
+          OutputFile.text << pushDividend;
+
           expr2 = this->GenExpr(comp.expr2, OutputFile, expr1.size);
           mov->from = expr2.access;
           mov->to = registers()["%rcx"]->get(expr1.size);
@@ -1556,6 +1600,10 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
               divRightInfo.typeInfo->widthBytes < divCommon->widthBytes)
             emitIntegerExtension(OutputFile, "%rcx", *divRightInfo.typeInfo,
                                  *divCommon);
+          auto *popDividend = new asmc::Pop();
+          popDividend->logicalLine = logicalLine();
+          popDividend->op = registers()["%rax"]->get(asmc::QWord);
+          OutputFile.text << popDividend;
         }
 
         OutputFile.text << div;
@@ -1634,6 +1682,14 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
                                  *modCommon);
           mov->op = expr1.op;
 
+          // As in the Div case above: spill the staged dividend
+          // while the divisor is generated, since that generation
+          // can overwrite %rax.
+          auto *pushDividend = new asmc::Push();
+          pushDividend->logicalLine = logicalLine();
+          pushDividend->op = registers()["%rax"]->get(asmc::QWord);
+          OutputFile.text << pushDividend;
+
           expr2 = this->GenExpr(comp.expr2, OutputFile, expr1.size);
           mov->from = expr2.access;
           mov->to = registers()["%rcx"]->get(expr1.size);
@@ -1657,6 +1713,10 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
               modRightInfo.typeInfo->widthBytes < modCommon->widthBytes)
             emitIntegerExtension(OutputFile, "%rcx", *modRightInfo.typeInfo,
                                  *modCommon);
+          auto *popDividend = new asmc::Pop();
+          popDividend->logicalLine = logicalLine();
+          popDividend->op = registers()["%rax"]->get(asmc::QWord);
+          OutputFile.text << popDividend;
         }
 
         // Move the value from edx to eax (the remainder of a byte divide
@@ -2348,9 +2408,17 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
     OutputFile.text << mov2;
 
     auto extension = static_cast<ast::Expr *>(ast::deepCopy(expr->extention));
-    auto call = dynamic_cast<ast::CallExpr *>(extension);
-    auto var = dynamic_cast<ast::Var *>(extension);
-    auto bubble = dynamic_cast<ast::Bubble *>(extension);
+    // A postfix cast can wrap the extension's receiver expression
+    // (`base.method() as T` parses the extension as the cast, with
+    // the call inside it). Unwrap casts to find the call/var whose
+    // receiver is retargeted to the temp below; generation still
+    // runs on the full extension node, cast included.
+    ast::Expr *extensionRoot = extension;
+    while (auto *castNode = dynamic_cast<ast::ExplicitCast *>(extensionRoot))
+      extensionRoot = castNode->expr;
+    auto call = dynamic_cast<ast::CallExpr *>(extensionRoot);
+    auto var = dynamic_cast<ast::Var *>(extensionRoot);
+    auto bubble = dynamic_cast<ast::Bubble *>(extensionRoot);
 
     if (call != nullptr) {
       call->call->receiverTransfer = output.transferable;
@@ -2365,8 +2433,11 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
       var->modList.invert();
       var->Ident = tempName;
     } else if (bubble != nullptr) {
-      auto bubbleCall = dynamic_cast<ast::CallExpr *>(bubble->expr);
-      auto bubbleVar = dynamic_cast<ast::Var *>(bubble->expr);
+      ast::Expr *bubbleRoot = bubble->expr;
+      while (auto *castNode = dynamic_cast<ast::ExplicitCast *>(bubbleRoot))
+        bubbleRoot = castNode->expr;
+      auto bubbleCall = dynamic_cast<ast::CallExpr *>(bubbleRoot);
+      auto bubbleVar = dynamic_cast<ast::Var *>(bubbleRoot);
       if (bubbleCall != nullptr) {
         bubbleCall->call->modList.invert();
         bubbleCall->call->modList.push(bubbleCall->call->ident);
