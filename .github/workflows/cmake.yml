@@ -150,6 +150,19 @@ jobs:
             done < failures.txt
           fi
           exit $status
+      - name: Test (unit, template errors)
+        working-directory: ${{github.workspace}}/bin
+        run: |
+          set +e
+          ./a.test "[template-errors]" -r compact > test-out.txt 2>&1
+          status=$?
+          if [ $status -ne 0 ]; then
+            grep -E "FAILED:|test cases:" test-out.txt | head -20 > failures.txt
+            while IFS= read -r line; do
+              printf '::error title=unit test failure::%s\n' "$line"
+            done < failures.txt
+          fi
+          exit $status
       - name: Test (unit, sized sizes)
         working-directory: ${{github.workspace}}/bin
         run: ./a.test "sized integer types have their named sizes"
@@ -177,7 +190,7 @@ jobs:
         working-directory: ${{github.workspace}}/bin
         run: |
           set +e
-          ./a.test "~[conversions]~[sized-types]~[inttypes]" -r compact > test-out.txt 2>&1
+          ./a.test "~[conversions]~[sized-types]~[inttypes]~[template-errors]" -r compact > test-out.txt 2>&1
           status=$?
           if [ $status -ne 0 ]; then
             grep -E "FAILED:|test cases:" test-out.txt | head -20 > failures.txt
