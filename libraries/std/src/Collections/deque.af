@@ -46,7 +46,10 @@ class deque {
             return true;
         };
 
-        let max_capacity = (-1 as wrap usize) / (T as wrap usize);
+        const int rawTypeSize = T;
+        const usize maxAll = -1 as wrap usize;
+        const usize typeSize = rawTypeSize as wrap usize;
+        let max_capacity = maxAll / typeSize;
         if capacity == max_capacity {
             return res.reject::<bool>(new Error("Deque capacity limit reached"));
         };

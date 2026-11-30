@@ -45,29 +45,8 @@ jobs:
       - name: Compilation cache statistics
         if: always()
         run: ccache --show-stats
-      - name: Build stdlib (diag raw_buffer)
-        run: bash ./rebuild-libs.sh raw_buffer
-      - name: Build stdlib (diag Vector)
-        run: bash ./rebuild-libs.sh Vector
-      - name: Build stdlib (diag unordered_map)
-        run: bash ./rebuild-libs.sh unordered_map
-      - name: Build stdlib (diag Heap)
-        run: bash ./rebuild-libs.sh Heap
-      - name: Build stdlib (diag ATest)
-        run: bash ./rebuild-libs.sh ATest
-      - name: Build stdlib (diag HTTP)
-        run: bash ./rebuild-libs.sh HTTP
-      - name: Build stdlib (diag HTTP_Server)
-        run: bash ./rebuild-libs.sh HTTP_Server
-      - name: Build stdlib (diag JSON)
-        run: bash ./rebuild-libs.sh JSON
-      - name: Build stdlib (diag Web_Content)
-        run: bash ./rebuild-libs.sh Web_Content
-      - name: Build stdlib (diag rest)
-        run: |
-          for l in concurrency DateTime files io math std-cmp std strings String uni_string CLArgs System Memory Result result Map Option option Functions Observable Properties Object Error Defer Socket HTTP_Transport Error_Render HTTP_Endpoint HTTP_Middleware HTTP_Endpoints Web_Content_Bind JSON_Property JSON_Property_Fields JSON_Parse request Tuple Async Allocator; do
-            bash ./rebuild-libs.sh "$l" || exit 1
-          done
+      - name: Build stdlib
+        run: bash ./rebuild-libs.sh -j "$(nproc)"
       - name: Build project
         run: |
           set +e

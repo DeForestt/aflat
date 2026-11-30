@@ -20,15 +20,24 @@ types(T)
 unique class raw_buffer {
     mutable private adr head = NULL;
     mutable private usize capacity = capacity;
-    private usize type_size = T as wrap usize;
+    mutable private usize type_size;
     private Lock mutex = new Lock();
 
     private fn validate_capacity(usize capacity) -> bool {
-        return capacity <= (-1 as wrap usize) / my.type_size;
+        const usize maxAll = -1 as wrap usize;
+        return capacity <= maxAll / my.type_size;
     };
 
     /** Allocate uninitialized slots; invalid sizes/allocation failure panic. */
     fn init(const usize capacity) -> Self {
+        // sizeof bound to a variable first, and casts bound to variables
+        // before use as compound operands: a bare type name cannot be the
+        // operand of an `as` cast (the cast path reports it as an unknown
+        // variable), and a cast used directly as a compound operand is
+        // mis-staged (e.g. (-1 as wrap usize) / (T as wrap usize)
+        // evaluates to 1). The collections bind both to locals instead.
+        const int rawTypeSize = T;
+        my.type_size = rawTypeSize as wrap usize;
         if capacity > 0 {
             assert(my.validate_capacity(capacity), "Buffer capacity exceeds byte-size limit");
             // af_malloc takes an int byte count (std.gs). A byte count

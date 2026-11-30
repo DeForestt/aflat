@@ -45,7 +45,10 @@ unique class vector {
 
     private fn make_room() -> local result::<bool> {
         if my.count < my.size { return res.accept(true); };
-        const usize maximum = (-1 as wrap usize) / (T as wrap usize);
+        const int rawTypeSize = T;
+        const usize maxAll = -1 as wrap usize;
+        const usize typeSize = rawTypeSize as wrap usize;
+        const usize maximum = maxAll / typeSize;
         if my.size >= maximum {
             return res.reject::<bool>(new Error("Vector capacity exceeds byte-size limit"));
         };
@@ -653,7 +656,10 @@ unique class vector {
 
     // Capacity arithmetic and collection-level ownership remain vector policy.
     private fn reserve_append(const usize additional) -> void {
-        assert(additional <= ((-1 as wrap usize) / (T as wrap usize)) - my.count, "Vector capacity exceeds byte-size limit");
+        const int rawTypeSize = T;
+        const usize maxAll = -1 as wrap usize;
+        const usize typeSize = rawTypeSize as wrap usize;
+        assert(additional <= (maxAll / typeSize) - my.count, "Vector capacity exceeds byte-size limit");
         my.reserve(my.count + additional).expect("Failed to grow vector"$adr);
     };
 

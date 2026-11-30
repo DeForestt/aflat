@@ -74,7 +74,13 @@ shared class DescribeContext {
     };
 
     fn runAfterEachHooks() -> void {
-
+        mutable let idx = my.afterEachHooks.count();
+        while idx > 0 {
+            idx = idx - 1;
+            const adr hook = my.afterEachHooks.get(idx).expect("afterEach hook missing");
+            const let cb = hook;
+            cb();
+        };
     };
 
     fn runBeforeAllHooks() -> void {
@@ -87,7 +93,13 @@ shared class DescribeContext {
     };
 
     fn runAfterAllHooks() -> void {
-
+        mutable let idx = my.afterAllHooks.count();
+        while idx > 0 {
+            idx = idx - 1;
+            const adr hook = my.afterAllHooks.get(idx).expect("afterAll hook missing");
+            const let cb = hook;
+            cb();
+        };
     };
 
     fn toString() -> uni_string {
