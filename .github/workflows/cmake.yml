@@ -196,12 +196,7 @@ jobs:
           set +e
           ./a.test "~[conversions]~[sized-types]~[inttypes]~[template-errors]" -r compact > test-out.txt 2>&1
           status=$?
-          if [ $status -ne 0 ]; then
-            grep -E "FAILED:|test cases:" test-out.txt | head -20 > failures.txt
-            while IFS= read -r line; do
-              printf '::error title=unit test failure::%s\n' "$line"
-            done < failures.txt
-          fi
+          python3 ../test/ci_report.py test-out.txt "unit all other cases"
           exit $status
 
   check-format:
