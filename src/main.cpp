@@ -1952,10 +1952,11 @@ static void collectTemplateImportDependencies(
         break;
     }
 
-    if (!templateImport)
-      continue;
-
-    deps.push_back(importPath);
+    if (templateImport)
+      deps.push_back(importPath);
+    // Non-template imports can expose templates used by this module (for
+    // example, CLArgs exposes vector for argument list literals). Follow those
+    // imports too so a layout change cannot leave stale instantiations cached.
     collectTemplateImportDependencies(importPath, libPath, deps, visited);
   }
 }
@@ -2026,7 +2027,7 @@ static bool writeModuleCacheMetadata(const std::string &src,
     fs::path metaPath = metadataPathForObject(obj);
     fs::create_directories(metaPath.parent_path());
     std::ofstream out(metaPath);
-    out << "aflat-cache-v1\n";
+    out << "aflat-cache-v2\n";
     out << "source\t" << metadata.sourceStamp << "\t"
         << std::quoted(metadata.source.string()) << "\n";
     for (const auto &dep : metadata.includes) {
@@ -2055,7 +2056,7 @@ static bool readModuleCacheMetadata(const std::string &obj,
 
   std::string version;
   std::getline(in, version);
-  if (version != "aflat-cache-v1")
+  if (version != "aflat-cache-v2")
     return false;
 
   std::string kind;
