@@ -23,7 +23,7 @@ unique class raw_buffer {
     mutable private usize type_size;
     private Lock mutex = new Lock();
 
-    private fn validate_capacity(usize capacity) -> bool {
+    private fn validate_capacity(const usize capacity) -> bool {
         const usize maxAll = -1 as wrap usize;
         return capacity <= maxAll / my.type_size;
     };
