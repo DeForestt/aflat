@@ -276,6 +276,42 @@ fn main() -> int {
             test.assertNone(queue.pop_front());
             delete queue;
         });
+
+        test.it("wraps the front index around the ring boundary", fn () {
+            // Regression for the usize migration: front_index computes
+            // head - count + 1, which underflows in unsigned arithmetic
+            // once the ring has wrapped. Fill the ring, advance the
+            // front past the back, and keep working at both ends.
+            let queue = new deque::<int>(4);
+            test.assertOkValue(queue.push_back(1), true);
+            test.assertOkValue(queue.push_back(2), true);
+            test.assertOkValue(queue.push_back(3), true);
+            test.assertOkValue(queue.push_back(4), true);
+            test.assertSomeValue(queue.pop_front(), 1);
+            test.assertSomeValue(queue.pop_front(), 2);
+            // The back wraps to slot 0; the front now sits above it.
+            test.assertOkValue(queue.push_back(5), true);
+            test.assertSomeValue(queue.peek_front(), 3);
+            test.assertSomeValue(queue.peek_back(), 5);
+            test.assertOkValue(queue.push_front(9), true);
+            test.assertSomeValue(queue.pop_front(), 9);
+            test.assertSomeValue(queue.pop_front(), 3);
+            test.assertSomeValue(queue.pop_back(), 5);
+            test.assertSomeValue(queue.pop_front(), 4);
+            test.assertNone(queue.pop_front());
+            delete queue;
+
+            // push_front with the front at slot 0 wraps to the last slot.
+            let wrapped = new deque::<int>(3);
+            test.assertOkValue(wrapped.push_back(1), true);
+            test.assertOkValue(wrapped.push_front(2), true);
+            test.assertSomeValue(wrapped.peek_front(), 2);
+            test.assertSomeValue(wrapped.peek_back(), 1);
+            test.assertSomeValue(wrapped.pop_back(), 1);
+            test.assertSomeValue(wrapped.pop_front(), 2);
+            test.assertNone(wrapped.pop_front());
+            delete wrapped;
+        });
     });
 
     test.describe("deque growth", fn () {
@@ -300,7 +336,7 @@ fn main() -> int {
             for mutable int capacity = 1; capacity <= 7; capacity = capacity + 1 {
                 for mutable int offset = 0; offset < capacity; offset = offset + 1 {
                     for mutable int direction = 0; direction < 2; direction = direction + 1 {
-                        let queue = new deque::<int>(capacity);
+                        let queue = new deque::<int>(capacity as wrap usize);
                         for mutable int value = 1; value <= capacity; value = value + 1 {
                             test.assertOkValue(queue.push_back(value), true);
                         };

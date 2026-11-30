@@ -2659,7 +2659,7 @@ fn main() -> int {
   if seen != 1 { return 2; };
   const let worker = workers.get(0).expect("missing worker");
   if worker.await() != ?marker { return 3; };
-  if workers.get(-1).isSome() { return 4; };
+  if workers.get(2).isSome() { return 4; };
   if workers.get(1).isSome() { return 5; };
   return 0;
 };

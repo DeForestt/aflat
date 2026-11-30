@@ -17,16 +17,18 @@ shared class Heap {
     private vector::<T> store = new vector::<T>();
     mutable adr comp_func = comp_func;
 
-    private fn left_index(const int index) -> int {
+    private fn left_index(const usize index) -> usize {
         return (2 * index) + 1;
     };
 
-    private fn right_index(const int index) -> int {
+    private fn right_index(const usize index) -> usize {
         return (2 * index) + 2;
     };
 
-    private fn parent_index(const int index) -> int {
-        if index == 0 return -1;
+    // Only called with index > 0 (bubble_up's loop condition), so the
+    // subtraction cannot underflow; the int version's -1 sentinel for
+    // index 0 has no usize analogue and is not needed by any caller.
+    private fn parent_index(const usize index) -> usize {
         return (index - 1) / 2;
     };
 
@@ -40,11 +42,11 @@ shared class Heap {
         return comp_func(v1, v2);
     };
 
-    private fn bubble_up(const int index) {
-        mutable int i = index;
-        mutable int p = my.parent_index(i);
+    private fn bubble_up(const usize index) {
+        mutable usize i = index;
 
-        while p >= 0 {
+        while i > 0 {
+            const usize p = my.parent_index(i);
             const let current = my.store.get(i).expect("bad heap current");
             const let parent = my.store.get(p).expect("bad heap parent");
 
@@ -54,18 +56,17 @@ shared class Heap {
             my.store.set(p, current);
 
             i = p;
-            p = my.parent_index(i);
         };
     };
 
-    private fn bubble_down(const int index) {
-        mutable int i = index;
-        const int count = my.store.count();
+    private fn bubble_down(const usize index) {
+        mutable usize i = index;
+        const usize count = my.store.count();
 
         while true {
-            const int left = my.left_index(i);
-            const int right = my.right_index(i);
-            mutable int swap_index = i;
+            const usize left = my.left_index(i);
+            const usize right = my.right_index(i);
+            mutable usize swap_index = i;
 
             if left < count {
                 const let left_value = my.store.get(left).expect("bad left child");
@@ -110,7 +111,7 @@ shared class Heap {
     };
 
     fn pop() -> T? {
-        const int count = my.store.count();
+        const usize count = my.store.count();
         if count == 0 return opt.None::<T>();
 
         const let val = my.store.get(0).unwrap();

@@ -278,6 +278,24 @@ small `truncateToInt` helper (a raw read of the value's low bytes, the
 same pointer-cast read as `ascii`) at the former `0 +` sites, and
 `as wrap` is the spelling to prefer in new code.
 
+### Collection sizes are `usize`
+
+The standard collections — `raw_buffer`, `vector`, `deque`, and
+`unordered_map` — now use `usize` for every size, count, capacity, and
+index in their public APIs. `count()` and `capacity()` return `usize`,
+index parameters are `usize`, and `deque`/`unordered_map` counts are
+`usize` as well. String lengths are unchanged: they stay `int`.
+
+Code that indexes collections has to follow. Loop counters that index a
+collection should be `usize` (or be converted explicitly at the call
+site); an `int` counter no longer converts implicitly, because a
+negative counter is exactly the bug the type change exists to catch.
+Negative indices are now compile-time diagnostics rather than runtime
+errors. The old 2 GiB element cap is gone: growth is bounded by the
+`usize` byte-size limit. (The allocator interface still takes an `int`
+byte count, and `raw_buffer` guards that crossing so an oversized
+request fails as an allocation failure instead of wrapping.)
+
 ## User Defined Types...
 Class and union values are addressed through an 8-byte reference on x86-64.
 Their object storage may be on the heap or stack; `unique` controls ownership,

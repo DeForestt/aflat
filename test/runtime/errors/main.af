@@ -70,7 +70,7 @@ fn legacyErrors() -> void {
 fn rejectRepeatedly() -> void {
     let values = new vector::<int>();
     for mutable int i = 0; i < 1000; i = i + 1 {
-        assert(values.set(-1, 1).isErr(), "expected rejection");
+        assert(values.set(values.count(), 1).isErr(), "expected rejection");
     };
 };
 

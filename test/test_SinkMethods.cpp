@@ -1166,7 +1166,8 @@ fn main() -> int {
 
   let transferred = new vector::<int>();
   const vector::<int> consumed = $transferred.push_back(2);
-  return consumed.count() - 1;
+  const int total = consumed.count() as wrap int;
+  return total - 1;
 };
 )");
 

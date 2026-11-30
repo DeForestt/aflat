@@ -75,7 +75,7 @@ shared class u_map_bucket {
         return my;
     };
 
-    fn replace(const int index, const V &&value) -> bool {
+    fn replace(const usize index, const V &&value) -> bool {
         const u_map_entry::<K, V> entry =
         my.entries.get(index).expect("searched for non-existing unordered_map entry"$adr);
         // Replace the stored object rather than invoking V's assignment setter.
@@ -90,7 +90,7 @@ shared class u_map_bucket {
     };
 
     fn add(const K key, const V &&value) -> bool {
-        for int i = 0; i < my.entries.count(); i++ {
+        for usize i = 0; i < my.entries.count(); i++ {
             const u_map_entry::<K, V> entry =
             my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
             if my.matches(entry.key, key) {
@@ -109,7 +109,7 @@ shared class u_map_bucket {
 
     when (K is adr and V is primitive)
     fn get(const adr key) -> option::<V> {
-        for int i = 0; i < my.entries.count(); i++ {
+        for usize i = 0; i < my.entries.count(); i++ {
             const u_map_entry::<K, V> entry =
             my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
             if my.matches(entry.key, key) {
@@ -122,7 +122,7 @@ shared class u_map_bucket {
 
     when (K is adr and V is not primitive and V has __copy__)
     fn get(const adr key) -> option::<V> {
-        for int i = 0; i < my.entries.count(); i++ {
+        for usize i = 0; i < my.entries.count(); i++ {
             const u_map_entry::<K, V> entry =
             my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
             if my.matches(entry.key, key) {
@@ -135,7 +135,7 @@ shared class u_map_bucket {
 
     when (K is adr and V is not primitive and V missing __copy__)
     fn get(const adr key) -> option::<&V> {
-        for int i = 0; i < my.entries.count(); i++ {
+        for usize i = 0; i < my.entries.count(); i++ {
             const u_map_entry::<K, V> entry =
             my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
             if my.matches(entry.key, key) {
@@ -148,7 +148,7 @@ shared class u_map_bucket {
 
     when (K is not adr and V is primitive)
     fn get(const K key) -> option::<V> {
-        for int i = 0; i < my.entries.count(); i++ {
+        for usize i = 0; i < my.entries.count(); i++ {
             const u_map_entry::<K, V> entry =
             my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
             if my.matches(entry.key, key) {
@@ -161,7 +161,7 @@ shared class u_map_bucket {
 
     when (K is not adr and V is not primitive and V has __copy__)
     fn get(const K key) -> option::<V> {
-        for int i = 0; i < my.entries.count(); i++ {
+        for usize i = 0; i < my.entries.count(); i++ {
             const u_map_entry::<K, V> entry =
             my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
             if my.matches(entry.key, key) {
@@ -174,7 +174,7 @@ shared class u_map_bucket {
 
     when (K is not adr and V is not primitive and V missing __copy__)
     fn get(const K key) -> option::<&V> {
-        for int i = 0; i < my.entries.count(); i++ {
+        for usize i = 0; i < my.entries.count(); i++ {
             const u_map_entry::<K, V> entry =
             my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
             if my.matches(entry.key, key) {
@@ -186,7 +186,7 @@ shared class u_map_bucket {
     };
 
     fn keysInto(const vector::<K> keys) -> void {
-        for int i = 0; i < my.entries.count(); i++ {
+        for usize i = 0; i < my.entries.count(); i++ {
             const u_map_entry::<K, V> entry =
             my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
             keys.push_back(entry.key);
@@ -195,7 +195,7 @@ shared class u_map_bucket {
     };
 
     fn valuesInto(const vector::<V> values) -> void {
-        for int i = 0; i < my.entries.count(); i++ {
+        for usize i = 0; i < my.entries.count(); i++ {
             const u_map_entry::<K, V> entry =
             my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
             values.push_back(entry.value);
@@ -203,12 +203,12 @@ shared class u_map_bucket {
         return;
     };
 
-    fn entryAt(const int index) -> local option::<&u_map_entry::<K, V>> {
+    fn entryAt(const usize index) -> local option::<&u_map_entry::<K, V>> {
         return my.entries.get_unlocked(index);
     };
 
     fn clear() -> void {
-        for int i = 0; i < my.entries.count(); i++ {
+        for usize i = 0; i < my.entries.count(); i++ {
             const u_map_entry::<K, V> entry =
             my.entries.get_unlocked(i).expect("searched for non-existing unordered_map entry"$adr);
             delete entry;
@@ -220,7 +220,7 @@ shared class u_map_bucket {
     };
 
     fn del() -> void {
-        for int i = 0; i < my.entries.count(); i++ {
+        for usize i = 0; i < my.entries.count(); i++ {
             const u_map_entry::<K, V> entry =
             my.entries.get_unlocked(i).expect("searched for non-existing unordered_map entry"$adr);
             delete entry;
@@ -236,14 +236,14 @@ shared class u_map_bucket {
 types(K, V)
 unique class unordered_map {
     private vector::<u_map_bucket::<K, V>> buckets = new vector::<u_map_bucket::<K, V>>(8);
-    private int capasity = 8;
-    private mutable int count = 0;
-    private mutable int iteratorBucket = 0;
-    private mutable int iteratorEntry = 0;
+    private usize capasity = 8;
+    private mutable usize count = 0;
+    private mutable usize iteratorBucket = 0;
+    private mutable usize iteratorEntry = 0;
     private Lock mutex = new Lock();
 
     fn init() -> Self {
-        for int i = 0; i < my.capasity; i++ {
+        for usize i = 0; i < my.capasity; i++ {
             const u_map_bucket::<K, V> bucket =
             new u_map_bucket::<K, V>();
             my.buckets.push_back(bucket);
@@ -264,22 +264,24 @@ unique class unordered_map {
         return key.hash();
     };
 
-    fn index(const K key) -> int {
-        mutable int h = my.hash(key);
-        if h < 0
-        h = h * -1;
-
-        return h % my.capasity;
+    fn index(const K key) -> usize {
+        // hash() returns a signed int hash code. Mask off the sign bit
+        // so the value is non-negative for every input (negating would
+        // leave INT_MIN negative), then convert: the masked value is
+        // provably in [0, 2^31), so `as wrap usize` cannot change it.
+        // The modulo runs in usize against the bucket count.
+        const int h = my.hash(key) & 2147483647;
+        return (h as wrap usize) % my.capasity;
     };
 
-    safe fn count() -> int {
+    safe fn count() -> usize {
         const LockGuard __guard = my.mutex.guard();
         return my.count;
     };
 
     fn set(const K key, const V &&value) -> loan Self {
         const LockGuard __guard = my.mutex.guard();
-        const int index = my.index(key);
+        const usize index = my.index(key);
         const u_map_bucket::<K, V> bucket =
         my.buckets.get(index).expect("searched for non-existing unordered_map bucket"$adr);
         const bool added = bucket.add(key, $value);
@@ -292,7 +294,7 @@ unique class unordered_map {
 
     sink fn set(const K key, const V &&value) -> Self {
         const LockGuard __guard = my.mutex.guard();
-        const int index = my.index(key);
+        const usize index = my.index(key);
         const u_map_bucket::<K, V> bucket =
         my.buckets.get(index).expect("searched for non-existing unordered_map bucket"$adr);
         const bool added = bucket.add(key, $value);
@@ -306,7 +308,7 @@ unique class unordered_map {
     when (K is adr and V is primitive)
     fn get(const adr key) -> option::<V> {
         const LockGuard __guard = my.mutex.guard();
-        const int index = my.index(key);
+        const usize index = my.index(key);
         const u_map_bucket::<K, V> bucket =
         my.buckets.get(index).expect("searched for non-existing unordered_map bucket"$adr);
         return bucket.get(key);
@@ -315,7 +317,7 @@ unique class unordered_map {
     when (K is adr and V is not primitive and V has __copy__)
     fn get(const adr key) -> option::<V> {
         const LockGuard __guard = my.mutex.guard();
-        const int index = my.index(key);
+        const usize index = my.index(key);
         const u_map_bucket::<K, V> bucket =
         my.buckets.get(index).expect("searched for non-existing unordered_map bucket"$adr);
         return bucket.get(key);
@@ -324,7 +326,7 @@ unique class unordered_map {
     when (K is adr and V is not primitive and V missing __copy__)
     fn get(const adr key) -> option::<&V> {
         const LockGuard __guard = my.mutex.guard();
-        const int index = my.index(key);
+        const usize index = my.index(key);
         const u_map_bucket::<K, V> bucket =
         my.buckets.get(index).expect("searched for non-existing unordered_map bucket"$adr);
         return bucket.get(key);
@@ -333,7 +335,7 @@ unique class unordered_map {
     when (K is not adr and V is primitive)
     fn get(const K key) -> option::<V> {
         const LockGuard __guard = my.mutex.guard();
-        const int index = my.index(key);
+        const usize index = my.index(key);
         const u_map_bucket::<K, V> bucket =
         my.buckets.get(index).expect("searched for non-existing unordered_map bucket"$adr);
         return bucket.get(key);
@@ -342,7 +344,7 @@ unique class unordered_map {
     when (K is not adr and V is not primitive and V has __copy__)
     fn get(const K key) -> option::<V> {
         const LockGuard __guard = my.mutex.guard();
-        const int index = my.index(key);
+        const usize index = my.index(key);
         const u_map_bucket::<K, V> bucket =
         my.buckets.get(index).expect("searched for non-existing unordered_map bucket"$adr);
         return bucket.get(key);
@@ -351,7 +353,7 @@ unique class unordered_map {
     when (K is not adr and V is not primitive and V missing __copy__)
     fn get(const K key) -> option::<&V> {
         const LockGuard __guard = my.mutex.guard();
-        const int index = my.index(key);
+        const usize index = my.index(key);
         const u_map_bucket::<K, V> bucket =
         my.buckets.get(index).expect("searched for non-existing unordered_map bucket"$adr);
         return bucket.get(key);
@@ -383,7 +385,7 @@ unique class unordered_map {
     fn keys() -> vector::<K> {
         const LockGuard __guard = my.mutex.guard();
         const let keys = new vector::<K>();
-        for int i = 0; i < my.buckets.count(); i++ {
+        for usize i = 0; i < my.buckets.count(); i++ {
             const u_map_bucket::<K, V> bucket =
             my.buckets.get(i).expect("searched for non-existing unordered_map bucket"$adr);
             bucket.keysInto(keys);
@@ -394,7 +396,7 @@ unique class unordered_map {
     fn values() -> vector::<V> {
         const LockGuard __guard = my.mutex.guard();
         const let values = new vector::<V>();
-        for int i = 0; i < my.buckets.count(); i++ {
+        for usize i = 0; i < my.buckets.count(); i++ {
             const u_map_bucket::<K, V> bucket =
             my.buckets.get(i).expect("searched for non-existing unordered_map bucket"$adr);
             bucket.valuesInto(values);
@@ -436,7 +438,7 @@ unique class unordered_map {
 
     fn clear() -> void {
         const LockGuard __guard = my.mutex.guard();
-        for int i = 0; i < my.buckets.count(); i++ {
+        for usize i = 0; i < my.buckets.count(); i++ {
             const u_map_bucket::<K, V> bucket =
             my.buckets.get(i).expect("searched for non-existing unordered_map bucket"$adr);
             bucket.clear();
@@ -449,7 +451,7 @@ unique class unordered_map {
     };
 
     fn del() -> void {
-        for int i = 0; i < my.buckets.count(); i++ {
+        for usize i = 0; i < my.buckets.count(); i++ {
             const u_map_bucket::<K, V> bucket =
             my.buckets.get_unlocked(i).expect("searched for non-existing unordered_map bucket"$adr);
             delete bucket;

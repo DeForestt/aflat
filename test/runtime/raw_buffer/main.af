@@ -4,6 +4,10 @@ import raw_buffer from "Collections/raw_buffer";
 import result from "Utils/result";
 import {describe, it, assertEqual, assertTrue, assertErr, summary} from "ATest" under test;
 
+// Indices and capacities are usize: negative-index probes (read(-1),
+// grow(-1), ...) no longer compile, so they are gone from this suite.
+// Out-of-range positive indices still assert Err at runtime.
+
 // Match results explicitly so assertion failures remain in ATest's report.
 types(T)
 fn assertBufferOk(const T value) -> void {
@@ -98,7 +102,6 @@ fn main() -> int {
         test.it("rejects every access to an empty buffer", fn () {
             let buffer = raw_buffer::<int>(0);
             test.assertEqual(0, buffer.capacity());
-            test.assertErr(buffer.read(-1));
             test.assertErr(buffer.read(0));
             test.assertErr(buffer.write(0, 10));
             test.assertErr(buffer.replace(0, 20));
@@ -132,7 +135,6 @@ fn main() -> int {
             test.assertErr(buffer.read(5));
             test.assertErr(buffer.write(5, 60));
             test.assertErr(buffer.replace(5, 60));
-            test.assertErr(buffer.read(-1));
         });
 
         test.it("allocates storage when growing an empty buffer", fn () {
@@ -165,13 +167,12 @@ fn main() -> int {
             assertBufferValue(buffer.read(2), 30);
         });
 
-        test.it("rejects shrinking and negative capacities without changing stored values", fn () {
+        test.it("rejects shrinking capacities without changing stored values", fn () {
             let buffer = raw_buffer::<int>(2);
             assertBufferValue(buffer.write(0, 10), true);
             assertBufferValue(buffer.write(1, 20), true);
             test.assertErr(buffer.grow(1));
             test.assertErr(buffer.grow(0));
-            test.assertErr(buffer.grow(-1));
             test.assertEqual(2, buffer.capacity());
             assertBufferValue(buffer.read(0), 10);
             assertBufferValue(buffer.read(1), 20);
@@ -183,7 +184,6 @@ fn main() -> int {
             assertBufferValue(buffer.write(2, 30), true);
 
             let empty = raw_buffer::<int>(0);
-            test.assertErr(empty.grow(-1));
             test.assertEqual(0, empty.capacity());
             assertBufferValue(empty.grow(1), true);
             assertBufferValue(empty.write(0, 42), true);
@@ -333,10 +333,9 @@ fn main() -> int {
     });
 
     test.describe("raw_buffer bounds", fn () {
-        test.it("rejects negative, one-past-end, and distant read indices", fn () {
+        test.it("rejects one-past-end and distant read indices", fn () {
             let buffer = raw_buffer::<int>(1);
             assertBufferOk(buffer.write(0, 42));
-            test.assertErr(buffer.read(-1));
             test.assertErr(buffer.read(1));
             test.assertErr(buffer.read(100));
             assertBufferValue(buffer.read(0), 42);
@@ -345,7 +344,6 @@ fn main() -> int {
         test.it("rejects invalid writes and still allows valid operations", fn () {
             let buffer = raw_buffer::<int>(1);
             assertBufferOk(buffer.write(0, 42));
-            test.assertErr(buffer.write(-1, 99));
             test.assertErr(buffer.write(1, 99));
             test.assertErr(buffer.write(100, 99));
             assertBufferValue(buffer.read(0), 42);
@@ -357,7 +355,6 @@ fn main() -> int {
         test.it("rejects invalid replacements without changing stored values", fn () {
             let buffer = raw_buffer::<int>(1);
             assertBufferOk(buffer.write(0, 42));
-            test.assertErr(buffer.replace(-1, 99));
             test.assertErr(buffer.replace(1, 99));
             test.assertErr(buffer.replace(100, 99));
             assertBufferValue(buffer.read(0), 42);
@@ -381,7 +378,6 @@ fn main() -> int {
             const let replaced = buffer.read(1);
             assertBufferOk(replaced);
             if replaced.isOk() { test.assertEqual(99, replaced.unwrap().value); };
-            test.assertErr(buffer.read(-1));
             test.assertErr(buffer.write(2, second));
             test.assertErr(buffer.replace(2, second));
         });
@@ -417,19 +413,17 @@ fn main() -> int {
             bufferOwnedDrops = 0;
             let buffer = raw_buffer::<BufferOwnedValue>(1);
             assertBufferValue(buffer.write(0, new BufferOwnedValue(10)), true);
-            test.assertErr(buffer.write(-1, new BufferOwnedValue(20)));
             test.assertErr(buffer.write(1, new BufferOwnedValue(30)));
-            test.assertErr(buffer.replace(-1, new BufferOwnedValue(40)));
             test.assertErr(buffer.replace(1, new BufferOwnedValue(50)));
             // Each rejected argument is consumed and destroyed exactly once.
-            test.assertEqual(4, bufferOwnedDrops);
+            test.assertEqual(2, bufferOwnedDrops);
             test.assertErr(buffer.read(1));
             match buffer.read(0) {
                 Ok(stored) => test.assertEqual(10, stored.value),
                 Err(_) => test.assertTrue(false)
             };
             assertBufferValue(buffer.replace(0, new BufferOwnedValue(60)), true);
-            test.assertEqual(5, bufferOwnedDrops);
+            test.assertEqual(3, bufferOwnedDrops);
             match buffer.read(0) {
                 Ok(stored) => test.assertEqual(60, stored.value),
                 Err(_) => test.assertTrue(false)
@@ -498,7 +492,6 @@ fn main() -> int {
             let buffer = raw_buffer::<BufferValue>(1);
             let value = BufferValue(42);
             assertBufferValue(buffer.write(0, value), true);
-            test.assertErr(buffer.take(-1));
             test.assertErr(buffer.take(1));
             test.assertErr(buffer.take(100));
             const local result::<BufferValue> takenResult = buffer.take(0);
@@ -509,7 +502,6 @@ fn main() -> int {
             delete takenResult;
             test.assertEqual(1, buffer.capacity());
             let empty = raw_buffer::<BufferValue>(0);
-            test.assertErr(empty.take(-1));
             test.assertErr(empty.take(0));
         });
 
@@ -546,13 +538,11 @@ fn main() -> int {
         test.it("rejects invalid primitive indices and empty buffers", fn () {
             let buffer = raw_buffer::<int>(1);
             assertBufferValue(buffer.write(0, 42), true);
-            test.assertErr(buffer.take(-1));
             test.assertErr(buffer.take(1));
             test.assertErr(buffer.take(100));
             assertBufferValue(buffer.take(0), 42);
             test.assertEqual(1, buffer.capacity());
             let empty = raw_buffer::<int>(0);
-            test.assertErr(empty.take(-1));
             test.assertErr(empty.take(0));
         });
 
@@ -638,7 +628,6 @@ fn main() -> int {
             bufferOwnedDrops = 0;
             let buffer = raw_buffer::<BufferOwnedValue>(1);
             assertBufferValue(buffer.write(0, new BufferOwnedValue(42)), true);
-            test.assertErr(buffer.take(-1));
             test.assertErr(buffer.take(1));
             test.assertErr(buffer.take(100));
             test.assertEqual(0, bufferOwnedDrops);
@@ -652,7 +641,6 @@ fn main() -> int {
             let empty = raw_buffer::<BufferOwnedValue>(0);
             test.assertErr(empty.take(0));
             let shared = raw_buffer::<BufferSharedCopy>(0);
-            test.assertErr(shared.take(-1));
             test.assertErr(shared.take(0));
         });
     });
@@ -721,7 +709,6 @@ fn main() -> int {
         test.it("rejects invalid indices for primitives, classes, and empty buffers", fn () {
             let numbers = raw_buffer::<int>(1);
             assertBufferValue(numbers.write(0, 42), true);
-            test.assertErr(numbers.destroy(-1));
             test.assertErr(numbers.destroy(1));
             test.assertErr(numbers.destroy(100));
             assertBufferValue(numbers.read(0), 42);
@@ -730,7 +717,6 @@ fn main() -> int {
             bufferOwnedDrops = 0;
             let objects = raw_buffer::<BufferOwnedValue>(1);
             assertBufferValue(objects.write(0, new BufferOwnedValue(42)), true);
-            test.assertErr(objects.destroy(-1));
             test.assertErr(objects.destroy(1));
             test.assertErr(objects.destroy(100));
             test.assertEqual(0, bufferOwnedDrops);

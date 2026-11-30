@@ -147,7 +147,7 @@ unique union JSON {
     };
 
     private fn deleteList(const vector::<Box::<JSON>> list) -> int {
-        for int i = 0; i < list.count(); i++ {
+        for usize i = 0; i < list.count(); i++ {
             const Box::<JSON> value =
             list.get(i).expect("missing boxed JSON list value during cleanup"$adr);
             my.deleteBox(value);
@@ -158,7 +158,7 @@ unique union JSON {
 
     private fn deleteObject(const unordered_map::<adr,Box::<JSON>> map) -> int {
         const let values = map.values();
-        for int i = 0; i < values.count(); i++ {
+        for usize i = 0; i < values.count(); i++ {
             const Box::<JSON> value =
             values.get(i).expect("missing boxed JSON object value during cleanup"$adr);
             my.deleteBox(value);

@@ -29,22 +29,33 @@ def main():
             # ATest reports failures without changing the program's exit status.
             summary = re.search(r"Summary: (\d+) passed, (\d+) failed", result.stdout)
             assert summary and int(summary[1]) > 0 and int(summary[2]) == 0, result.stdout
-        for capacity, diagnostic in [
-            (-1, "Buffer capacity must not be negative"),
-            (2147483647, "Buffer capacity exceeds byte-size limit"),
-        ]:
-            (project / "src/main.af").write_text(
-                '.needs <std>\nimport raw_buffer from "Collections/raw_buffer";\n'
-                'fn main() -> int {\n'
-                f'    let buffer = raw_buffer::<int>({capacity});\n'
-                '    return 0;\n};\n')
-            subprocess.run([ROOT / "bin/aflat", "--no-cache", "build"],
-                           cwd=project, check=True, timeout=60)
-            invalid = subprocess.run([project / "bin/a.out"], cwd=project,
-                                     text=True, capture_output=True, timeout=10)
-            assert invalid.returncode != 0, "invalid capacity was accepted"
-            assert diagnostic in invalid.stdout + invalid.stderr, invalid
-        print("Constructor checks: negative and overflowing capacities rejected")
+        # A negative capacity no longer compiles: the parameter is
+        # usize, so the literal is rejected by the compiler.
+        (project / "src/main.af").write_text(
+            '.needs <std>\nimport raw_buffer from "Collections/raw_buffer";\n'
+            'fn main() -> int {\n'
+            '    let buffer = raw_buffer::<int>(-1);\n'
+            '    return 0;\n};\n')
+        rejected = subprocess.run([ROOT / "bin/aflat", "--no-cache", "build"],
+                                  cwd=project, text=True, capture_output=True,
+                                  timeout=60)
+        assert rejected.returncode != 0, "negative capacity compiled"
+        assert "does not fit in usize" in rejected.stdout + rejected.stderr, rejected
+        # An element count whose byte size exceeds the allocator's int
+        # byte count is rejected at runtime as an allocation failure.
+        (project / "src/main.af").write_text(
+            '.needs <std>\nimport raw_buffer from "Collections/raw_buffer";\n'
+            'fn main() -> int {\n'
+            '    let buffer = raw_buffer::<int>(2147483647);\n'
+            '    return 0;\n};\n')
+        subprocess.run([ROOT / "bin/aflat", "--no-cache", "build"],
+                       cwd=project, check=True, timeout=60)
+        invalid = subprocess.run([project / "bin/a.out"], cwd=project,
+                                 text=True, capture_output=True, timeout=10)
+        assert invalid.returncode != 0, "invalid capacity was accepted"
+        assert "Failed to allocate buffer" in invalid.stdout + invalid.stderr, invalid
+        print("Constructor checks: negative capacity is a compile error; "
+              "overflowing capacities rejected")
 
 
 if __name__ == "__main__":

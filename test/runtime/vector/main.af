@@ -56,10 +56,26 @@ fn addressValues() -> void {
     assert(values.back().unwrap() == a, "address stitch");
 };
 
+// count() returns usize after the migration: round-trip it through
+// usize variables and back into an index, not just int literals.
+fn usizeCounts() -> void {
+    let values = new vector::<int>(2);
+    mutable usize expected = 0;
+    while expected < 10 {
+        values.push_back(1);
+        expected = expected + 1;
+        assert(values.count() == expected, "usize count round trip");
+    };
+    const usize total = values.count();
+    assert(total == 10, "usize count value");
+    assert(values.get(total - 1).unwrap() == 1, "usize index round trip");
+};
+
 fn main() -> int {
     const int before = af_live_blocks();
     primitives();
     addressValues();
+    usizeCounts();
     assert(af_live_blocks() == before, "vector lifetime leak");
     return 0;
 };

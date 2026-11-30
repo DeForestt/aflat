@@ -193,7 +193,6 @@ fn checkVectorAllocations() -> int {
         if values.front().unwrap() != 1 { return 2; };
         if values.back().unwrap() != 3 { return 3; };
         if values(2).unwrap() != 3 { return 4; };
-        if values.get(-1).isSome() { return 5; };
         if values.get(3).isSome() { return 6; };
         if values.findFirst(vectorAllocationMatches).unwrap() != 3 { return 7; };
         const local let borrowed = shapes.get(0);

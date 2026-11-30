@@ -323,7 +323,9 @@ fn borrow(const vector::<int> values) -> view::<vector::<int>> {
 fn main() -> int {
   const vector::<int> values = new vector::<int>();
   const view::<vector::<int>> borrowed = borrow(values);
-  return borrowed.view().count();
+  const usize count = borrowed.view().count();
+  const int total = count as wrap int;
+  return total;
 };
 )";
 
@@ -570,8 +572,8 @@ TEST_CASE("nested unordered_map methods keep their emitted bodies",
   ofs << "    mutable int seen = 0;\n";
   ofs << "    const let guard = values.iterationGuard();\n";
   ofs << "    foreach entry in values { seen = seen + entry.value; };\n";
-  ofs << "    if seen == 1 & values.count() == 1 & values.has(\"one\") & "
-         "values(\"one\").or(0) == 1 "
+  ofs << "    if (seen == 1) & (values.count() == 1) & (values.has(\"one\")) & "
+         "(values(\"one\").or(0) == 1) "
          "{ return 0; };\n";
   ofs << "    return 1;\n";
   ofs << "};\n";
