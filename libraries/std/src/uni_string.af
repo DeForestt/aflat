@@ -68,9 +68,9 @@ unique class uni_string {
         };
 
         if my.buf == NULL {
-            my.buf = af_malloc(next_capacity);
+            my.buf = af_malloc(next_capacity as wrap usize);
         } else {
-            my.buf = af_realloc(my.buf, next_capacity);
+            my.buf = af_realloc(my.buf, next_capacity as wrap usize);
         };
         my.capacity = next_capacity;
     };
@@ -86,7 +86,8 @@ unique class uni_string {
 
         const int new_len = st.len(v);
         my.ensure_capacity(new_len + 1);
-        af_memcpy(my.buf, v, new_len + 1);
+        const int copyBytes = new_len + 1;
+        af_memcpy(my.buf, v, copyBytes as wrap usize);
         my.size = new_len;
         my.iter = 0;
     };
@@ -104,8 +105,9 @@ unique class uni_string {
     };
 
     safe fn as_buf() -> owned::<adr> {
-        const adr b = af_malloc(my.len() + 1);
-        af_memcpy(b, my.buf, my.len() + 1);
+        const int bufBytes = my.len() + 1;
+        const adr b = af_malloc(bufBytes as wrap usize);
+        af_memcpy(b, my.buf, bufBytes as wrap usize);
         return new owned::<adr>($b);
     };
 
@@ -169,7 +171,8 @@ unique class uni_string {
     safe fn split(immutable char delimiter) -> vector::<uni_string> {
         const vector::<uni_string> vec = new vector::<uni_string>();
         const int myLen = my.len();
-        const adr base = af_malloc(myLen + 1);
+        const int baseBytes = myLen + 1;
+        const adr base = af_malloc(baseBytes as wrap usize);
         mutable int buffIndex = 0;
 
         for mutable int i = 0; i < myLen; i = i + 1 {
@@ -256,7 +259,8 @@ unique class uni_string {
             right = my.empty_buffer();
         };
         const let new_len = st.len(left) + st.len(right);
-        const adr new_buf = af_malloc(new_len + 1);
+        const int allocBytes = new_len + 1;
+        const adr new_buf = af_malloc(allocBytes as wrap usize);
         st.str_concat(left, right, new_buf);
         const uni_string s = new uni_string(new_buf);
         af_free(new_buf);
@@ -265,9 +269,10 @@ unique class uni_string {
 
     fn push(immutable char c) -> uni_string {
         const int new_len = my.size + 1;
-        const adr new_buf = af_malloc(new_len + 1);
+        const int allocBytes = new_len + 1;
+        const adr new_buf = af_malloc(allocBytes as wrap usize);
         if my.size > 0 {
-            af_memcpy(new_buf, my.buf, my.size);
+            af_memcpy(new_buf, my.buf, my.size as wrap usize);
         };
         const adr cursor = new_buf + my.size;
         cursor =: c;
@@ -288,7 +293,7 @@ unique class uni_string {
         my.ensure_capacity(new_len + 1);
         const adr right = if appending_self my.buf else raw;
         if right_len > 0 {
-            af_memcpy(my.buf + my.size, right, right_len);
+            af_memcpy(my.buf + my.size, right, right_len as wrap usize);
         };
         const adr tail = my.buf + new_len;
         tail =: '\0';
@@ -334,9 +339,10 @@ unique class uni_string {
         };
 
         const int new_len = end - start;
-        const adr out = af_malloc(new_len + 1);
+        const int outBytes = new_len + 1;
+        const adr out = af_malloc(outBytes as wrap usize);
         if new_len > 0 {
-            af_memcpy(out, my.buf + start, new_len);
+            af_memcpy(out, my.buf + start, new_len as wrap usize);
         };
         const adr tail = out + new_len;
         tail =: '\0';
@@ -493,7 +499,8 @@ unique class uni_string {
         };
 
         const int new_len = my.size + occurrences * (n.len() - sub.len());
-        const adr out = af_malloc(new_len + 1);
+        const int outBytes = new_len + 1;
+        const adr out = af_malloc(outBytes as wrap usize);
         adr write = out;
         mutable int read = 0;
 
@@ -505,11 +512,12 @@ unique class uni_string {
 
             const int chunk = index - read;
             if chunk > 0 {
-                af_memcpy(write, my.buf + read, chunk);
+                af_memcpy(write, my.buf + read, chunk as wrap usize);
                 write = write + chunk;
             };
             if n.len() > 0 {
-                af_memcpy(write, n.buf, n.len());
+                const int nBytes = n.len();
+                af_memcpy(write, n.buf, nBytes as wrap usize);
                 write = write + n.len();
             };
             read = index + sub.len();
@@ -517,7 +525,7 @@ unique class uni_string {
 
         const int tail_len = my.size - read;
         if tail_len > 0 {
-            af_memcpy(write, my.buf + read, tail_len);
+            af_memcpy(write, my.buf + read, tail_len as wrap usize);
             write = write + tail_len;
         };
         write =: '\0';
@@ -559,7 +567,7 @@ private fn read_string_from_stdin(immutable adr prompt) -> uni_string {
 
     mutable int capacity = 16;
     mutable int length = 0;
-    mutable adr buffer = af_malloc(capacity);
+    mutable adr buffer = af_malloc(capacity as wrap usize);
     const char input = '\0';
 
     while true {
@@ -570,7 +578,7 @@ private fn read_string_from_stdin(immutable adr prompt) -> uni_string {
 
         if length + 1 >= capacity {
             capacity = capacity * 2;
-            buffer = af_realloc(buffer, capacity);
+            buffer = af_realloc(buffer, capacity as wrap usize);
         };
 
         const adr cursor = buffer + length;
@@ -598,7 +606,8 @@ private adr append_raw(immutable adr out, immutable adr raw) {
     };
     const int outLen = st.len(out);
     const int rawLen = st.len(raw);
-    const adr newBuf = af_malloc(outLen + rawLen + 1);
+    const int newBufBytes = outLen + rawLen + 1;
+    const adr newBuf = af_malloc(newBufBytes as wrap usize);
     st.str_concat(out, raw, newBuf);
     af_free(out);
     return newBuf;

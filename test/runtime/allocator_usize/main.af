@@ -1,0 +1,132 @@
+.needs <std>
+import raw_buffer from "Collections/raw_buffer";
+
+// The allocator interface (af_malloc / af_realloc / af_memcpy) takes
+// usize byte counts. Every size below is held in a usize variable end
+// to end: under the old int interface these calls were compile errors,
+// because a usize value cannot implicitly convert to an int parameter
+// either. This program only builds against the widened interface.
+//
+// Style note: results and compound values are bound to named locals
+// before use, and no literal above INT_MAX appears as a call argument
+// or comparison operand. Both are load-bearing workarounds for known
+// compiler staging bugs (a cast or call inside a compound expression
+// is mis-staged, and a >2^32 literal passed as an argument generates
+// assembly the assembler rejects).
+
+fn check(const bool cond, const adr label) -> void {
+    assert(cond, label);
+};
+
+fn fill(const adr buffer, const usize size, const char marker) -> void {
+    for mutable usize i = 0; i < size; i = i + 1 {
+        const adr cursor = buffer + i;
+        cursor =: marker;
+    };
+};
+
+fn checkByte(const adr buffer, const usize index, const byte expected,
+             const adr label) -> void {
+    const adr cursor = buffer + index;
+    const byte actual = cursor as byte;
+    check(actual == expected, label);
+};
+
+fn main() -> int {
+    // Byte-count arithmetic above the old INT_MAX cap, in usize the
+    // whole way. Nothing this large is allocated; the point is that
+    // the values flow through usize without touching an int boundary.
+    const usize elements = 300000000;
+    const usize wideBytes = elements * 8;
+    const usize wideQuotient = wideBytes / elements;
+    check(wideQuotient == 8, "usize byte count scales by element size");
+    const int intMax = 2147483647;
+    const usize intMaxWide = intMax as wrap usize;
+    check(wideBytes > intMaxWide, "byte count exceeds the old int cap");
+
+    // af_malloc with a usize size, tracked exactly by af_live_bytes.
+    const long base = af_live_bytes();
+    const usize size = 4096;
+    mutable adr buffer = af_malloc(size);
+    check(buffer != NULL, "af_malloc accepts a usize size");
+    const long afterAlloc = af_live_bytes();
+    const long allocDelta = afterAlloc - base;
+    check(allocDelta == 4096, "live bytes track af_malloc");
+
+    fill(buffer, size, 'A');
+    checkByte(buffer, 0, 'A', "first byte written");
+    const usize lastIndex = size - 1;
+    checkByte(buffer, lastIndex, 'A', "last byte written");
+
+    // af_realloc grows through a usize size and preserves contents.
+    const usize grownSize = 8192;
+    buffer = af_realloc(buffer, grownSize);
+    check(buffer != NULL, "af_realloc accepts a usize size");
+    const long afterGrow = af_live_bytes();
+    const long growDelta = afterGrow - base;
+    check(growDelta == 8192, "live bytes track af_realloc");
+    checkByte(buffer, 0, 'A', "growth preserves the first byte");
+    checkByte(buffer, 4095, 'A', "growth preserves the last old byte");
+    const adr grownRegion = buffer + 4096;
+    fill(grownRegion, 4096, 'B');
+    checkByte(buffer, 8191, 'B', "grown region is writable");
+
+    // A smaller af_realloc request keeps the block (and its contents);
+    // the registry still accounts the larger size.
+    const adr same = af_realloc(buffer, 1024);
+    check(same == buffer, "shrinking af_realloc keeps the block");
+    const long afterShrink = af_live_bytes();
+    const long shrinkDelta = afterShrink - base;
+    check(shrinkDelta == 8192, "live bytes unchanged by shrink");
+    checkByte(buffer, 8191, 'B', "shrink keeps the contents");
+
+    // af_memcpy with a usize count copies the whole block.
+    const adr copy = af_malloc(grownSize);
+    check(copy != NULL, "second af_malloc accepts a usize size");
+    const int copyStatus = af_memcpy(copy, buffer, grownSize);
+    check(copyStatus == 0, "af_memcpy status");
+    checkByte(copy, 0, 'A', "copy has the first byte");
+    checkByte(copy, 4096, 'B', "copy has the grown region");
+    checkByte(copy, 8191, 'B', "copy has the last byte");
+    const long afterCopy = af_live_bytes();
+    const long copyDelta = afterCopy - base;
+    check(copyDelta == 16384, "live bytes track both blocks");
+
+    af_free(copy);
+    af_free(buffer);
+    const long afterFree = af_live_bytes();
+    const long freeDelta = afterFree - base;
+    check(freeDelta == 0, "live bytes return to baseline");
+
+    // Literal sizes still materialize at the parameter width.
+    const adr small = af_malloc(64);
+    check(small != NULL, "af_malloc accepts a literal size");
+    af_free(small);
+
+    // raw_buffer passes its usize capacities straight through now:
+    // a capacity held in a usize variable drives allocation, growth,
+    // and the internal copies with no int boundary anywhere.
+    const long bigValue = #2000000000 * 1000;
+    const usize capacity = 64;
+    let storage = raw_buffer::<long>(capacity);
+    const usize initialCapacity = storage.capacity();
+    check(initialCapacity == capacity, "raw_buffer capacity is usize");
+    match storage.write(0, bigValue) {
+        Ok(_) => check(true, "raw_buffer write"),
+        Err(_) => check(false, "raw_buffer write")
+    };
+    match storage.grow(128) {
+        Ok(_) => check(true, "raw_buffer grow"),
+        Err(_) => check(false, "raw_buffer grow")
+    };
+    const usize grownCapacity = storage.capacity();
+    check(grownCapacity == 128, "raw_buffer grew in usize");
+    match storage.read(0) {
+        Ok(value) => check(value == bigValue,
+                           "raw_buffer preserves values across growth"),
+        Err(_) => check(false, "raw_buffer read after growth")
+    };
+    delete storage;
+
+    return 0;
+};

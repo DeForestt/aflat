@@ -9,8 +9,8 @@
 #include <unistd.h>
 
 extern char **environ;
-void *af_malloc(int size);
-void *af_realloc(void *ptr, int size);
+void *af_malloc(size_t size);
+void *af_realloc(void *ptr, size_t size);
 int af_free(void *ptr);
 
 int spawn_shell(char *cmd) {

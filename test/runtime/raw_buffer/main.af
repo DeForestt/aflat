@@ -86,7 +86,17 @@ fn main() -> int {
         test.it("rejects overflowing growth without changing storage", fn () {
             let buffer = raw_buffer::<int>(1);
             assertBufferValue(buffer.write(0, 42), true);
-            test.assertErr(buffer.grow(2147483647));
+            // A capacity of usize_max/4 + 1 elements of 4 bytes
+            // overflows the byte-size limit validate_capacity
+            // enforces, so growth is rejected before any allocation.
+            // (Byte counts above INT_MAX are allocatable now that
+            // af_malloc takes usize, so the old 2^31-1 element probe
+            // no longer fails. The capacity is computed, not written
+            // as a literal: a >2^32 literal passed directly as a call
+            // argument generates assembly the assembler rejects.)
+            const usize maxAll = -1 as wrap usize;
+            const usize tooBig = maxAll / 4 + 1;
+            test.assertErr(buffer.grow(tooBig));
             test.assertEqual(1, buffer.capacity());
             assertBufferValue(buffer.read(0), 42);
         });

@@ -140,7 +140,8 @@ unique class RequestBuffer {
         if capacity < 1024 { capacity = 1024; };
         if capacity > options.maxHeaderBytes { capacity = options.maxHeaderBytes; };
         if capacity > options.maxRequestBytes { capacity = options.maxRequestBytes; };
-        my.bytes = af_malloc(capacity + 1);
+        const int allocBytes = capacity + 1;
+        my.bytes = af_malloc(allocBytes as wrap usize);
         if my.bytes == NULL return -500;
         int used = 0;
         int scan = 0;
@@ -158,7 +159,8 @@ unique class RequestBuffer {
                 if next > options.maxRequestBytes { next = options.maxRequestBytes; };
                 if (expected < 0) & (next > options.maxHeaderBytes) { next = options.maxHeaderBytes; };
                 if next <= capacity return -413;
-                const adr grown = af_realloc(my.bytes, next + 1);
+                const int grownBytes = next + 1;
+                const adr grown = af_realloc(my.bytes, grownBytes as wrap usize);
                 if grown == NULL return -500;
                 my.bytes = grown;
                 capacity = next;
@@ -258,7 +260,8 @@ export fn serveConfigured(const int port, const adr handler, const adr data, int
     int[2] queue;
     const int pipeStatus = sys_pipe(queue);
     if pipeStatus < 0 return 0 - pipeStatus;
-    const adr threads = af_malloc(workers * 8);
+    const int threadBytes = workers * 8;
+    const adr threads = af_malloc(threadBytes as wrap usize);
     if threads == NULL {
         sys_close(queue[0]);
         sys_close(queue[1]);

@@ -21,7 +21,8 @@ Block requestSpace(const Block __last, const int __size){
 };
 
 Time newTime(const adr count){
-    const Time this = af_malloc(Time);
+    const int timeSize = Time;
+    const Time this = af_malloc(timeSize as wrap usize);
     this.amount = count;
     return this;
 };
@@ -59,7 +60,8 @@ int inspectHeap() {
 };
 
 Bit newBit(const int value){
-    const Bit b = af_malloc(Bit);
+    const int bitSize = Bit;
+    const Bit b = af_malloc(bitSize as wrap usize);
     b.value = value;
     b.last = NULL;
     b.next = NULL;
@@ -67,7 +69,8 @@ Bit newBit(const int value){
 };
 
 Times newTimes(){
-    const Times t = af_malloc(Times);
+    const int timesSize = Times;
+    const Times t = af_malloc(timesSize as wrap usize);
     t.tms_cstime = 0;
     t.tms_cutime = 0;
     t.tms_stime = 0;
@@ -115,17 +118,17 @@ adr _fCstr(const adr fmt, * const adr args) {
     const let ret = _fString(fmt, args);
     const adr raw = ret.cstr();
     const int size = strs.len(raw) + 1;
-    const adr out = af_malloc(size);
-    af_memcpy(out, raw, size);
+    const adr out = af_malloc(size as wrap usize);
+    af_memcpy(out, raw, size as wrap usize);
     return out;
 };
 
 adr create(const int size, * const any value) {
-    const adr ptr = af_malloc(size);
+    const adr ptr = af_malloc(size as wrap usize);
     if (ptr == NULL) {
         return NULL;
     };
 
-    af_memcpy(ptr, ?value, size);
+    af_memcpy(ptr, ?value, size as wrap usize);
     return ptr;
 };

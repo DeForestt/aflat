@@ -55,7 +55,8 @@ adr requestSpace(const adr last, const int size){
 };
 
 Time newTime(const adr count){
-    const Time this = af_malloc(Time);
+    const int timeSize = Time;
+    const Time this = af_malloc(timeSize as wrap usize);
     this.amount = count;
     return this;
 };
@@ -126,8 +127,8 @@ bool ownsBlock(const adr blockPtr) {
 };
 
 //Interface
-int af_memcpy (adr dst, immutable adr src, const int size){
-    int i = 0;
+int af_memcpy (adr dst, immutable adr src, const usize size){
+    usize i = 0;
     mutable adr cursor = src;
     while(i < size){
         const byte b = cursor as byte;
@@ -273,7 +274,7 @@ adr arena_realloc(const adr ptr, const int size){
         return NULL;
     };
     const int bsize = block.size;
-    af_memcpy(new_ptr, ptr, bsize);
+    af_memcpy(new_ptr, ptr, bsize as wrap usize);
     arena_free($ptr);
     af_allocator_unlock();
     return new_ptr;
@@ -299,7 +300,8 @@ int arena_inspectHeap() {
 };
 
 Bit newBit(const int value){
-    const Bit b = af_malloc(Bit);
+    const int bitSize = Bit;
+    const Bit b = af_malloc(bitSize as wrap usize);
     b.value = value;
     b.last = NULL;
     b.next = NULL;
@@ -307,7 +309,8 @@ Bit newBit(const int value){
 };
 
 Times newTimes(){
-    const Times t = af_malloc(Times);
+    const int timesSize = Times;
+    const Times t = af_malloc(timesSize as wrap usize);
     t.tms_cstime = 0;
     t.tms_cutime = 0;
     t.tms_stime = 0;
@@ -355,8 +358,8 @@ adr _fCstr(const adr fmt, * const adr args) {
     const let ret = _fString(fmt, args);
     const adr raw = ret.cstr();
     const int size = strs.len(raw) + 1;
-    const adr out = af_malloc(size);
-    af_memcpy(out, raw, size);
+    const adr out = af_malloc(size as wrap usize);
+    af_memcpy(out, raw, size as wrap usize);
     return out;
 };
 
@@ -380,9 +383,9 @@ adr _fUCstr(const adr fmt, * adr args) {
                 const adr src = args as adr;
                 const int srcLen = strs.len(src);
                 capacity = capacity + srcLen;
-                save = af_realloc(save, capacity);
+                save = af_realloc(save, capacity as wrap usize);
                 out = save;
-                af_memcpy(out + length, src, srcLen);
+                af_memcpy(out + length, src, srcLen as wrap usize);
                 length = length + srcLen;
                 out = out + length;
                 out =: '\0';
@@ -390,7 +393,7 @@ adr _fUCstr(const adr fmt, * adr args) {
                 args = args + adr;
             } else if (spec == 'c') {
                 capacity = capacity + 1;
-                save = af_realloc(save, capacity);
+                save = af_realloc(save, capacity as wrap usize);
                 out = save;
                 out = out + length;
                 out =: args as char;
@@ -405,9 +408,9 @@ adr _fUCstr(const adr fmt, * adr args) {
                 strs.int_toString(n, buff);
                 const int buffLen = strs.len(buff);
                 capacity = capacity + buffLen;
-                save = af_realloc(save, capacity);
+                save = af_realloc(save, capacity as wrap usize);
                 out = save;
-                af_memcpy(out + length, buff, buffLen);
+                af_memcpy(out + length, buff, buffLen as wrap usize);
                 length = length + buffLen;
                 out = out + length;
                 out =: '\0';
@@ -419,9 +422,9 @@ adr _fUCstr(const adr fmt, * adr args) {
                 strs.long_toString(n, buff);
                 const int buffLen = strs.len(buff);
                 capacity = capacity + buffLen;
-                save = af_realloc(save, capacity);
+                save = af_realloc(save, capacity as wrap usize);
                 out = save;
-                af_memcpy(out + length, buff, buffLen);
+                af_memcpy(out + length, buff, buffLen as wrap usize);
                 length = length + buffLen;
                 out = out + length;
                 out =: '\0';
@@ -433,9 +436,9 @@ adr _fUCstr(const adr fmt, * adr args) {
                 strs.ulong_toString(n, buff);
                 const int buffLen = strs.len(buff);
                 capacity = capacity + buffLen;
-                save = af_realloc(save, capacity);
+                save = af_realloc(save, capacity as wrap usize);
                 out = save;
-                af_memcpy(out + length, buff, buffLen);
+                af_memcpy(out + length, buff, buffLen as wrap usize);
                 length = length + buffLen;
                 out = out + length;
                 out =: '\0';
@@ -447,9 +450,9 @@ adr _fUCstr(const adr fmt, * adr args) {
                 strs.uint_toString(n, buff);
                 const int buffLen = strs.len(buff);
                 capacity = capacity + buffLen;
-                save = af_realloc(save, capacity);
+                save = af_realloc(save, capacity as wrap usize);
                 out = save;
-                af_memcpy(out + length, buff, buffLen);
+                af_memcpy(out + length, buff, buffLen as wrap usize);
                 length = length + buffLen;
                 out = out + length;
                 out =: '\0';
@@ -462,9 +465,9 @@ adr _fUCstr(const adr fmt, * adr args) {
                 strs.int_toString(n, buff);
                 const int buffLen = strs.len(buff);
                 capacity = capacity + buffLen;
-                save = af_realloc(save, capacity);
+                save = af_realloc(save, capacity as wrap usize);
                 out = save;
-                af_memcpy(out + length, buff, buffLen);
+                af_memcpy(out + length, buff, buffLen as wrap usize);
                 length = length + buffLen;
                 out = out + length;
                 out =: '\0';
@@ -477,9 +480,9 @@ adr _fUCstr(const adr fmt, * adr args) {
                 strs.int_toString(n, buff);
                 const int buffLen = strs.len(buff);
                 capacity = capacity + buffLen;
-                save = af_realloc(save, capacity);
+                save = af_realloc(save, capacity as wrap usize);
                 out = save;
-                af_memcpy(out + length, buff, buffLen);
+                af_memcpy(out + length, buff, buffLen as wrap usize);
                 length = length + buffLen;
                 out = out + length;
                 out =: '\0';
@@ -492,9 +495,9 @@ adr _fUCstr(const adr fmt, * adr args) {
                 strs.int_toString(n, buff);
                 const int buffLen = strs.len(buff);
                 capacity = capacity + buffLen;
-                save = af_realloc(save, capacity);
+                save = af_realloc(save, capacity as wrap usize);
                 out = save;
-                af_memcpy(out + length, buff, buffLen);
+                af_memcpy(out + length, buff, buffLen as wrap usize);
                 length = length + buffLen;
                 out = out + length;
                 out =: '\0';
@@ -507,9 +510,9 @@ adr _fUCstr(const adr fmt, * adr args) {
                 strs.int_toString(n, buff);
                 const int buffLen = strs.len(buff);
                 capacity = capacity + buffLen;
-                save = af_realloc(save, capacity);
+                save = af_realloc(save, capacity as wrap usize);
                 out = save;
-                af_memcpy(out + length, buff, buffLen);
+                af_memcpy(out + length, buff, buffLen as wrap usize);
                 length = length + buffLen;
                 out = out + length;
                 out =: '\0';
@@ -521,9 +524,9 @@ adr _fUCstr(const adr fmt, * adr args) {
                 const adr src = rendered.cstr();
                 const int srcLen = strs.len(src);
                 capacity = capacity + srcLen;
-                save = af_realloc(save, capacity);
+                save = af_realloc(save, capacity as wrap usize);
                 out = save;
-                af_memcpy(out + length, src, srcLen);
+                af_memcpy(out + length, src, srcLen as wrap usize);
                 length = length + srcLen;
                 out = out + length;
                 out =: '\0';
@@ -534,9 +537,9 @@ adr _fUCstr(const adr fmt, * adr args) {
                 const adr word = if b "true" else "false";
                 const int wordLen = strs.len(word);
                 capacity = capacity + wordLen;
-                save = af_realloc(save, capacity);
+                save = af_realloc(save, capacity as wrap usize);
                 out = save;
-                af_memcpy(out + length, word, wordLen);
+                af_memcpy(out + length, word, wordLen as wrap usize);
                 length = length + wordLen;
                 out = out + length;
                 out =: '\0';
@@ -544,7 +547,7 @@ adr _fUCstr(const adr fmt, * adr args) {
                 args = args + bool;
             } else {
                 capacity = capacity + 2;
-                save = af_realloc(save, capacity);
+                save = af_realloc(save, capacity as wrap usize);
                 out = save;
                 out = out + length;
                 out =: '%';
@@ -557,7 +560,7 @@ adr _fUCstr(const adr fmt, * adr args) {
             };
         } else {
             capacity = capacity + 1;
-            save = af_realloc(save, capacity);
+            save = af_realloc(save, capacity as wrap usize);
             out = save;
             out = out + length;
             out =: ch;
@@ -572,12 +575,12 @@ adr _fUCstr(const adr fmt, * adr args) {
 };
 
 adr create(const int size, * const any value) {
-    const adr ptr = af_malloc(size);
+    const adr ptr = af_malloc(size as wrap usize);
     if (ptr == NULL) {
         return NULL;
     };
 
-    af_memcpy(ptr, ?value, size);
+    af_memcpy(ptr, ?value, size as wrap usize);
     return ptr;
 };
 

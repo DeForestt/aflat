@@ -10,10 +10,12 @@ fn respond(const adr request, const adr context) -> adr {
     const adr prefix = "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n";
     const int prefixSize = str.len(prefix);
     const int size = str.len(request);
-    const adr response = af_malloc(prefixSize + size + 1);
-    af_memcpy(response, prefix, prefixSize);
+    const int responseBytes = prefixSize + size + 1;
+    const adr response = af_malloc(responseBytes as wrap usize);
+    af_memcpy(response, prefix, prefixSize as wrap usize);
     const adr body = response + prefixSize;
-    af_memcpy(body, request, size + 1);
+    const int bodyBytes = size + 1;
+    af_memcpy(body, request, bodyBytes as wrap usize);
     return response;
 };
 

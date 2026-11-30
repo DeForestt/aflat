@@ -1909,7 +1909,9 @@ fn main() -> int { return 0; };
   REQUIRE(built);
   // Error stores four pointers, its _hasMessage bool, and the Render
   // decorator's inline int: 32 + 1 + 4 realized as a 40-byte allocation.
-  CHECK(text.find("movl\t$40,%eax") != std::string::npos);
+  // af_malloc takes a usize size, so the size is materialized with a
+  // 64-bit move.
+  CHECK(text.find("movq\t$40,%rax") != std::string::npos);
   CHECK(text.find("call\tpub_Error_init") != std::string::npos);
 }
 
@@ -1926,16 +1928,22 @@ TEST_CASE("nested new uses finalized class layouts", "[codegen][new]") {
   const auto bothImportedAssembly = dir / "both_imported.s";
 
   std::ofstream(source) << R"(.needs <std>
+fn allocBytes(const int size) -> adr {
+  return af_malloc(size as wrap usize);
+};
+fn copyBytes(adr dst, immutable adr src, const int size) -> void {
+  af_memcpy(dst, src, size as wrap usize);
+};
 unique class View {
   adr data = data;
   int size = size;
   fn init(adr data, int size) -> Self { return my; };
 };
 unique class Owner {
-  adr data = af_malloc(view.size);
+  adr data = allocBytes(view.size);
   int size = view.size;
   fn init(immutable View&& view) -> Self {
-    af_memcpy(my.data, view.data, my.size);
+    copyBytes(my.data, view.data, my.size);
     delete view;
     return my;
   };
@@ -1959,11 +1967,17 @@ unique class View {
 )";
   std::ofstream(innerImportedSource) << R"(.needs <std>
 import View from "./ViewOnly";
+fn allocBytes(const int size) -> adr {
+  return af_malloc(size as wrap usize);
+};
+fn copyBytes(adr dst, immutable adr src, const int size) -> void {
+  af_memcpy(dst, src, size as wrap usize);
+};
 unique class Owner {
-  adr data = af_malloc(view.size);
+  adr data = allocBytes(view.size);
   int size = view.size;
   fn init(immutable View&& view) -> Self {
-    af_memcpy(my.data, view.data, my.size);
+    copyBytes(my.data, view.data, my.size);
     delete view;
     return my;
   };
@@ -1980,16 +1994,22 @@ fn main() -> int { return 0; };
       innerImportedBuilt ? readFile(innerImportedAssembly) : std::string();
 
   std::ofstream(dir / "Models.af") << R"(.needs <std>
+fn allocBytes(const int size) -> adr {
+  return af_malloc(size as wrap usize);
+};
+fn copyBytes(adr dst, immutable adr src, const int size) -> void {
+  af_memcpy(dst, src, size as wrap usize);
+};
 unique class ImportedView {
   adr data = data;
   int size = size;
   fn init(adr data, int size) -> Self { return my; };
 };
 unique class ImportedOwner {
-  adr data = af_malloc(view.size);
+  adr data = allocBytes(view.size);
   int size = view.size;
   fn init(ImportedView&& view) -> Self {
-    af_memcpy(my.data, view.data, my.size);
+    copyBytes(my.data, view.data, my.size);
     delete view;
     return my;
   };

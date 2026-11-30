@@ -40,14 +40,10 @@ unique class raw_buffer {
         my.type_size = rawTypeSize as wrap usize;
         if capacity > 0 {
             assert(my.validate_capacity(capacity), "Buffer capacity exceeds byte-size limit");
-            // af_malloc takes an int byte count (std.gs). A byte count
-            // above INT_MAX cannot be allocated through that interface;
-            // leave head NULL so the assert below reports the failure.
-            // The guard makes the wrap conversion value-preserving.
+            // af_malloc takes a usize byte count (std.gs), so the full
+            // validated byte count passes straight through.
             const usize bytes = capacity * my.type_size;
-            if bytes <= 2147483647 {
-                my.head = af_malloc(bytes as wrap int);
-            };
+            my.head = af_malloc(bytes);
             assert(my.head != NULL, "Failed to allocate buffer");
         };
         return my;
@@ -85,15 +81,12 @@ unique class raw_buffer {
             return res.reject::<bool>(new Error("Buffer capacity exceeds byte-size limit"));
         };
 
-        // af_malloc takes an int byte count (std.gs). A byte count
-        // above INT_MAX cannot be allocated through that interface;
-        // report it through the same rejection as a NULL return below.
-        // The guard makes the wrap conversion value-preserving.
+        // af_malloc takes a usize byte count (std.gs), and
+        // validate_capacity above has already bounded the product, so
+        // the byte count passes straight through; a NULL return is
+        // reported through the same rejection as before.
         const usize bytes = newCapacity * my.type_size;
-        if bytes > 2147483647 {
-            return res.reject::<bool>(new Error("Failed to grow buffer"));
-        };
-        const adr destination = af_malloc(bytes as wrap int);
+        const adr destination = af_malloc(bytes);
 
         if destination == NULL {
             return res.reject::<bool>(
@@ -102,10 +95,7 @@ unique class raw_buffer {
         };
 
         if my.head != NULL {
-            // The live buffer was allocated through af_malloc(int), so
-            // its byte count always fits int; the wrap conversion
-            // cannot change it.
-            af_memcpy(destination, my.head, (my.capacity * my.type_size) as wrap int);
+            af_memcpy(destination, my.head, my.capacity * my.type_size);
             af_free(my.head);
         };
 
@@ -169,7 +159,7 @@ unique class raw_buffer {
             Ok(address) => destination = address
         };
 
-        af_memcpy(destination, value, T);
+        af_memcpy(destination, value, my.type_size);
 
         return res.accept(true);
     };
@@ -200,7 +190,7 @@ unique class raw_buffer {
             Ok(address) => destination = address
         };
 
-        af_memcpy(destination, ?value, T);
+        af_memcpy(destination, ?value, my.type_size);
 
         return res.accept(true);
     };
@@ -280,7 +270,7 @@ unique class raw_buffer {
             Ok(address) => source = address
         };
 
-        const adr destination = af_malloc(T);
+        const adr destination = af_malloc(my.type_size);
 
         if destination == NULL {
             return res.reject::<T>(
@@ -288,7 +278,7 @@ unique class raw_buffer {
             );
         };
 
-        af_memcpy(destination, source, T);
+        af_memcpy(destination, source, my.type_size);
 
         const generic obj = destination;
         const T value = obj;
@@ -343,12 +333,12 @@ unique class raw_buffer {
         if destination > source {
             for mutable usize i = count; i > 0; i = i - 1 {
                 af_memcpy(my.head + ((destination + i - 1) * my.type_size),
-                my.head + ((source + i - 1) * my.type_size), T);
+                my.head + ((source + i - 1) * my.type_size), my.type_size);
             };
         } else {
             for mutable usize i = 0; i < count; i = i + 1 {
                 af_memcpy(my.head + ((destination + i) * my.type_size),
-                my.head + ((source + i) * my.type_size), T);
+                my.head + ((source + i) * my.type_size), my.type_size);
             };
         };
         return res.accept(true);
@@ -404,11 +394,8 @@ unique class raw_buffer {
             return res.reject::<bool>(new Error("Buffer range out of bounds"));
         };
         if count > 0 {
-            // count <= my.capacity (checked above) and the source buffer
-            // was allocated through af_malloc(int), so the byte count
-            // always fits int; the wrap conversion cannot change it.
             af_memcpy(destination.head + (destinationIndex * my.type_size),
-            my.head + (sourceIndex * my.type_size), (count * my.type_size) as wrap int);
+            my.head + (sourceIndex * my.type_size), count * my.type_size);
         };
         return res.accept(true);
     };

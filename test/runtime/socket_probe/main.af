@@ -84,7 +84,8 @@ fn main() -> int {
         };
         if size < 0 return 22;
         if size > 8388608 return 23;
-        const adr allocation = af_malloc(size + 32);
+        const int allocBytes = size + 32;
+        const adr allocation = af_malloc(allocBytes as wrap usize);
         if allocation == NULL return 24;
         mark(allocation, size);
         const adr bytes = allocation + 16;
