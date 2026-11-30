@@ -79,7 +79,9 @@ def main():
         (project / "src/main.af").write_text(
             '.needs <std>\nimport raw_buffer from "Collections/raw_buffer";\n'
             'fn main() -> int {\n'
-            '    let buffer = raw_buffer::<int>(4611686018427387904);\n'
+            '    const usize maxAll = -1 as wrap usize;\n'
+            '    const usize capacity = maxAll / 4 + 1;\n'
+            '    let buffer = raw_buffer::<int>(capacity);\n'
             '    return 0;\n};\n')
         probed = subprocess.run([ROOT / "bin/aflat", "--no-cache", "build"],
                                 cwd=project, text=True, capture_output=True,

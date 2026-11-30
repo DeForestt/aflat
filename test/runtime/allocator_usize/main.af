@@ -31,7 +31,8 @@ fn main() -> int {
     // the values flow through usize without touching an int boundary.
     const usize elements = 3000000000;
     const usize wideBytes = elements * 8;
-    check(wideBytes == 24000000000, "usize byte count above INT_MAX");
+    const usize expectedBytes = 24000000000;
+    check(wideBytes == expectedBytes, "usize byte count above INT_MAX");
     check(wideBytes > 2147483647, "byte count exceeds the old int cap");
 
     // af_malloc with a usize size, tracked exactly by af_live_bytes.
