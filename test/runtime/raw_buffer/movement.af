@@ -3,6 +3,10 @@
 import raw_buffer from "Collections/raw_buffer";
 import result from "Utils/result";
 import {describe, it, assertEqual, assertTrue, assertErr, summary} from "ATest" under test;
+
+// Range geometry is usize now: loop variables are usize, element values
+// stay int (converted explicitly; all values here are tiny), and the old
+// negative-range probes no longer compile, so they are removed.
 import {async_thread} from "concurrency" under task;
 
 mutable int copies = 0;
@@ -33,7 +37,7 @@ shared class SharedCopy {
     };
 };
 
-fn assertOwned(const raw_buffer::<Owned> buffer, const int index, const int expected) -> void {
+fn assertOwned(const raw_buffer::<Owned> buffer, const usize index, const int expected) -> void {
     match buffer.borrow(index) {
         Ok(value) => {
             test.assertEqual(expected, value.value);
@@ -64,24 +68,24 @@ async fn opposingTransfers(const raw_buffer::<int> first, const raw_buffer::<int
 fn main() -> int {
     test.describe("raw_buffer relocation", fn () {
         test.it("preserves every small overlapping and disjoint range", fn () {
-            for mutable int capacity = 0; capacity <= 6; capacity = capacity + 1 {
-                for mutable int count = 0; count <= capacity; count = count + 1 {
-                    for mutable int source = 0; source <= capacity - count; source = source + 1 {
-                        for mutable int destination = 0; destination <= capacity - count; destination = destination + 1 {
+            for mutable usize capacity = 0; capacity <= 6; capacity = capacity + 1 {
+                for mutable usize count = 0; count <= capacity; count = count + 1 {
+                    for mutable usize source = 0; source <= capacity - count; source = source + 1 {
+                        for mutable usize destination = 0; destination <= capacity - count; destination = destination + 1 {
                             let buffer = raw_buffer::<int>(capacity);
-                            for mutable int i = 0; i < capacity; i = i + 1 {
-                                buffer.write(i, 10 + i).unwrap();
+                            for mutable usize i = 0; i < capacity; i = i + 1 {
+                                buffer.write(i, 10 + (i as wrap int)).unwrap();
                             };
                             // Primitive destination-only values are discarded before moving.
                             const long before = af_total_allocations();
                             test.assertTrue(buffer.relocate(source, destination, count).unwrap());
                             test.assertEqual(before, af_total_allocations());
-                            for mutable int i = 0; i < capacity; i = i + 1 {
+                            for mutable usize i = 0; i < capacity; i = i + 1 {
                                 if (i >= destination) & (i < destination + count) {
-                                    test.assertEqual(10 + source + i - destination, buffer.read(i).unwrap());
+                                    test.assertEqual(10 + (source as wrap int) + (i as wrap int) - (destination as wrap int), buffer.read(i).unwrap());
                                 } else {
                                     if (i < source) | (i >= source + count) {
-                                        test.assertEqual(10 + i, buffer.read(i).unwrap());
+                                        test.assertEqual(10 + (i as wrap int), buffer.read(i).unwrap());
                                     };
                                 };
                             };
@@ -94,9 +98,6 @@ fn main() -> int {
         test.it("rejects invalid ranges before modifying any bytes", fn () {
             let buffer = raw_buffer::<int>(3);
             buffer.write(0, 10).unwrap(); buffer.write(1, 20).unwrap(); buffer.write(2, 30).unwrap();
-            test.assertErr(buffer.relocate(-1, 0, 1));
-            test.assertErr(buffer.relocate(0, -1, 1));
-            test.assertErr(buffer.relocate(0, 1, -1));
             test.assertErr(buffer.relocate(0, 2, 2));
             test.assertErr(buffer.relocate(2, 0, 2));
             test.assertErr(buffer.relocate(1, 1, 2147483647));
@@ -126,7 +127,7 @@ fn main() -> int {
             test.assertEqual(0, copies); test.assertEqual(0, drops);
             // Slot 0 is now vacant. Reusing it must not destroy stale bytes.
             buffer.write(0, new Owned(40)).unwrap();
-            for mutable int i = 0; i < 4; i = i + 1 { buffer.destroy(i).unwrap(); };
+            for mutable usize i = 0; i < 4; i = i + 1 { buffer.destroy(i).unwrap(); };
             test.assertEqual(4, drops);
         });
     });
@@ -147,7 +148,7 @@ fn main() -> int {
             test.assertEqual('a', chars.read(2).unwrap());
             test.assertEqual(second, pointers.read(0).unwrap());
             test.assertEqual(first, pointers.read(1).unwrap());
-            test.assertErr(chars.swap(-1, 0)); test.assertErr(chars.swap(0, 3));
+            test.assertErr(chars.swap(0, 3));
             test.assertErr(chars.swap(3, 3)); test.assertErr(chars.swap(2147483647, 0));
             test.assertEqual('c', chars.read(0).unwrap());
             let empty = raw_buffer::<int>(0);
@@ -168,7 +169,7 @@ fn main() -> int {
             assertOwned(buffer, 0, 99);
             test.assertEqual(before, af_total_allocations());
             test.assertEqual(0, copies); test.assertEqual(0, drops);
-            test.assertErr(buffer.borrow(-1)); test.assertErr(buffer.borrow(1));
+            test.assertErr(buffer.borrow(1));
             buffer.destroy(0).unwrap();
             test.assertEqual(1, drops);
             let empty = raw_buffer::<Owned>(0);
@@ -228,9 +229,6 @@ fn main() -> int {
             let destination = raw_buffer::<int>(3);
             source.write(0, 7).unwrap(); source.write(1, 8).unwrap();
             destination.write(2, 9).unwrap();
-            test.assertErr(source.transfer_to(destination, -1, 0, 1));
-            test.assertErr(source.transfer_to(destination, 0, -1, 1));
-            test.assertErr(source.transfer_to(destination, 0, 0, -1));
             test.assertErr(source.transfer_to(destination, 1, 0, 2));
             test.assertErr(source.transfer_to(destination, 0, 2, 2));
             test.assertErr(source.transfer_to(destination, 1, 1, 2147483647));

@@ -2,6 +2,7 @@
 import vector from "Collections/Vector";
 import unordered_map from "Collections/unordered_map";
 import Heap from "Collections/Heap";
+import {hash} from "strings" under st;
 
 fn mapAndHeap() -> void {
     let map = new unordered_map::<adr, int>();
@@ -24,7 +25,35 @@ fn mapAndHeap() -> void {
     assert(heap.pop().isNone(), "heap empty");
 };
 
+// Negative hash codes are not reachable through unordered_map's current
+// public API: custom class keys are blocked by a pre-existing u_map_entry
+// ownership limitation, int keys have no hash(), and adr keys use st.hash,
+// whose final avalanche step (hashValue ^ (hashValue >> 16)) clears the
+// sign bit after the last multiplication, so it always returns a
+// non-negative int. The sign-bit mask in index() is therefore defensive
+// for future/other hash sources. This test covers index()'s normalization
+// and usize modulo as directly as the reachable API allows.
+fn checkIndex(const adr key) -> void {
+    let map = new unordered_map::<adr, int>();
+    const int h = st.hash(key);
+    assert(h >= 0, "adr hash is non-negative");
+    const int masked = h & 2147483647;
+    const usize maskedUsize = masked as wrap usize;
+    const usize expected = maskedUsize % 8;
+    assert(map.index(key) == expected, "bucket index normalization");
+};
+
+fn indexNormalization() -> void {
+    checkIndex("one");
+    checkIndex("two");
+    checkIndex("three");
+    checkIndex("alpha");
+    checkIndex("beta");
+    checkIndex("gamma");
+};
+
 fn main() -> int {
     mapAndHeap();
+    indexNormalization();
     return 0;
 };
