@@ -36,8 +36,13 @@ def main():
         (project / "aflat.cfg").write_text("[build]\nmain = main\n")
         for suite in ["main.af", "movement.af"]:
             shutil.copyfile(HERE / suite, project / "src/main.af")
-            subprocess.run([ROOT / "bin/aflat", "--no-cache", "build"],
-                           cwd=project, check=True, timeout=300)
+            built = subprocess.run([ROOT / "bin/aflat", "--no-cache", "build"],
+                                   cwd=project, text=True, capture_output=True,
+                                   timeout=300)
+            if built.returncode != 0:
+                annotate(f"raw_buffer {suite} build",
+                         built.stdout + built.stderr)
+            built.check_returncode()
             result = subprocess.run([project / "bin/a.out"], cwd=project,
                                     text=True, capture_output=True, timeout=60)
             print(result.stdout, end="")
@@ -76,8 +81,13 @@ def main():
             'fn main() -> int {\n'
             '    let buffer = raw_buffer::<int>(4611686018427387904);\n'
             '    return 0;\n};\n')
-        subprocess.run([ROOT / "bin/aflat", "--no-cache", "build"],
-                       cwd=project, check=True, timeout=60)
+        probed = subprocess.run([ROOT / "bin/aflat", "--no-cache", "build"],
+                                cwd=project, text=True, capture_output=True,
+                                timeout=60)
+        if probed.returncode != 0:
+            annotate("raw_buffer constructor probe build",
+                     probed.stdout + probed.stderr)
+        probed.check_returncode()
         invalid = subprocess.run([project / "bin/a.out"], cwd=project,
                                  text=True, capture_output=True, timeout=10)
         if "Buffer capacity exceeds byte-size limit" not in (
