@@ -1,0 +1,67 @@
+.needs <std>
+
+import {print} from "uni_string" under uni;
+import {createFile} from "files" under fs;
+
+// Async file I/O (readBytesAtAsync / writeBytesAtAsync) runs on worker
+// threads, not io_uring, so it works where the io_uring syscalls are
+// filtered (e.g. Docker's default seccomp profile returns ENOSYS for
+// them). This program is the round-trip contract: bytes written at
+// explicit offsets read back identical, each operation returns its
+// byte count, and a read past the end of the data comes back short
+// (zero), never negative.
+
+fn check(const bool cond, const adr label) -> void {
+    assert(cond, label);
+};
+
+fn checkByte(const adr buffer, const i64 index, const byte expected,
+             const adr label) -> void {
+    const adr cursor = buffer + index;
+    const byte actual = cursor as byte;
+    check(actual == expected, label);
+};
+
+async fn main() -> i32 {
+    const adr path = "roundtrip.bin";
+
+    let file = fs.createFile(path).expect("unable to create file");
+
+    let greeting = new uni_string(`hello `);
+    const i64 written_first = await file.writeBytesAtAsync(
+        greeting.cstr(), 6, #0);
+    check(written_first == 6, "first write returns its byte count");
+
+    let subject = new uni_string(`aflat`);
+    const i64 written_second = await file.writeBytesAtAsync(
+        subject.cstr(), 5, #6);
+    check(written_second == 5, "second write returns its byte count");
+
+    let buffer = af_malloc(16);
+    const i64 read_full = await file.readBytesAtAsync(buffer, 11, #0);
+    check(read_full == 11, "read returns its byte count");
+    checkByte(buffer, 0, 'h', "first byte round trips");
+    checkByte(buffer, 6, 'a', "second segment starts at its offset");
+    checkByte(buffer, 10, 't', "last byte round trips");
+
+    let tail = af_malloc(16);
+    const i64 read_tail = await file.readBytesAtAsync(tail, 5, #6);
+    check(read_tail == 5, "offset read returns its byte count");
+    checkByte(tail, 0, 'a', "offset read lands on the right bytes");
+    checkByte(tail, 4, 't', "offset read ends on the right byte");
+
+    let patch = new uni_string(`AFLAT`);
+    const i64 written_patch = await file.writeBytesAtAsync(
+        patch.cstr(), 5, #6);
+    check(written_patch == 5, "patch write returns its byte count");
+    const i64 reread = await file.readBytesAtAsync(buffer, 11, #0);
+    check(reread == 11, "reread returns its byte count");
+    checkByte(buffer, 6, 'A', "patched byte reads back");
+    checkByte(buffer, 10, 'T', "patched last byte reads back");
+
+    const i64 read_eof = await file.readBytesAtAsync(tail, 5, #100);
+    check(read_eof == 0, "read past the end returns zero");
+
+    uni.print("async file round trip ok\n");
+    return 0;
+};
