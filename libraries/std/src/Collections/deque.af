@@ -23,7 +23,7 @@ class deque {
     private mutable usize count = 0;
 
 
-    fn init(usize capasity) -> Self {
+    fn init(const usize capasity) -> Self {
         return my;
     };
 
@@ -36,12 +36,12 @@ class deque {
         if my.count <= my.head_pointer + 1 {
             return my.head_pointer + 1 - my.count;
         };
-        let capacity = my.storage.capacity();
+        const let capacity = my.storage.capacity();
         return my.head_pointer + 1 + (capacity - my.count);
     };
 
     private fn ensure_room() -> local bool! {
-        let capacity = my.storage.capacity();
+        const let capacity = my.storage.capacity();
         if my.count < capacity {
             return true;
         };
@@ -49,7 +49,7 @@ class deque {
         const int rawTypeSize = T;
         const usize maxAll = -1 as wrap usize;
         const usize typeSize = rawTypeSize as wrap usize;
-        let max_capacity = maxAll / typeSize;
+        const let max_capacity = maxAll / typeSize;
         if capacity == max_capacity {
             return res.reject::<bool>(new Error("Deque capacity limit reached"));
         };
@@ -62,34 +62,34 @@ class deque {
             };
         };
 
-        let grown = my.storage.grow(next_capacity)!;
+        const let grown = my.storage.grow(next_capacity)!;
         // A full wrapped ring has its oldest segment above the back index.
         // Move that segment to the new end, leaving the back index unchanged.
-        let front = my.head_pointer + 1;
+        const let front = my.head_pointer + 1;
         if (capacity > 0) & (front < capacity) {
-            let destination = front + (next_capacity - capacity);
-            let length = capacity - front;
-            let __moved = my.storage.relocate(front, destination, length)!;
+            const let destination = front + (next_capacity - capacity);
+            const let length = capacity - front;
+            const let __moved = my.storage.relocate(front, destination, length)!;
         };
         return grown;
     };
 
     when (T is adr)
-    private fn write_value(usize index, const T value) -> local bool! {
+    private fn write_value(const usize index, const T value) -> local bool! {
         return my.storage.write(index, ?value);
     };
 
     when (T is primitive and T is not adr or T is not primitive and T is not unique)
-    private fn write_value(usize index, const T value) -> local bool! {
+    private fn write_value(const usize index, const T value) -> local bool! {
         return my.storage.write(index, value);
     };
 
     when (T is primitive or T is not unique)
     fn push_back(const T value) -> local bool! {
-        let __ready = my.ensure_room()!;
-        let capacity = my.storage.capacity();
-        let put = (my.head_pointer + 1) % capacity;
-        let written = my.write_value(put, value)!;
+        const let __ready = my.ensure_room()!;
+        const let capacity = my.storage.capacity();
+        const let put = (my.head_pointer + 1) % capacity;
+        const let written = my.write_value(put, value)!;
         my.head_pointer = put;
         my.count = my.count + 1;
         return written;
@@ -97,10 +97,10 @@ class deque {
 
     when (T is not primitive and T is unique)
     fn push_back(const T &&value) -> local bool! {
-        let __ready = my.ensure_room()!;
-        let capacity = my.storage.capacity();
-        let put = (my.head_pointer + 1) % capacity;
-        let written = my.storage.write(put, $value)!;
+        const let __ready = my.ensure_room()!;
+        const let capacity = my.storage.capacity();
+        const let put = (my.head_pointer + 1) % capacity;
+        const let written = my.storage.write(put, $value)!;
         my.head_pointer = put;
         my.count = my.count + 1;
         return written;
@@ -111,16 +111,16 @@ class deque {
         if my.count == 0 {
             return my.push_back(value);
         };
-        let __ready = my.ensure_room()!;
-        let front = my.front_index();
+        const let __ready = my.ensure_room()!;
+        const let front = my.front_index();
         mutable usize put = 0;
         if front == 0 {
-            let capacity = my.storage.capacity();
+            const let capacity = my.storage.capacity();
             put = capacity - 1;
         } else {
             put = front - 1;
         };
-        let written = my.write_value(put, value)!;
+        const let written = my.write_value(put, value)!;
         my.count = my.count + 1;
         return written;
     };
@@ -130,16 +130,16 @@ class deque {
         if my.count == 0 {
             return my.push_back($value);
         };
-        let __ready = my.ensure_room()!;
-        let front = my.front_index();
+        const let __ready = my.ensure_room()!;
+        const let front = my.front_index();
         mutable usize put = 0;
         if front == 0 {
-            let capacity = my.storage.capacity();
+            const let capacity = my.storage.capacity();
             put = capacity - 1;
         } else {
             put = front - 1;
         };
-        let written = my.storage.write(put, $value)!;
+        const let written = my.storage.write(put, $value)!;
         my.count = my.count + 1;
         return written;
     };
@@ -147,7 +147,7 @@ class deque {
     when (T is primitive)
     fn peek_back() -> local option::<T> {
         if my.count == 0 { return opt.None::<T>(); };
-        let index = my.head_pointer;
+        const let index = my.head_pointer;
         const local result::<T> value = my.storage.read(index);
         match value {
             Err => return opt.None::<T>(),
@@ -158,7 +158,7 @@ class deque {
     when (T is not primitive and T has __copy__)
     fn peek_back() -> local option::<T> {
         if my.count == 0 { return opt.None::<T>(); };
-        let index = my.head_pointer;
+        const let index = my.head_pointer;
         const local result::<&T> value = my.storage.borrow(index);
         match value {
             Err => return opt.None::<T>(),
@@ -169,7 +169,7 @@ class deque {
     when (T is not primitive and T missing __copy__)
     fn peek_back() -> local option::<&T> {
         if my.count == 0 { return opt.None::<&T>(); };
-        let index = my.head_pointer;
+        const let index = my.head_pointer;
         const local result::<&T> value = my.storage.read(index);
         match value {
             Err => return opt.None::<&T>(),
@@ -180,13 +180,13 @@ class deque {
     when (T is primitive)
     fn pop_back() -> local option::<T> {
         if my.count == 0 { return opt.None::<T>(); };
-        let index = my.head_pointer;
+        const let index = my.head_pointer;
         const local result::<T> taken = my.storage.take(index);
         match $taken {
             Err => return opt.None::<T>(),
             Ok(v) => {
                 if my.head_pointer == 0 {
-                    let capacity = my.storage.capacity();
+                    const let capacity = my.storage.capacity();
                     my.head_pointer = capacity - 1;
                 } else {
                     my.head_pointer = my.head_pointer - 1;
@@ -200,13 +200,13 @@ class deque {
     when (T is not primitive)
     fn pop_back() -> local option::<T> {
         if my.count == 0 { return opt.None::<T>(); };
-        let index = my.head_pointer;
+        const let index = my.head_pointer;
         const local result::<T> taken = my.storage.take(index);
         match $taken {
             Err => return opt.None::<T>(),
             Ok(&&v) => {
                 if my.head_pointer == 0 {
-                    let capacity = my.storage.capacity();
+                    const let capacity = my.storage.capacity();
                     my.head_pointer = capacity - 1;
                 } else {
                     my.head_pointer = my.head_pointer - 1;
@@ -220,7 +220,7 @@ class deque {
     when (T is primitive)
     fn peek_front() -> local option::<T> {
         if my.count == 0 { return opt.None::<T>(); };
-        let index = my.front_index();
+        const let index = my.front_index();
         const local result::<T> value = my.storage.read(index);
         match value {
             Err => return opt.None::<T>(),
@@ -231,7 +231,7 @@ class deque {
     when (T is not primitive and T has __copy__)
     fn peek_front() -> local option::<T> {
         if my.count == 0 { return opt.None::<T>(); };
-        let index = my.front_index();
+        const let index = my.front_index();
         const local result::<&T> value = my.storage.borrow(index);
         match value {
             Err => return opt.None::<T>(),
@@ -242,7 +242,7 @@ class deque {
     when (T is not primitive and T missing __copy__)
     fn peek_front() -> local option::<&T> {
         if my.count == 0 { return opt.None::<&T>(); };
-        let index = my.front_index();
+        const let index = my.front_index();
         const local result::<&T> value = my.storage.read(index);
         match value {
             Err => return opt.None::<&T>(),
@@ -253,7 +253,7 @@ class deque {
     when (T is primitive)
     fn pop_front() -> local option::<T> {
         if my.count == 0 { return opt.None::<T>(); };
-        let index = my.front_index();
+        const let index = my.front_index();
         const local result::<T> taken = my.storage.take(index);
         match $taken {
             Err => return opt.None::<T>(),
@@ -267,7 +267,7 @@ class deque {
     when (T is not primitive)
     fn pop_front() -> local option::<T> {
         if my.count == 0 { return opt.None::<T>(); };
-        let index = my.front_index();
+        const let index = my.front_index();
         const local result::<T> taken = my.storage.take(index);
         match $taken {
             Err => return opt.None::<T>(),
@@ -282,7 +282,7 @@ class deque {
     when (T is not primitive and T is unique)
     fn del() -> void {
         if my.count > 0 {
-            let capacity = my.storage.capacity();
+            const let capacity = my.storage.capacity();
             mutable usize index = my.front_index();
             for mutable usize remaining = my.count; remaining > 0; remaining = remaining - 1 {
                 my.storage.destroy(index).unwrap();
