@@ -233,7 +233,44 @@ std::string asmc::Movl::toString() {
 }
 
 std::string asmc::StringLiteral::toString() {
-  return "\t.asciz\t \"" + this->value + "\"\n";
+  // The scanner stores escape sequences pre-escaped (a source `\n` is the
+  // two characters backslash+n and a source `\"` is backslash+quote), so a
+  // backslash and the character after it are copied verbatim and keep
+  // working as assembler escapes. A bare `"` in the value, which is legal
+  // inside a backtick string, must be escaped or it terminates the .asciz
+  // early (and flips the quote tracking in the output sanitizer, which
+  // then eats spaces that are actually inside the string). Raw control
+  // bytes stored from escapes like \t or \0 must be re-escaped as well, or
+  // the directive the assembler reads is truncated or invalid.
+  std::string escaped;
+  for (std::size_t i = 0; i < this->value.size(); ++i) {
+    const char c = this->value[i];
+    if (c == '\\' && i + 1 < this->value.size()) {
+      escaped += c;
+      escaped += this->value[++i];
+    } else if (c == '\\') {
+      escaped += "\\\\";
+    } else if (c == '"') {
+      escaped += "\\\"";
+    } else if (c == '\t') {
+      escaped += "\\t";
+    } else if (c == '\r') {
+      escaped += "\\r";
+    } else if (c == '\0') {
+      escaped += "\\000";
+    } else if (static_cast<unsigned char>(c) < 0x20 ||
+               static_cast<unsigned char>(c) == 0x7f) {
+      const char digits[] = "01234567";
+      const auto byte = static_cast<unsigned char>(c);
+      escaped += '\\';
+      escaped += digits[(byte >> 6) & 0x3];
+      escaped += digits[(byte >> 3) & 0x7];
+      escaped += digits[byte & 0x7];
+    } else {
+      escaped += c;
+    }
+  }
+  return "\t.asciz\t \"" + escaped + "\"\n";
 }
 
 std::string asmc::FloatLiteral::toString() {

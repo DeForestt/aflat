@@ -1,0 +1,12 @@
+.needs <std>
+fn grow(usize n) -> usize { return n; };
+fn pair(i32 a, usize b) -> usize { return b; };
+fn neg(i64 n) -> i64 { return n; };
+fn main() -> i32 {
+  if grow(4611686018427387904) != 4611686018427387904 { return 1; };
+  if pair(1, -1 as wrap usize) != -1 as wrap usize { return 2; };
+  if neg(-4611686018427387904) != -4611686018427387904 { return 3; };
+  if grow(4294967295) != 4294967295 { return 4; };
+  if grow(5) != 5 { return 5; };
+  return 0;
+};

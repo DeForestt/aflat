@@ -1,0 +1,17 @@
+.needs <std>
+import uni_string from "uni_string";
+fn main() -> i32 {
+  let s = `say "Miles Davis" ok`;
+  if s.len() != 20 { return 1; };
+  if s.at(4) != '"' { return 2; };
+  if s.at(10) != ' ' { return 3; };
+  if s.at(16) != '"' { return 4; };
+  let t = `back\\slash`;
+  if t.len() != 10 { return 5; };
+  if t.at(4) != '\\' { return 6; };
+  let u = new uni_string("plain \"quoted\" ok");
+  if u.len() != 17 { return 7; };
+  if u.at(6) != '"' { return 8; };
+  if u.at(13) != '"' { return 9; };
+  return 0;
+};

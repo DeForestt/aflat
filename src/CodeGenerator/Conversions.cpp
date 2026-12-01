@@ -136,10 +136,66 @@ std::string checkedConstantDiagnostic(std::int64_t value,
   return message;
 }
 
+namespace {
+
+// A compound built only from integer literals is itself a literal
+// for classification: `size + (4 + 1 + 8)` must judge the run the
+// way it judges `size + 13`. Without the fold, a literal run used
+// as an operand acquired i32 provenance (the "number" fallback
+// below), and the common-type rule then widened a mixed chain to
+// i64 — `u32 = u32 + 4 + 1 + 8` was rejected as an i64-to-u32
+// conversion even though every literal fits (finding #9). The
+// evaluation is exact and total: overflow or division by zero
+// makes the expression not a literal, and classification falls
+// back to the probed type.
+bool literalCompoundValue(ast::Expr *expr, std::int64_t &value) {
+  while (auto *paren = dynamic_cast<ast::ParenExpr *>(expr))
+    expr = paren->expr;
+  if (integerLiteralValue(expr, value))
+    return true;
+  auto *compound = dynamic_cast<ast::Compound *>(expr);
+  if (compound == nullptr)
+    return false;
+  std::int64_t left = 0, right = 0;
+  if (!literalCompoundValue(compound->expr1, left) ||
+      !literalCompoundValue(compound->expr2, right))
+    return false;
+  __int128 result = 0;
+  switch (compound->op) {
+  case ast::Plus:
+    result = static_cast<__int128>(left) + right;
+    break;
+  case ast::Minus:
+    result = static_cast<__int128>(left) - right;
+    break;
+  case ast::Mul:
+    result = static_cast<__int128>(left) * right;
+    break;
+  case ast::Div:
+    if (right == 0)
+      return false;
+    result = static_cast<__int128>(left) / right;
+    break;
+  case ast::Mod:
+    if (right == 0)
+      return false;
+    result = static_cast<__int128>(left) % right;
+    break;
+  default:
+    return false;
+  }
+  if (result > INT64_MAX || result < INT64_MIN)
+    return false;
+  value = static_cast<std::int64_t>(result);
+  return true;
+}
+
+} // namespace
+
 bool integerOperandInfo(ast::Expr *expr, const std::string &probedType,
                         OperandInfo &out) {
   std::int64_t literalValue = 0;
-  if (integerLiteralValue(expr, literalValue)) {
+  if (literalCompoundValue(expr, literalValue)) {
     out.present = true;
     out.isLiteral = true;
     out.literalValue = literalValue;

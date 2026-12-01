@@ -14,6 +14,11 @@ bool isPrimitiveType(const std::string &typeName) {
 
 bool isAdrType(const std::string &typeName) { return typeName == "adr"; }
 
+bool isEnumType(gen::CodeGenerator &generator, const std::string &typeName) {
+  auto **entry = generator.typeList()[typeName];
+  return entry != nullptr && dynamic_cast<gen::Enum *>(*entry) != nullptr;
+}
+
 bool isConcreteGenericClassName(const std::string &typeName) {
   return typeName.find('<') != std::string::npos;
 }
@@ -126,6 +131,12 @@ ast::Statement *buildAutomaticInvalidateBody(gen::CodeGenerator &generator,
 
   for (const auto &field : type->SymbolTable) {
     if (isPrimitiveType(field.type.typeName) && !isAdrType(field.type.typeName))
+      continue;
+
+    // Enum fields are inline value fields, like primitives: there is no
+    // allocation to invalidate, and assigning NULL to one does not
+    // type-check.
+    if (isEnumType(generator, field.type.typeName))
       continue;
 
     if (field.local)

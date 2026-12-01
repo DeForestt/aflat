@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <exception>
 #include <unordered_set>
 
@@ -13,6 +14,65 @@
 #include "Parser/Parser.hpp"
 
 namespace {
+// A 64-bit immediate cannot be stored directly to memory: the
+// encoding only carries a 32-bit sign-extended immediate, and the
+// assembler rejects `movq $imm64, mem` ("operand type mismatch for
+// `movq'"). That is finding #10: a literal above 2^32 passed as a
+// call argument was staged into its save slot with exactly that
+// instruction.
+bool immediateNeedsRegister(const std::string &access) {
+  if (access.size() < 2 || access[0] != '$')
+    return false;
+  try {
+    std::size_t used = 0;
+    const long long value = std::stoll(access.substr(1), &used);
+    if (used != access.size() - 1)
+      return false;
+    return value < INT32_MIN || value > INT32_MAX;
+  } catch (...) {
+    // A pure digit string beyond i64 (a u64 magnitude) never fits
+    // imm32 as written; anything else is not an immediate at all.
+    const std::string digits = access.substr(1);
+    return !digits.empty() &&
+           std::all_of(digits.begin(), digits.end(), [](char c) {
+             return std::isdigit(static_cast<unsigned char>(c));
+           });
+  }
+}
+
+// Emit `exp` into a frame slot, staging an oversized immediate
+// through %rax (free here: the value being saved is the immediate
+// itself, and every argument is fully saved before the next one is
+// generated).
+void emitMovToSlot(asmc::File &file, gen::CodeGenerator &generator,
+                   const gen::Expr &exp, const std::string &slot, int line) {
+  if (exp.size == asmc::QWord && exp.op != asmc::Float &&
+      immediateNeedsRegister(exp.access)) {
+    auto *load = new asmc::Mov();
+    load->logicalLine = line;
+    load->size = asmc::QWord;
+    load->op = exp.op;
+    load->from = exp.access;
+    load->to = generator.registers()["%rax"]->get(asmc::QWord);
+    file.text << load;
+    auto *store = new asmc::Mov();
+    store->logicalLine = line;
+    store->size = asmc::QWord;
+    store->op = exp.op;
+    store->from = load->to;
+    store->to = slot;
+    file.text << store;
+    return;
+  }
+  auto *mov = new asmc::Mov();
+  mov->logicalLine = line;
+  mov->size = exp.size;
+  mov->op = exp.op;
+  mov->from = exp.access;
+  mov->to = slot;
+  file.text << mov;
+}
+
 int selectReturnStorageOverload(
     links::SLinkedList<ast::Function, std::string> &table,
     const std::string &ident, int firstIndex, bool preferLocal) {
@@ -1441,13 +1501,9 @@ gen::GenerationResult Call::generateAttempt(
       auto *owner = gen::scope::ScopeManager::getInstance()->get(ownerName);
       owner->owned = true;
 
-      auto *storeOwner = new asmc::Mov();
-      storeOwner->logicalLine = this->logicalLine;
-      storeOwner->size = exp.size;
-      storeOwner->op = exp.op;
-      storeOwner->from = exp.access;
-      storeOwner->to = "-" + std::to_string(ownerSlot) + "(%rbp)";
-      file.text << storeOwner;
+      emitMovToSlot(file, generator, exp,
+                    "-" + std::to_string(ownerSlot) + "(%rbp)",
+                    this->logicalLine);
       borrowedTemporaryOwners.push_back(ownerName);
     }
 
@@ -1456,13 +1512,9 @@ gen::GenerationResult Call::generateAttempt(
     savedType.opType = exp.op;
     int savedArgSlot = gen::scope::ScopeManager::getInstance()->assign(
         "", savedType, false, false);
-    auto saveArg = new asmc::Mov();
-    saveArg->logicalLine = this->logicalLine;
-    saveArg->size = exp.size;
-    saveArg->op = exp.op;
-    saveArg->from = exp.access;
-    saveArg->to = "-" + std::to_string(savedArgSlot) + "(%rbp)";
-    file.text << saveArg;
+    emitMovToSlot(file, generator, exp,
+                  "-" + std::to_string(savedArgSlot) + "(%rbp)",
+                  this->logicalLine);
     savedArgs.push_back({argsCounter, exp.size, exp.op,
                          "-" + std::to_string(savedArgSlot) + "(%rbp)"});
     // The argument value is saved above before any register is reused.  Only
