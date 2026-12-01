@@ -74,6 +74,34 @@ gen::GenerationResult const DecAssign::generate(gen::CodeGenerator &generator) {
         generator.alert("a local binding requires a stack-local value", true,
                         __FILE__, __LINE__);
 
+      // The checks below report by throwing, and the statement
+      // walker catches the throw and moves on to the next statement.
+      // Register the symbol before them (once the type is final:
+      // here for an explicitly typed declaration, after the
+      // inference block further down for a `let`): a declaration
+      // whose initializer fails a check would otherwise leave the
+      // name unregistered, and every later use would report a
+      // misleading "variable not found" on top of the real
+      // diagnostic. That cascade is what the async-body
+      // lost-locals reports were — async bodies are simply the
+      // longest chains of uses after one failed declaration; sync
+      // bodies cascade identically.
+      int byteMod = -1;
+      gen::Symbol *registeredSymbol = nullptr;
+      bool registered = false;
+      auto registerSymbol = [&]() {
+        if (registered)
+          return;
+        registered = true;
+        byteMod = gen::scope::ScopeManager::getInstance()->assign(
+            dec->ident, dec->type, this->declare->mask, this->mute,
+            this->declare->readOnly);
+        registeredSymbol =
+            gen::scope::ScopeManager::getInstance()->get(dec->ident);
+      };
+      if (!inferredDeclaration)
+        registerSymbol();
+
       // Integer declarations route through the conversion classifier:
       // a literal source is judged by value, a typed integer source by
       // range. Lossless conversions emit a real extension in the store
@@ -174,6 +202,8 @@ gen::GenerationResult const DecAssign::generate(gen::CodeGenerator &generator) {
       }
       if (inferredDeclaration)
         generator.reportInferredType(dec->ident, dec->type, this->logicalLine);
+      // An inferred declaration's type is final only now.
+      registerSymbol();
 
       const bool inferredPrimitive = parse::PRIMITIVE_TYPES.find(expr.type) !=
                                      parse::PRIMITIVE_TYPES.end();
@@ -187,10 +217,8 @@ gen::GenerationResult const DecAssign::generate(gen::CodeGenerator &generator) {
                         true, __FILE__, __LINE__);
       }
 
-      int byteMod = gen::scope::ScopeManager::getInstance()->assign(
-          dec->ident, dec->type, this->declare->mask, this->mute,
-          this->declare->readOnly);
-      auto s = gen::scope::ScopeManager::getInstance()->get(dec->ident);
+      registerSymbol();
+      auto s = registeredSymbol;
       s->usable = false;
       s->refCount--;
 

@@ -1,0 +1,36 @@
+.needs <std>
+import {reject, resultWrapper} from "Utils/result" under result;
+unique class Raw {
+  i64 id = id;
+  fn init(i64 id) -> Self { return my; };
+};
+unique class Pager {
+  fn init() -> Self { return my; };
+  async fn allocatePage() -> Raw! { return new Raw(7); };
+  async fn writePage(Raw raw) -> bool! { return true; };
+};
+unique class Store {
+  local Pager pager;
+  fn init() -> Self { return my; };
+  async fn step(i32 n) -> i32! { return n; };
+  async fn run() -> bool! {
+    let first = (await my.step(1))!;
+    mutable bool done = false;
+    while !done {
+      let split = (await my.step(2))!;
+      if split == 0 {
+        return true;
+      } else if split == 2 {
+        let root_raw = (await my.pager.allocatePage())!;
+        const i64 root_id = root_raw.id;
+        let __ = (await my.pager.writePage(root_raw))!;
+        if root_id == 7 { return true; };
+        return false;
+      } else {
+        done = true;
+      };
+    };
+    return false;
+  };
+};
+fn main() -> i32 { return 0; };
