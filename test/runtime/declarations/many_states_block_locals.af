@@ -1,0 +1,18 @@
+.needs <std>
+import {reject, resultWrapper} from "Utils/result" under result;
+async fn g() -> i32! { return 41; };
+async fn f() -> i32! {
+  let a1 = (await g())!;
+  let a2 = (await g())!;
+  let a3 = (await g())!;
+  let a4 = (await g())!;
+  let a5 = (await g())!;
+  let a6 = (await g())!;
+  if a1 > 0 {
+    let b = (await g())!;
+    let c = (await g())!;
+    return b + c + a6;
+  };
+  return a1;
+};
+fn main() -> i32 { return 0; };

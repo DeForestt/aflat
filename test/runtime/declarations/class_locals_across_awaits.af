@@ -1,0 +1,18 @@
+.needs <std>
+import {reject, resultWrapper} from "Utils/result" under result;
+unique class Node {
+  i32 v = v;
+  fn init(i32 v) -> Self { return my; };
+  fn get() -> i32 { return my.v; };
+};
+async fn load(i32 v) -> Node! { return new Node(v); };
+async fn f() -> i32! {
+  let a = (await load(1))!;
+  if a.get() > 0 {
+    let n1 = (await load(10))!;
+    let n2 = (await load(20))!;
+    return n1.get() + n2.get();
+  };
+  return a.get();
+};
+fn main() -> i32 { return 0; };
