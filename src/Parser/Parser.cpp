@@ -1250,9 +1250,41 @@ parse::Parser::Impl::parseStmt(links::LinkedList<lex::Token *> &tokens,
         output->when = whenClause;
       return output;
     } else if (obj.Sym == '!') {
+      // A statement-level discarded bubble, `call()!;`: the `!`
+      // belongs to the call's result. Returning the bare call here
+      // abandoned the rest of the body to the caller, which reparsed
+      // it outside the function — in an async fn the next await then
+      // failed with "await may only be used inside an async fn", and
+      // in a sync fn a following return reported "cannot return
+      // outside of a function". Make the statement the bubble itself
+      // (an expression statement: evaluate, propagate the error,
+      // discard the value), then sequence like the `;` case so the
+      // rest of the body stays in this function.
+      if (auto call = dynamic_cast<ast::Call *>(output)) {
+        auto callExpr = new ast::CallExpr();
+        callExpr->logicalLine = call->logicalLine;
+        callExpr->call = call;
+        auto bubble = new ast::Bubble(callExpr);
+        bubble->logicalLine = obj.lineCount;
+        output = bubble;
+      }
       this->Output = *output;
       if (whenClause)
         output->when = whenClause;
+      if (tokens.peek() != nullptr) {
+        auto next = dynamic_cast<lex::OpSym *>(tokens.peek());
+        if (next != nullptr && next->Sym == ';' &&
+            tokens.head->next != nullptr) {
+          tokens.pop();
+          auto s = new ast::Sequence;
+          s->Statement1 = output;
+          s->Statement2 = parser.parseStmt(tokens, false);
+          this->Output = *s;
+          if (whenClause)
+            s->when = whenClause;
+          return s;
+        }
+      }
       return output;
     }
   } else if (dynamic_cast<lex::OpSym *>(tokens.peek()) != nullptr &&
@@ -2030,12 +2062,10 @@ parse::Parser::Impl::parseExpr(links::LinkedList<lex::Token *> &tokens) {
           tokens.pop();
           auto testSym = dynamic_cast<lex::OpSym *>(tokens.peek());
           newExpr->args = links::LinkedList<ast::Expr *>();
-          if (testSym != nullptr && testSym->Sym != '[' &&
-              testSym->Sym != '{' && testSym->Sym != '$') {
-            auto symp = dynamic_cast<lex::OpSym *>(tokens.pop());
-            if (symp->Sym != ')')
-              throw err::Exception("Expected closed parenthesis got " +
-                                   std::string(1, symp->Sym));
+          if (testSym != nullptr && testSym->Sym == ')') {
+            // Empty argument list, as in the call-argument parse
+            // below; any other token starts an argument.
+            tokens.pop();
           } else {
             bool pop = false;
             do {
@@ -2207,12 +2237,12 @@ parse::Parser::Impl::parseExpr(links::LinkedList<lex::Token *> &tokens) {
         call->logicalLine = obj.lineCount;
 
         auto testSym = dynamic_cast<lex::OpSym *>(tokens.peek());
-        if (testSym != nullptr && testSym->Sym != '[' && testSym->Sym != '{' &&
-            testSym->Sym != '$') {
-          auto symp = dynamic_cast<lex::OpSym *>(tokens.pop());
-          if (symp->Sym != ')')
-            throw err::Exception("Expected closed parenthesis got " +
-                                 std::string(1, symp->Sym));
+        if (testSym != nullptr && testSym->Sym == ')') {
+          // Empty argument list. Any other token — including the `(`
+          // of a parenthesized argument — starts an argument and
+          // goes through the loop below; demanding `)` here made
+          // `take((5))` fail with "Expected closed parenthesis got (".
+          tokens.pop();
         } else {
           bool pop = false;
           do {

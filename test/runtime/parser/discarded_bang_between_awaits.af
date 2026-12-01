@@ -1,0 +1,16 @@
+.needs <std>
+import {reject, resultWrapper} from "Utils/result" under result;
+
+unique class Worker {
+  fn init() -> Self { return my; };
+  fn store(i32 n) -> bool! { return true; };
+};
+async fn g() -> bool! { return true; };
+async fn f() -> bool! {
+  let x = (await g())!;
+  let w = new Worker();
+  w.store(5)!;
+  let y = (await g())!;
+  return y;
+};
+fn main() -> i32 { return 0; };

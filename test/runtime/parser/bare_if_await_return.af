@@ -1,0 +1,17 @@
+.needs <std>
+import {reject, resultWrapper} from "Utils/result" under result;
+
+async fn g() -> bool! { return true; };
+async fn h() -> bool! { return true; };
+
+async fn f(bool fits) -> bool! {
+  let x = (await g())!;
+  if fits {
+    let __ = (await h())!;
+    return true;
+  };
+  let y = (await g())!;
+  return y;
+};
+
+fn main() -> i32 { return 0; };

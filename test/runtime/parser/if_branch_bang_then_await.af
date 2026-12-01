@@ -1,0 +1,14 @@
+.needs <std>
+import {reject, resultWrapper} from "Utils/result" under result;
+fn store(i32 n) -> bool! { return true; };
+async fn g() -> bool! { return true; };
+async fn f(bool fits) -> bool! {
+  let x = (await g())!;
+  if fits {
+    store(5)!;
+    return true;
+  };
+  let y = (await g())!;
+  return y;
+};
+fn main() -> i32 { return 0; };
