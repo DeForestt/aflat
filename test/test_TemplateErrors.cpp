@@ -64,9 +64,14 @@ const CapturedDiagnostic *findDiagnostic(
   return nullptr;
 }
 
+// The initializer calls a function that does not exist: a bare type
+// name as a cast operand (`T as wrap usize`) was finding #7 and is
+// valid now, so this fixture reaches its error through the missing
+// function instead. The error still lands in a template field
+// initializer, which is what the rendering test below exercises.
 const std::string kSizerDefs = R"(types(T)
 class Sizer {
-    usize type_size = T as wrap usize;
+    usize type_size = missingFn(T);
     fn init() -> Self { return my; };
 };
 )";
@@ -114,11 +119,12 @@ TEST_CASE("error in a template field initializer names the definition file",
 
   // The primary diagnostic is reported against the file the template
   // was defined in, at the template's own line.
-  const auto *primary = findDiagnostic(diagnostics, "variable not found T");
+  const auto *primary =
+      findDiagnostic(diagnostics, "Cannot Find Function: missingFn");
   REQUIRE(primary != nullptr);
   CHECK(endsWith(primary->file, "defs.af"));
   CHECK(primary->line == 3);
-  CHECK(primary->source.find("T as wrap usize") != std::string::npos);
+  CHECK(primary->source.find("missingFn(T)") != std::string::npos);
 
   // A second report shows the same source with the template parameter
   // replaced by the concrete type of the failing instantiation.
@@ -126,7 +132,7 @@ TEST_CASE("error in a template field initializer names the definition file",
   REQUIRE(instantiated != nullptr);
   CHECK(endsWith(instantiated->file, "defs.af"));
   CHECK(instantiated->line == 3);
-  CHECK(instantiated->source.find("int as wrap usize") != std::string::npos);
+  CHECK(instantiated->source.find("missingFn(int)") != std::string::npos);
 
   // The instantiation site in the importing file is reported as a note.
   const auto *site = findDiagnostic(diagnostics, "generation site");

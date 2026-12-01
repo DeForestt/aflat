@@ -1,0 +1,6 @@
+.needs <std>
+fn main() -> i32 {
+  const usize a = (-1 as wrap usize) / (8 as wrap usize);
+  assert(a == 2305843009213693951, "f01 cast compound value");
+  return 0;
+};

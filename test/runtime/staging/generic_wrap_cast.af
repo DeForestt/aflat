@@ -1,0 +1,11 @@
+.needs <std>
+types(T)
+unique class Box {
+  fn init() -> Self { return my; };
+  fn cap() -> usize { return (-1 as wrap usize) / (T as wrap usize); };
+};
+fn main() -> i32 {
+  let b = new Box::<i32>();
+  assert(b.cap() == 4611686018427387903, "f01c generic type operand");
+  return 0;
+};

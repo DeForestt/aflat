@@ -236,10 +236,28 @@ void Statement::replaceTypes(std::unordered_map<std::string, std::string> map) {
       comp->expr2->replaceTypes(map);
     return;
   }
+  if (auto cast = dynamic_cast<ExplicitCast *>(this)) {
+    // A cast operand can itself be a bare type name (the sizeof form,
+    // `T as wrap usize`), and the target can name a type parameter
+    // (`x as T`); both positions carry types the map must rewrite.
+    // Without this case the traversal never descended into a cast at
+    // all, so the operand kept the parameter's name and generation
+    // failed with "variable not found T".
+    if (cast->expr)
+      cast->expr->replaceTypes(map);
+    cast->targetType = replaceTypeString(cast->targetType, map);
+    return;
+  }
   if (auto ref = dynamic_cast<Reference *>(this)) {
     return;
   }
   if (auto deref = dynamic_cast<DeReference *>(this)) {
+    // The operand of an `as` parsed as a dereference can be a bare
+    // type name (`T as usize`); rewrite it like a Var's ident so
+    // generation sees the concrete type's name.
+    auto it = map.find(deref->Ident);
+    if (it != map.end())
+      deref->Ident = it->second;
     applyType(deref->type, map);
     return;
   }

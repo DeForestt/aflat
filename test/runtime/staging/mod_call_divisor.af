@@ -1,0 +1,22 @@
+.needs <std>
+unique class Items {
+  fn count() -> i32 { return 2; };
+};
+unique class My {
+  i32 total = 183;
+  local Items items;
+  fn init() -> Self { return my; };
+  fn rem() -> i32 { return my.total % my.items.count(); };
+  fn diff() -> i32 { return my.total - my.items.count(); };
+  fn nested() -> i32 { return 720 / (60 / my.items.count()); };
+};
+fn main() -> i32 {
+  let m = new My();
+  // 183 % 2 == 1; the staging bug divided the divisor by itself (0).
+  assert(m.rem() == 1, "modulo by a method call result");
+  // Subtraction with a call on the right: 183 - 2 == 181.
+  assert(m.diff() == 181, "subtraction with a call operand");
+  // A nested division as the divisor: 720 / (60 / 2) == 24.
+  assert(m.nested() == 24, "nested division by a call");
+  return 0;
+};

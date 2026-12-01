@@ -1,0 +1,6 @@
+.needs <std>
+fn main() -> i32 {
+  const usize a = (i32 as usize);
+  assert(a == 4, "f07b plain type cast");
+  return 0;
+};
