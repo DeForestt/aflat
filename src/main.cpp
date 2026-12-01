@@ -2515,6 +2515,7 @@ bool runConfig(cfg::Config &config, const std::string &libPath, char pmode) {
       "Tuple.s",
       "uni_string.s",
       "Heap.s",
+      "Crypto.s",
   };
 
   for (const auto &lib : libs) {

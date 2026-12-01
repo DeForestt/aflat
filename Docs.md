@@ -1670,6 +1670,8 @@ The list of standard modules is as follows:
     - Handles threads and pipes defines the Process and MProcess classes
 - DateTime
     - Provides the DateTime class
+- Crypto
+    - Provides the sha_256 hash function and uuid_v4 generation
 - files
     - Handles file IO and defines the File class
 - io
