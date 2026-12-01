@@ -1,0 +1,10 @@
+.needs <std>
+fn a(u32 x) -> u32 { mutable u32 size = x; size = size + 4 + 1 + 8; return size; };
+fn b(u32 x) -> u32 { mutable u32 size = x; size = size + (4 + 1 + 8); return size; };
+fn c(u32 x) -> u32 { mutable u32 size = x; size = size * (2 + 3) + (10 - 4); return size; };
+fn main() -> i32 {
+  if a(0) != 13 { return 1; };
+  if b(100) != 113 { return 2; };
+  if c(2) != 16 { return 3; };
+  return 0;
+};

@@ -322,7 +322,7 @@ LinkedList<Token *> Lexer::Impl::Scan(string input, int startLine) {
           } else if (input[i] == 't') {
             stringObj->value += '\t';
           } else if (input[i] == '\\') {
-            stringObj->value += 0x5C;
+            stringObj->value += "\\\\";
           } else if (input[i] == '"') {
             stringObj->value += "\\\"";
           } else if (input[i] == '\'') {
@@ -378,7 +378,7 @@ LinkedList<Token *> Lexer::Impl::Scan(string input, int startLine) {
           } else if (input[i] == 't') {
             stringObj->value += '\t';
           } else if (input[i] == '\\') {
-            stringObj->value += 0x5C;
+            stringObj->value += "\\\\";
           } else if (input[i] == '`') {
             stringObj->value += "`";
           } else if (input[i] == '\'') {

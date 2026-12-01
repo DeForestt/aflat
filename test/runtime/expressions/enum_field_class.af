@@ -1,0 +1,15 @@
+.needs <std>
+enum Mode { Off, On };
+unique class Device {
+  mutable Mode mode = Mode.Off;
+  fn init() -> Self { return my; };
+  fn isOff() -> bool { return my.mode == Mode.Off; };
+  fn turnOn() -> void { my.mode = Mode.On; };
+};
+fn main() -> i32 {
+  let d = new Device();
+  if !d.isOff() { return 1; };
+  d.turnOn();
+  if d.isOff() { return 2; };
+  return 0;
+};
