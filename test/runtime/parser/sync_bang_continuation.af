@@ -1,0 +1,14 @@
+.needs <std>
+import {reject, resultWrapper} from "Utils/result" under result;
+mutable bool marker = false;
+fn store(i32 n) -> bool! { return true; };
+fn f() -> bool! {
+  store(5)!;
+  marker = true;
+  return false;
+};
+fn main() -> i32 {
+  let r = f();
+  if marker { return 0; };
+  return 1;
+};

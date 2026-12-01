@@ -1,0 +1,17 @@
+.needs <std>
+import {reject, resultWrapper} from "Utils/result" under result;
+mutable bool marker = false;
+fn store(i32 n) -> bool! { return true; };
+async fn g() -> bool! { return true; };
+async fn f() -> bool! {
+  let x = (await g())!;
+  store(5)!;
+  let y = (await g())!;
+  marker = true;
+  return y;
+};
+fn main() -> i32 {
+  run f();
+  if marker { return 0; };
+  return 1;
+};
