@@ -1,0 +1,208 @@
+.needs <std>
+.needs <asm>
+import {accept, reject} from "Utils/result" under res;
+import Error from "Utils/Error";
+import uni_string from "uni_string";
+import vector from "Collections/Vector";
+
+// SHA-256 operates on bytes, including zero bytes, so use a byte vector.
+fn sha_256_pad(uni_string input) -> local vector::<byte> {
+  const let input_len = input.len() as wrap usize;
+  mutable let bit_length =  input_len * 8;
+  const let padded = vector::<byte>();
+  for mutable i32 i = 0; i < input.len(); i = i + 1 {
+    padded.push_back(input.at(i) as wrap byte);
+  };
+
+  padded.push_back(128 as wrap byte);
+
+  while padded.count() % 64 != 56 {
+    padded.push_back(0 as wrap byte);
+  };
+
+  // Extract the length from most significant byte to least significant byte.
+  mutable usize divisor = 72057594037927936;
+  for mutable int i = 0; i < 8; i = i + 1 {
+    padded.push_back((bit_length / divisor) as wrap byte);
+    bit_length = bit_length % divisor;
+    divisor = divisor / 256;
+  };
+  return padded;
+};
+
+
+
+fn rotate_right(const u32 value, const int count) -> u32 {
+  return (value >> count) | (value << (32 - count));
+};
+
+// offset identifies the start of a complete 64-byte block in padded.
+fn sha_256_schedule(const vector::<byte> padded, const usize offset) -> local vector::<u32> {
+  const let words = vector::<u32>();
+  for mutable usize i = 0; i < 16; i = i + 1 {
+    const let pos = offset + i * 4;
+    const let b0 = padded.get(pos).unwrap();
+    const let b1 = padded.get(pos + 1).unwrap();
+    const let b2 = padded.get(pos + 2).unwrap();
+    const let b3 = padded.get(pos + 3).unwrap();
+    const let a = b0 as wrap u32;
+    const let b = b1 as wrap u32;
+    const let c = b2 as wrap u32;
+    const let d = b3 as wrap u32;
+    words.push_back((a << 24) | (b << 16) | (c << 8) | d);
+  };
+  for mutable usize i = 16; i < 64; i = i + 1 {
+    const let x = words.get(i - 15).unwrap();
+    const let y = words.get(i - 2).unwrap();
+    const let r7 = rotate_right(x, 7);
+    const let r18 = rotate_right(x, 18);
+    const let r17 = rotate_right(y, 17);
+    const let r19 = rotate_right(y, 19);
+    const let sigma0 = r7 ^ r18 ^ (x >> 3);
+    const let sigma1 = r17 ^ r19 ^ (y >> 10);
+    const let prev7 = words.get(i - 7).unwrap();
+    const let prev16 = words.get(i - 16).unwrap();
+    const let sum = (sigma1 as wrap usize) + (prev7 as wrap usize) + (sigma0 as wrap usize) + (prev16 as wrap usize);
+    words.push_back(sum as wrap u32);
+  };
+  return words;
+};
+
+// Run one block's 64 rounds, starting from the supplied eight-word state.
+// Returns the working variables; the caller adds them to the state afterward.
+fn sha_256_compress(const vector::<u32> state, const vector::<u32> words) -> local vector::<u32> {
+  const let constants = [
+    1116352408 as wrap u32, 1899447441 as wrap u32, 3049323471 as wrap u32, 3921009573 as wrap u32,
+    961987163 as wrap u32, 1508970993 as wrap u32, 2453635748 as wrap u32, 2870763221 as wrap u32,
+    3624381080 as wrap u32, 310598401 as wrap u32, 607225278 as wrap u32, 1426881987 as wrap u32,
+    1925078388 as wrap u32, 2162078206 as wrap u32, 2614888103 as wrap u32, 3248222580 as wrap u32,
+    3835390401 as wrap u32, 4022224774 as wrap u32, 264347078 as wrap u32, 604807628 as wrap u32,
+    770255983 as wrap u32, 1249150122 as wrap u32, 1555081692 as wrap u32, 1996064986 as wrap u32,
+    2554220882 as wrap u32, 2821834349 as wrap u32, 2952996808 as wrap u32, 3210313671 as wrap u32,
+    3336571891 as wrap u32, 3584528711 as wrap u32, 113926993 as wrap u32, 338241895 as wrap u32,
+    666307205 as wrap u32, 773529912 as wrap u32, 1294757372 as wrap u32, 1396182291 as wrap u32,
+    1695183700 as wrap u32, 1986661051 as wrap u32, 2177026350 as wrap u32, 2456956037 as wrap u32,
+    2730485921 as wrap u32, 2820302411 as wrap u32, 3259730800 as wrap u32, 3345764771 as wrap u32,
+    3516065817 as wrap u32, 3600352804 as wrap u32, 4094571909 as wrap u32, 275423344 as wrap u32,
+    430227734 as wrap u32, 506948616 as wrap u32, 659060556 as wrap u32, 883997877 as wrap u32,
+    958139571 as wrap u32, 1322822218 as wrap u32, 1537002063 as wrap u32, 1747873779 as wrap u32,
+    1955562222 as wrap u32, 2024104815 as wrap u32, 2227730452 as wrap u32, 2361852424 as wrap u32,
+    2428436474 as wrap u32, 2756734187 as wrap u32, 3204031479 as wrap u32, 3329325298 as wrap u32,
+  ];
+  mutable let a = state.get(0).unwrap();
+  mutable let b = state.get(1).unwrap();
+  mutable let c = state.get(2).unwrap();
+  mutable let d = state.get(3).unwrap();
+  mutable let e = state.get(4).unwrap();
+  mutable let f = state.get(5).unwrap();
+  mutable let g = state.get(6).unwrap();
+  mutable let h = state.get(7).unwrap();
+  for mutable usize i = 0; i < 64; i = i + 1 {
+    const let e6 = rotate_right(e, 6);
+    const let e11 = rotate_right(e, 11);
+    const let e25 = rotate_right(e, 25);
+    const let sigma1 = e6 ^ e11 ^ e25;
+    const let choice = (e & f) ^ ((e ^ (4294967295 as wrap u32)) & g);
+    const let constant = constants.get(i).unwrap();
+    const let word = words.get(i).unwrap();
+    const let sum1 = (h as wrap usize) + (sigma1 as wrap usize) + (choice as wrap usize) + (constant as wrap usize) + (word as wrap usize);
+    const let temp1 = sum1 as wrap u32;
+    const let a2 = rotate_right(a, 2);
+    const let a13 = rotate_right(a, 13);
+    const let a22 = rotate_right(a, 22);
+    const let sigma0 = a2 ^ a13 ^ a22;
+    const let majority = (a & b) ^ (a & c) ^ (b & c);
+    const let sum2 = (sigma0 as wrap usize) + (majority as wrap usize);
+    const let temp2 = sum2 as wrap u32;
+    h = g;
+    g = f;
+    f = e;
+    e = ((d as wrap usize) + (temp1 as wrap usize)) as wrap u32;
+    d = c;
+    c = b;
+    b = a;
+    a = ((temp1 as wrap usize) + (temp2 as wrap usize)) as wrap u32;
+  };
+  const let working = vector::<u32>();
+  working.push_back(a); working.push_back(b); working.push_back(c); working.push_back(d);
+  working.push_back(e); working.push_back(f); working.push_back(g); working.push_back(h);
+  return working;
+};
+
+export fn sha_256(uni_string input) -> local uni_string {
+  const let padded = sha_256_pad(input);
+  const let state = [
+    1779033703 as wrap u32, 3144134277 as wrap u32,
+    1013904242 as wrap u32, 2773480762 as wrap u32,
+    1359893119 as wrap u32, 2600822924 as wrap u32,
+    528734635 as wrap u32, 1541459225 as wrap u32,
+  ];
+  for mutable usize offset = 0; offset < padded.count(); offset = offset + 64 {
+    const let words = sha_256_schedule(padded, offset);
+    const let working = sha_256_compress(state, words);
+    for mutable usize i = 0; i < 8; i = i + 1 {
+      const let original = state.get(i).unwrap();
+      const let update = working.get(i).unwrap();
+      const let sum = (original as wrap usize) + (update as wrap usize);
+      state.set(i, sum as wrap u32).unwrap();
+    };
+  };
+  const let hex = uni_string("0123456789abcdef");
+  const let digest = uni_string("");
+  for mutable usize i = 0; i < 8; i = i + 1 {
+    const let word = state.get(i).unwrap();
+    for mutable int shift = 28; shift >= 0; shift = shift - 4 {
+      const let digit = ((word >> shift) & 15) as wrap int;
+      digest.push_in_place(hex.at(digit));
+    };
+  };
+  return digest;
+};
+
+// UUIDv4 uses operating-system randomness. This implementation targets Linux.
+export fn uuid_v4() -> uni_string! {
+  const let fd = sys_open("/dev/urandom", 0, 0);
+  if fd < 0 {
+    return res.reject::<uni_string>(new Error("Unable to open OS random source"));
+  };
+  const let buffer = af_malloc(16 as wrap usize);
+  if buffer == NULL {
+    sys_close(fd);
+    return res.reject::<uni_string>(new Error("Unable to allocate random byte buffer"));
+  };
+  mutable int filled = 0;
+  while filled < 16 {
+    const let cursor = buffer + filled;
+    const let count = sys_read(fd, cursor, 16 - filled);
+    if count == -4 {
+      // Linux EINTR: retry an interrupted read.
+    } else if count <= 0 {
+      sys_close(fd);
+      af_free(buffer);
+      return res.reject::<uni_string>(new Error("Unable to read OS random source"));
+    } else {
+      filled = filled + count;
+    };
+  };
+  sys_close(fd);
+  const let hex = uni_string("0123456789abcdef");
+  const let uuid = uni_string("");
+  for mutable int i = 0; i < 16; i = i + 1 {
+    if (i == 4) | (i == 6) | (i == 8) | (i == 10) {
+      uuid.push_in_place('-');
+    };
+    const let cursor = buffer + i;
+    mutable let value = cursor as byte;
+    if i == 6 {
+      value = (value & 15) | 64;
+    } else if i == 8 {
+      value = (value & 63) | 128;
+    };
+    const let high = (value >> 4) as wrap int;
+    const let low = (value & 15) as wrap int;
+    uuid.push_in_place(hex.at(high));
+    uuid.push_in_place(hex.at(low));
+  };
+  af_free(buffer);
+  return res.accept(uuid);
+};

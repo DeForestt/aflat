@@ -1,0 +1,44 @@
+.needs <std>
+
+import {print} from "uni_string" under uni;
+import {sha_256, uuid_v4} from "Crypto" under crypto;
+
+// The Crypto module (libraries/std/src/Crypto.af) provides SHA-256 and
+// UUIDv4. The SHA-256 checks pin the FIPS 180-4 example digests: the
+// empty message, "abc", the 56-byte message whose padding spills into
+// a second block, and the 112-byte two-block message. The UUID checks
+// pin the RFC 4122 version-4 shape: 36 characters, dashes at 8/13/18/23,
+// the version nibble '4' at 14, and a variant nibble of 8/9/a/b at 19.
+
+fn check(const bool cond, const adr label) -> void {
+    assert(cond, label);
+};
+
+fn main() -> i32 {
+    check(crypto.sha_256("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "sha256 of the empty string");
+    check(crypto.sha_256("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+        "sha256 of abc");
+    check(crypto.sha_256("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq") == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1",
+        "sha256 of the 56-byte message (padding crosses a block)");
+    check(crypto.sha_256("abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqrlmnopqrsmnopqrstnopqrstu") == "cf5b16a778af8380036ce59e7b0492370b249b11e8f07a51afac45037afee9d1",
+        "sha256 of the 112-byte message (two blocks)");
+
+    let first = crypto.uuid_v4().expect("uuid_v4 succeeds");
+    check(first.len() == 36, "uuid is 36 characters");
+    check(first.at(8) == '-', "uuid dash at 8");
+    check(first.at(13) == '-', "uuid dash at 13");
+    check(first.at(18) == '-', "uuid dash at 18");
+    check(first.at(23) == '-', "uuid dash at 23");
+    check(first.at(14) == '4', "uuid version nibble is 4");
+    const let variant = first.at(19);
+    check((variant == '8') | (variant == '9') | (variant == 'a') | (variant == 'b'),
+        "uuid variant nibble is 8, 9, a or b");
+
+    let second = crypto.uuid_v4().expect("uuid_v4 succeeds again");
+    check(first.equals(second) == false, "two uuids differ");
+    check(crypto.sha_256(first).len() == 64, "sha256 of a uuid is 64 hex characters");
+
+    uni.print("crypto checks ok\n");
+    return 0;
+};
