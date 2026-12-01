@@ -14,7 +14,7 @@ ROOT = HERE.parents[2]
 
 SIZER_DEFS = """types(T)
 class Sizer {
-    usize type_size = T as wrap usize;
+    usize type_size = missingFn(T);
     fn init() -> Self { return my; };
 };
 """
@@ -111,10 +111,10 @@ CASES = [
         "name": "field initializer (the raw_buffer shape)",
         "defs": SIZER_DEFS,
         "main": SIZER_MAIN,
-        "same_line": [("defs.af:3", "variable not found T")],
+        "same_line": [("defs.af:3", "Cannot Find Function: missingFn")],
         "expect": [
             "instantiated as template `Sizer` with types `int`",
-            "usize type_size = int as wrap usize;",
+            "usize type_size = missingFn(int);",
             "generation site",
             "./src/main.af:4",
         ],
