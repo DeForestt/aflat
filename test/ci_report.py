@@ -5,8 +5,8 @@ Usage: ci_report.py LOGFILE TITLE
 
 GitHub turns ::error:: lines printed by a step into check-run
 annotations, which stay readable via the API in environments where
-Actions logs are not. Only lines mentioning FAILED or the Catch2
-summary are echoed, capped at a handful.
+Actions logs are not. Only lines reporting a failed assertion or
+the Catch2 summary are echoed, capped at a handful.
 """
 import sys
 
@@ -26,7 +26,8 @@ def main() -> int:
     picked = []
     for i, ln in enumerate(lines):
         low = ln.lower()
-        if ("FAILED" in ln or "test cases:" in ln or "error" in low
+        if (": failed:" in ln or ln.startswith("Failed ")
+                or ln.startswith("Passed ") or "error" in low
                 or "undefined" in low):
             picked.append(ln)
             for nxt in lines[i + 1:i + 3]:

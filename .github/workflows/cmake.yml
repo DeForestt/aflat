@@ -156,7 +156,7 @@ jobs:
           ./a.test "[conversions]" -r compact > test-out.txt 2>&1
           status=$?
           if [ $status -ne 0 ]; then
-            grep -E "FAILED:|test cases:" test-out.txt | head -20 > failures.txt
+            grep -E ": failed:|^Failed [0-9]+ test cases?" test-out.txt | head -20 > failures.txt
             while IFS= read -r line; do
               printf '::error title=unit test failure::%s\n' "$line"
             done < failures.txt
@@ -169,7 +169,7 @@ jobs:
           ./a.test "[template-errors]" -r compact > test-out.txt 2>&1
           status=$?
           if [ $status -ne 0 ]; then
-            grep -E "FAILED:|test cases:" test-out.txt | head -20 > failures.txt
+            grep -E ": failed:|^Failed [0-9]+ test cases?" test-out.txt | head -20 > failures.txt
             while IFS= read -r line; do
               printf '::error title=unit test failure::%s\n' "$line"
             done < failures.txt
@@ -205,7 +205,7 @@ jobs:
           ./a.test "~[conversions]~[sized-types]~[inttypes]~[template-errors]" -r compact > test-out.txt 2>&1
           status=$?
           if [ $status -ne 0 ]; then
-            grep -E "FAILED:|test cases:" test-out.txt | head -20 > failures.txt
+            grep -E ": failed:|^Failed [0-9]+ test cases?" test-out.txt | head -20 > failures.txt
             while IFS= read -r line; do
               printf '::error title=unit test failure::%s\n' "$line"
             done < failures.txt
