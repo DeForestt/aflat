@@ -522,7 +522,7 @@ unique class unordered_map {
         const vector::<K> keys = my.keys();
         for mutable usize i = 0; i < keys.count(); i = i + 1 {
             const K k = keys.get(i).expect("Copy Key Failed");
-            const V v = other.headers.get(k).expect("Copy Vale failed");
+            const V v = my.get(k).expect("Copy Vale failed");
             nm.set(k, $v);
         };
         delete keys;
