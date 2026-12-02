@@ -30,7 +30,7 @@ fn missing(const Server server, const HTTPMessage message) -> HTTPResponse {
     if message.method == HTTPMethod.PATCH return new HTTPResponse("middleware ran", "500", "Error");
     return new HTTPResponse("missing", "404", "Not Found");
 };
-fn before(const Server server, const HTTPMessage message, const vector::<uni_string> metadata) -> loan HTTPMessage {
+fn beforeMeta(const Server server, const HTTPMessage message, const vector::<uni_string> metadata) -> loan HTTPMessage {
     message.method = HTTPMethod.PATCH;
     if metadata.count() == 1 {
         const uni_string value = metadata.get(0).expect("missing metadata");
@@ -40,7 +40,7 @@ fn before(const Server server, const HTTPMessage message, const vector::<uni_str
     };
     return message;
 };
-fn after(const Server server, const HTTPMessage message, const HTTPResponse response, const vector::<uni_string> metadata) -> loan HTTPResponse {
+fn afterMeta(const Server server, const HTTPMessage message, const HTTPResponse response, const vector::<uni_string> metadata) -> loan HTTPResponse {
     response.addHeader("X-Middleware", "yes");
     if metadata.count() == 1 {
         if message.method == HTTPMethod.CONNECT response.addHeader("X-Metadata", "both");
@@ -49,8 +49,50 @@ fn after(const Server server, const HTTPMessage message, const HTTPResponse resp
 };
 fn hooks(const Server server) -> unordered_map::<adr,adr> {
     const let map = new unordered_map::<adr,adr>();
-    map.set("before", before);
-    map.set("after", after);
+    map.set("beforeMeta", beforeMeta);
+    map.set("afterMeta", afterMeta);
+    return map;
+};
+// Legacy-arity hooks (the pre-metadata signatures), registered under the
+// original keys. They must keep running unchanged alongside the Meta pair.
+fn legacyBefore(const Server server, const HTTPMessage message) -> loan HTTPMessage {
+    return message;
+};
+fn legacyAfter(const Server server, const HTTPMessage message, const HTTPResponse response) -> loan HTTPResponse {
+    response.addHeader("X-Legacy", "yes");
+    return response;
+};
+fn legacyHooks(const Server server) -> unordered_map::<adr,adr> {
+    const let map = new unordered_map::<adr,adr>();
+    map.set("before", legacyBefore);
+    map.set("after", legacyAfter);
+    return map;
+};
+// One middleware registering BOTH pairs: the Meta key must win each slot.
+// The legacy before would poison the method the metadata flow relies on,
+// and the legacy after leaves a distinguishable header — either effect
+// appearing means precedence is broken.
+fn precedenceBefore(const Server server, const HTTPMessage message) -> loan HTTPMessage {
+    message.method = HTTPMethod.DELETE;
+    return message;
+};
+fn precedenceBeforeMeta(const Server server, const HTTPMessage message, const vector::<uni_string> metadata) -> loan HTTPMessage {
+    return message;
+};
+fn precedenceAfter(const Server server, const HTTPMessage message, const HTTPResponse response) -> loan HTTPResponse {
+    response.addHeader("X-Precedence", "legacy");
+    return response;
+};
+fn precedenceAfterMeta(const Server server, const HTTPMessage message, const HTTPResponse response, const vector::<uni_string> metadata) -> loan HTTPResponse {
+    response.addHeader("X-Precedence", "meta");
+    return response;
+};
+fn precedenceHooks(const Server server) -> unordered_map::<adr,adr> {
+    const let map = new unordered_map::<adr,adr>();
+    map.set("before", precedenceBefore);
+    map.set("beforeMeta", precedenceBeforeMeta);
+    map.set("after", precedenceAfter);
+    map.set("afterMeta", precedenceAfterMeta);
     return map;
 };
 fn main() -> int {
@@ -71,6 +113,8 @@ fn main() -> int {
     const let plain = new GET(slow, server, "/plain");
     const let notFound = new NotFoundImpl(missing, server);
     const let middleware = new Middleware(hooks, server);
+    const let legacyMiddleware = new Middleware(legacyHooks, server);
+    const let precedenceMiddleware = new Middleware(precedenceHooks, server);
     server.listen();
     return 0;
 };

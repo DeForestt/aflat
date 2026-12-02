@@ -129,9 +129,14 @@ shared class Server {
                     if endpointMatches {
                         for usize k = 0; k < self.middlewares.count(); k = k + 1 {
                             const Middleware m = self.middlewares.get(k).expect("Middleware count currupted");
-                            const adr implementation = m.implementations.get("before").or(NULL);
-                            if implementation == NULL continue;
-                            data = implementation(self, data, e.metadata);
+                            const adr metaImpl = m.implementations.get("beforeMeta").or(NULL);
+                            if metaImpl != NULL {
+                                data = metaImpl(self, data, e.metadata);
+                            } else {
+                                const adr implementation = m.implementations.get("before").or(NULL);
+                                if implementation == NULL continue;
+                                data = implementation(self, data);
+                            };
                         };
 
                         const let handler = e.imp;
@@ -154,9 +159,14 @@ shared class Server {
 
                         for usize j = 0; j < self.middlewares.count(); j = j + 1 {
                             const Middleware m = self.middlewares.get(j).expect("Middleware count currupted");
-                            const adr implementation = m.implementations.get("after").or(NULL);
-                            if implementation == NULL continue;
-                            r = implementation(self, data, r, e.metadata);
+                            const adr metaImpl = m.implementations.get("afterMeta").or(NULL);
+                            if metaImpl != NULL {
+                                r = metaImpl(self, data, r, e.metadata);
+                            } else {
+                                const adr implementation = m.implementations.get("after").or(NULL);
+                                if implementation == NULL continue;
+                                r = implementation(self, data, r);
+                            };
                         };
 
                         const string out = r.toString();

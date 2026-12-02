@@ -7,9 +7,19 @@ import unordered_map from "Collections/unordered_map";
 import option from "Utils/option";
 import {Some, None} from "Utils/option" under opt;
 
-// Hooks run only for a matched endpoint. The "before" callback receives
-// (server, message, metadata); "after" receives (server, message, response,
-// metadata). Metadata is the matched endpoint's vector::<uni_string>.
+// Hooks run only for a matched endpoint. Two key pairs are supported:
+//   "beforeMeta" / "afterMeta" — metadata-aware hooks. beforeMeta
+//     receives (server, message, metadata); afterMeta receives
+//     (server, message, response, metadata). Metadata is the matched
+//     endpoint's vector::<uni_string>.
+//   "before" / "after" — legacy hooks with the original signatures:
+//     (server, message) and (server, message, response).
+// For each slot the metadata-aware key wins when both are registered;
+// exactly one hook per slot runs per middleware per request. The
+// metadata parameter is therefore optional: middleware written before
+// endpoint metadata existed keeps working unchanged under the legacy
+// keys, and new middleware opts into metadata by registering the
+// Meta keys instead.
 shared class Middleware {
     const unordered_map::<adr,adr> implementations = implementations(server);
     Middleware init(const any<Server> implementations, * const Server server) {
