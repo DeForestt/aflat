@@ -518,7 +518,7 @@ unique class unordered_map {
     };
 
     fn clone() -> Self {
-        unordered_map::<K, V> nm = {};
+        const unordered_map::<K, V> nm = {};
         const vector::<K> keys = my.keys();
         for mutable usize i = 0; i < keys.count(); i = i + 1 {
             const K k = keys.get(i).expect("Copy Key Failed");
