@@ -347,7 +347,7 @@ shared class HTTPMessage {
     mutable string endpoint = "";
     mutable string statusMessage;
     mutable HTTPMethod method;
-    mutable Map metadata = new Map();
+    mutable unordered_map::<uni_string, uni_string> metadata = {};
 
     fn __from__(const HTTPMessage other) -> Self {
         my.switch = other.switch;
