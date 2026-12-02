@@ -1,0 +1,123 @@
+.needs <std>
+import uni_string from "uni_string";
+import unordered_map from "Collections/unordered_map";
+import {hash} from "strings" under st;
+
+// uni_string keys hash by content, consistent with the adr hash over the
+// same bytes, so equal contents hash equal across representations.
+fn hashConsistency() -> void {
+    const uni_string key = new uni_string("x-api-key");
+    assert(key.hash() == st.hash("x-api-key"), "uni_string hash matches adr hash");
+    const uni_string empty = new uni_string("");
+    assert(empty.hash() == st.hash(""), "empty uni_string hash matches adr hash");
+};
+
+// The proving case: set with one uni_string instance, look up with a
+// separately constructed instance holding equal contents.
+fn separateInstanceLookup() -> void {
+    let map = new unordered_map::<uni_string, uni_string>();
+    const uni_string k1 = new uni_string("x-api-key");
+    map.set(k1, new uni_string("secret"));
+    const uni_string k2 = new uni_string("x-api-key");
+    assert(map.count() == 1, "class key count after set");
+    assert(map.get(k2).isSome(), "get with separate equal-content instance");
+    assert(map.get(k1).isSome(), "get with the original instance");
+    const uni_string value = map.get(k2).unwrap();
+    assert(value == new uni_string("secret"), "value round-trips by content");
+    const uni_string missing = new uni_string("missing");
+    assert(map.get(missing).isNone(), "missing key is None");
+    assert(map.has(missing) == false, "has is false for missing key");
+    delete map;
+};
+
+// The entry owns a copy of its key: mutating the caller's instance after
+// set must not disturb the stored key.
+fn keyIndependence() -> void {
+    let map = new unordered_map::<uni_string, uni_string>();
+    mutable uni_string key = new uni_string("host");
+    map.set(key, new uni_string("example.com"));
+    key.append_raw(":8080");
+    const uni_string original = new uni_string("host");
+    assert(map.get(original).isSome(), "stored key survives caller mutation");
+    assert(map.get(key).isNone(), "mutated caller key does not match the stored copy");
+    delete key;
+    delete map;
+};
+
+// Re-setting an existing key replaces the value and keeps the count at 1.
+fn replaceKeepsCount() -> void {
+    let map = new unordered_map::<uni_string, uni_string>();
+    const uni_string accept = new uni_string("accept");
+    map.set(accept, new uni_string("text/html"));
+    map.set(accept, new uni_string("application/json"));
+    assert(map.count() == 1, "replace keeps count at 1");
+    const uni_string value = map.get(accept).unwrap();
+    assert(value == new uni_string("application/json"), "replace returns the new value");
+    delete map;
+};
+
+// Several distinct keys land and resolve; keys() and iteration see them all.
+fn manyKeys() -> void {
+    let map = new unordered_map::<uni_string, uni_string>();
+    const uni_string alpha = new uni_string("alpha");
+    const uni_string beta = new uni_string("beta");
+    const uni_string gamma = new uni_string("gamma");
+    const uni_string delta = new uni_string("delta");
+    const uni_string epsilon = new uni_string("epsilon");
+    const uni_string zeta = new uni_string("zeta");
+    map.set(alpha, new uni_string("1"));
+    map.set(beta, new uni_string("2"));
+    map.set(gamma, new uni_string("3"));
+    map.set(delta, new uni_string("4"));
+    map.set(epsilon, new uni_string("5"));
+    map.set(zeta, new uni_string("6"));
+    assert(map.count() == 6, "many keys count");
+    assert(map.get(gamma).unwrap() == new uni_string("3"), "many keys lookup");
+    const let keys = map.keys();
+    assert(keys.count() == 6, "keys count");
+    for mutable usize i = 0; i < keys.count(); i = i + 1 {
+        const uni_string k = keys.get(i).expect("keys element");
+        assert(map.get(k).isSome(), "keys element resolves through get");
+    };
+    delete keys;
+    const let values = map.values();
+    assert(values.count() == 6, "values count");
+    delete values;
+    mutable int seen = 0;
+    const let guard = map.iterationGuard();
+    foreach entry in map { seen = seen + 1; };
+    delete guard;
+    assert(seen == 6, "iteration visits every entry");
+    delete map;
+};
+
+// Clear empties the map, the map stays reusable, and create/delete cycles
+// run clean repeatedly — the del paths must release exactly what the init
+// paths copied, no more and no less.
+fn clearReuseAndDelete() -> void {
+    const uni_string key = new uni_string("key");
+    const uni_string other = new uni_string("other");
+    for mutable int round = 0; round < 25; round = round + 1 {
+        let map = new unordered_map::<uni_string, uni_string>();
+        map.set(key, new uni_string("value"));
+        map.set(other, new uni_string("v2"));
+        map.set(key, new uni_string("value2"));
+        assert(map.count() == 2, "loop map count");
+        map.clear();
+        assert(map.count() == 0, "clear empties the map");
+        assert(map.get(key).isNone(), "cleared key is gone");
+        map.set(key, new uni_string("value"));
+        assert(map.get(key).isSome(), "reuse after clear");
+        delete map;
+    };
+};
+
+fn main() -> int {
+    hashConsistency();
+    separateInstanceLookup();
+    keyIndependence();
+    replaceKeepsCount();
+    manyKeys();
+    clearReuseAndDelete();
+    return 0;
+};
