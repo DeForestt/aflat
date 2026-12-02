@@ -9,12 +9,69 @@ import {Some, None, optionWrapper} from "Utils/option" under opt;
 import Map from "Utils/Map";
 import string from "String";
 import Error from "Utils/Error";
-import {len, int_toString} from "strings" under str;
+import {len, int_toString, str_at} from "strings" under str;
 import {print, printInt, fPrint, printHex} from "io" under io;
 import {worker} from "concurrency" under async;
 import {fString, print} from "String" under st;
 import vector from "Collections/Vector";
+import uni_string from "uni_string";
+import unordered_map from "Collections/unordered_map";
 import with from "Utils/Properties";
+
+// Header names are case-insensitive (RFC 9110): header storage and
+// lookup both canonicalize names to lowercase, so a header set or
+// received in any casing is found under any other casing. Surrounding
+// whitespace is stripped too — the response parser splits on '\r', so
+// its header names arrive with a leading '\n'. The scan works on the
+// raw bytes (strings-module reads + uni_string appends) rather than
+// String.trim/toLower, whose results are not reliable on current main.
+private fn isHeaderSpace(const char c) -> bool {
+    if c == ' ' {
+        return true;
+    };
+    if c == '\r' {
+        return true;
+    };
+    if c == '\n' {
+        return true;
+    };
+    if c == '\t' {
+        return true;
+    };
+    return false;
+};
+
+private fn canonicalHeaderKey(const adr key) -> uni_string {
+    const int n = str.len(key);
+    mutable int start = 0;
+    while start < n {
+        const char c = str.str_at(key, start);
+        if !isHeaderSpace(c) {
+            break;
+        };
+        start = start + 1;
+    };
+    mutable int end = n;
+    while end > start {
+        const char c = str.str_at(key, end - 1);
+        if !isHeaderSpace(c) {
+            break;
+        };
+        end = end - 1;
+    };
+    const uni_string result = new uni_string("");
+    for mutable int i = start; i < end; i = i + 1 {
+        const char raw = str.str_at(key, i);
+        mutable int code = 0 + raw;
+        if code >= 65 {
+            if code <= 90 {
+                code = code + 32;
+            };
+        };
+        result.push_in_place(code as wrap char);
+    };
+    return result;
+};
 
 unique class NotFoundError signs Error {
     // 404 Not Found
@@ -228,6 +285,11 @@ export HTTPMethod stringToMethod(const string method) {
     return HTTPMethod.GET;
 };
 
+// Retained for source compatibility. The message classes in this module
+// no longer store headers as HTTPHeader lists — each holds an
+// unordered_map::<uni_string, uni_string> (see getHeader/addHeader on
+// HTTPMessage, HTTPRequest, and HTTPResponse). The class itself is
+// unchanged.
 shared class HTTPHeader {
     adr key = "";
     adr value = "";
@@ -270,7 +332,7 @@ shared class HTTPHeader {
 };
 
 shared class HTTPMessage {
-    private vector::<HTTPHeader> headers = new vector::<HTTPHeader>();
+    private unordered_map::<uni_string, uni_string> headers = new unordered_map::<uni_string, uni_string>();
     mutable private bool switch = false;
     const public Map query = new Map();
     mutable string origin = new string("");
@@ -292,10 +354,13 @@ shared class HTTPMessage {
         my.statusMessage = other.statusMessage.copy();
         my.method = other.method;
 
-        for usize i = 0; i < other.headers.count(); i = i + 1 {
-            const HTTPHeader header = other.headers.get(i).expect("Copy header failed");
-            my.headers.push_back(header);
+        const vector::<uni_string> keys = other.headers.keys();
+        for mutable usize i = 0; i < keys.count(); i = i + 1 {
+            const uni_string k = keys.get(i).expect("Copy header failed");
+            const uni_string v = other.headers.get(k).expect("Copy header failed");
+            my.headers.set(k, $v);
         };
+        delete keys;
 
         return my;
     };
@@ -354,8 +419,9 @@ shared class HTTPMessage {
             };
             key = key.trim();
             value = value.trim();
-            const HTTPHeader n = new HTTPHeader(key.cstr(), value.cstr());
-            my.headers.push_back($n);
+            const uni_string hk = canonicalHeaderKey(key.cstr());
+            const uni_string hv = new uni_string(value.cstr());
+            my.headers.set(hk, $hv);
         };
         return 0;
     };
@@ -477,8 +543,9 @@ shared class HTTPMessage {
             string value = line.subString(sep + 1, line.len());
             key = key.trim();
             value = value.trim();
-            const HTTPHeader n = new HTTPHeader(key.cstr(), value.cstr());
-            my.headers.push_back($n);
+            const uni_string hk = canonicalHeaderKey(key.cstr());
+            const uni_string hv = new uni_string(value.cstr());
+            my.headers.set(hk, $hv);
             lineStart = lineEnd + 1;
         };
         return;
@@ -493,20 +560,22 @@ shared class HTTPMessage {
         return my.origin;
     };
 
-    string getHeader(const adr key) {
-        for usize i = 0; i < my.headers.count(); i = i + 1 {
-            const HTTPHeader header = my.headers.get(i).expect("Get header failed");
-            const string comp = new string(header.key);
-            mutable string a = new string(header.key);
-            a = a.trim('\n');
-            a = a.trim('\r');
-            a = a.trim(' ');
-            if a == comp {
-                return new string(header.value);
-            };
-            delete a;
-        };
-        return new string(key);
+    // Look a header up by name, case-insensitively. Some(value) when the
+    // message carries the header, None when it does not. (This replaces
+    // the old list-scan getHeader, which never compared its argument
+    // against the stored names at all.)
+    fn getHeader(const adr key) -> option::<uni_string> {
+        const uni_string k = canonicalHeaderKey(key);
+        return my.headers.get(k);
+    };
+
+    // Set a header, replacing any existing value under the same
+    // (case-insensitive) name.
+    void addHeader(const adr key, const adr value) {
+        const uni_string k = canonicalHeaderKey(key);
+        const uni_string v = new uni_string(value);
+        my.headers.set(k, $v);
+        return;
     };
 };
 
@@ -516,7 +585,7 @@ shared class HTTPRequest {
     @with private adr endpoint = "/";
     @with private adr port = "";
 
-    private vector::<HTTPHeader> headers = new vector::<HTTPHeader>();
+    private unordered_map::<uni_string, uni_string> headers = new unordered_map::<uni_string, uni_string>();
     private adr body = "\r\n";
 
     HTTPRequest init() {
@@ -605,33 +674,46 @@ shared class HTTPRequest {
     };
 
     int addHeader(const adr key, const adr value) {
-        const HTTPHeader header = new HTTPHeader(key, value);
-        my.headers.push_back($header);
+        const uni_string k = canonicalHeaderKey(key);
+        const uni_string v = new uni_string(value);
+        my.headers.set(k, $v);
+        return 0;
+    };
+
+    // Look a header up by name, case-insensitively: Some(value) when
+    // set, None when the request carries no such header.
+    fn getHeader(const adr key) -> option::<uni_string> {
+        const uni_string k = canonicalHeaderKey(key);
+        return my.headers.get(k);
     };
 
     private adr headersBuffer() {
+        const vector::<uni_string> keys = my.headers.keys();
         int total = 1;
-        for usize i = 0; i < my.headers.count(); i = i + 1 {
-            const HTTPHeader header = my.headers.get(i).expect("Get header failed");
-            total = total + str.len(header.key) + 2 + str.len(header.value) + 2;
+        for mutable usize i = 0; i < keys.count(); i = i + 1 {
+            const uni_string k = keys.get(i).expect("Get header failed");
+            const uni_string v = my.headers.get(k).expect("Get header failed");
+            total = total + k.len() + 2 + v.len() + 2;
         };
 
         const adr out = af_malloc(total as wrap usize);
         adr write = out;
-        for usize i = 0; i < my.headers.count(); i = i + 1 {
-            const HTTPHeader header = my.headers.get(i).expect("Get header failed");
-            const int keyBytes = str.len(header.key);
-            af_memcpy(write, header.key, keyBytes as wrap usize);
-            write = write + str.len(header.key);
+        for mutable usize i = 0; i < keys.count(); i = i + 1 {
+            const uni_string k = keys.get(i).expect("Get header failed");
+            const uni_string v = my.headers.get(k).expect("Get header failed");
+            const int keyBytes = k.len();
+            af_memcpy(write, k.cstr(), keyBytes as wrap usize);
+            write = write + k.len();
             af_memcpy(write, ": ", 2);
             write = write + 2;
-            const int valueBytes = str.len(header.value);
-            af_memcpy(write, header.value, valueBytes as wrap usize);
-            write = write + str.len(header.value);
+            const int valueBytes = v.len();
+            af_memcpy(write, v.cstr(), valueBytes as wrap usize);
+            write = write + v.len();
             af_memcpy(write, "\r\n", 2);
             write = write + 2;
         };
         write =: '\0';
+        delete keys;
         return out;
     };
 
@@ -725,7 +807,7 @@ shared class HTTPRequest {
 };
 
 shared class HTTPResponse {
-    const private vector::<HTTPHeader> headers = new vector::<HTTPHeader>();
+    const private unordered_map::<uni_string, uni_string> headers = new unordered_map::<uni_string, uni_string>();
     private string statusMessage = "";
     private string statusCode = "";
     private string body = "";
@@ -735,10 +817,13 @@ shared class HTTPResponse {
         my.statusCode = other.statusCode.copy();
         my.body = other.body.copy();
 
-        for usize i = 0; i < other.headers.count(); i = i + 1 {
-            const HTTPHeader header = other.headers.get(i).expect("Copy header failed");
-            my.headers.push_back(header);
+        const vector::<uni_string> keys = other.headers.keys();
+        for mutable usize i = 0; i < keys.count(); i = i + 1 {
+            const uni_string k = keys.get(i).expect("Copy header failed");
+            const uni_string v = other.headers.get(k).expect("Copy header failed");
+            my.headers.set(k, $v);
         };
+        delete keys;
 
         return my;
     };
@@ -751,9 +836,17 @@ shared class HTTPResponse {
     };
 
     void addHeader(const adr key, const adr value) {
-        const HTTPHeader header = new HTTPHeader(key, value);
-        my.headers.push_back($header);
+        const uni_string k = canonicalHeaderKey(key);
+        const uni_string v = new uni_string(value);
+        my.headers.set(k, $v);
         return;
+    };
+
+    // Look a header up by name, case-insensitively: Some(value) when
+    // set, None when the response carries no such header.
+    fn getHeader(const adr key) -> option::<uni_string> {
+        const uni_string k = canonicalHeaderKey(key);
+        return my.headers.get(k);
     };
 
     void setBody(const adr body) {
@@ -762,13 +855,16 @@ shared class HTTPResponse {
 
     string getHeaders() {
         string ret = new string("");
-        for usize i = 0; i < my.headers.count(); i = i + 1 {
-            const HTTPHeader header = my.headers.get(i).expect("Get header failed");
-            ret = ret + header.key;
+        const vector::<uni_string> keys = my.headers.keys();
+        for mutable usize i = 0; i < keys.count(); i = i + 1 {
+            const uni_string k = keys.get(i).expect("Get header failed");
+            const uni_string v = my.headers.get(k).expect("Get header failed");
+            ret = ret + k.cstr();
             ret = ret + ": ";
-            ret = ret + header.value;
+            ret = ret + v.cstr();
             ret = ret + "\r\n";
         };
+        delete keys;
         return ret.copy();
     };
 
