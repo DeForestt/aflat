@@ -11,7 +11,7 @@ import {len, str_comp, hash} from "strings" under st;
 
 types(K, V)
 shared class u_map_entry {
-    mutable K key = key;
+    mutable K key = $key;
     mutable V value = $value;
 
     when (K is adr)
@@ -22,7 +22,17 @@ shared class u_map_entry {
         return my;
     };
 
-    when (K is not adr)
+    // A copyable class key is owned by the entry, exactly as the adr path
+    // owns its copied bytes: the caller hands over a fresh __copy__ of its
+    // key (see u_map_bucket.makeEntry) and the sink binding moves that
+    // copy into the field. Binding a caller's loaned instance directly
+    // would alias an unowned value into an ownership-bearing field.
+    when (K is not adr and K has __copy__)
+    fn init(const K &&key, const V &&value) -> Self {
+        return my;
+    };
+
+    when (K is not adr and K missing __copy__)
     fn init(K key, const V &&value) -> Self {
         return my;
     };
@@ -38,12 +48,23 @@ shared class u_map_entry {
         af_free(my.key);
     };
 
-    when (K is not adr and V is primitive)
+    when (K is not adr and K has __copy__ and V is primitive)
+    fn del() -> void {
+        delete my.key;
+    };
+
+    when (K is not adr and K has __copy__ and V is not primitive)
+    fn del() -> void {
+        delete my.key;
+        delete my.value;
+    };
+
+    when (K is not adr and K missing __copy__ and V is primitive)
     fn del() -> void {
         return;
     };
 
-    when (K is not adr and V is not primitive)
+    when (K is not adr and K missing __copy__ and V is not primitive)
     fn del() -> void {
         delete my.value;
     };
@@ -76,13 +97,32 @@ shared class u_map_bucket {
         return my;
     };
 
+    // Entry construction is the one place the key's ownership story
+    // differs by key kind: adr keys are copied by the entry init itself,
+    // copyable class keys are __copy__'d here so the entry can sink-own
+    // the copy, and everything else binds directly.
+    when (K is adr)
+    fn makeEntry(const K key, const V &&value) -> u_map_entry::<K, V> {
+        return new u_map_entry::<K, V>(key, $value);
+    };
+
+    when (K is not adr and K has __copy__)
+    fn makeEntry(const K key, const V &&value) -> u_map_entry::<K, V> {
+        return new u_map_entry::<K, V>(key.__copy__(), $value);
+    };
+
+    when (K is not adr and K missing __copy__)
+    fn makeEntry(const K key, const V &&value) -> u_map_entry::<K, V> {
+        return new u_map_entry::<K, V>(key, $value);
+    };
+
     fn replace(const usize index, const V &&value) -> bool {
         const u_map_entry::<K, V> entry =
         my.entries.get(index).expect("searched for non-existing unordered_map entry"$adr);
         // Replace the stored object rather than invoking V's assignment setter.
         // Construct first so the existing key remains available to the initializer.
         const u_map_entry::<K, V> replacement =
-        new u_map_entry::<K, V>(entry.key, $value);
+        my.makeEntry(entry.key, $value);
         delete entry;
         my.entries.set(index, replacement);
         // The vector now owns the replacement's fields, as in add().
@@ -100,7 +140,7 @@ shared class u_map_bucket {
         };
 
         const u_map_entry::<K, V> entry =
-        new u_map_entry::<K, V>(key, $value);
+        my.makeEntry(key, $value);
         my.entries.push_back(entry);
         // The entry's fields now live inline in the vector buffer. Release
         // only the temporary heap shell; the bucket owns the copied fields.
@@ -186,6 +226,21 @@ shared class u_map_bucket {
         return opt.None::<&V>();
     };
 
+    // A unique copyable element cannot be loan-pushed into a vector —
+    // push_back for such types consumes — so the collecting loops hand
+    // over a fresh __copy__ of each stored element. Everything else
+    // (adr, primitives, shared classes) pushes the stored value directly.
+    when (K is not adr and K is unique and K has __copy__)
+    fn keysInto(const vector::<K> keys) -> void {
+        for usize i = 0; i < my.entries.count(); i++ {
+            const u_map_entry::<K, V> entry =
+            my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
+            keys.push_back(entry.key.__copy__());
+        };
+        return;
+    };
+
+    when (K is adr or K is not unique or K missing __copy__)
     fn keysInto(const vector::<K> keys) -> void {
         for usize i = 0; i < my.entries.count(); i++ {
             const u_map_entry::<K, V> entry =
@@ -195,6 +250,17 @@ shared class u_map_bucket {
         return;
     };
 
+    when (V is not primitive and V is unique and V has __copy__)
+    fn valuesInto(const vector::<V> values) -> void {
+        for usize i = 0; i < my.entries.count(); i++ {
+            const u_map_entry::<K, V> entry =
+            my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
+            values.push_back(entry.value.__copy__());
+        };
+        return;
+    };
+
+    when (V is primitive or V is not unique or V missing __copy__)
     fn valuesInto(const vector::<V> values) -> void {
         for usize i = 0; i < my.entries.count(); i++ {
             const u_map_entry::<K, V> entry =

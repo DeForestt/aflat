@@ -26,13 +26,15 @@ fn mapAndHeap() -> void {
 };
 
 // Negative hash codes are not reachable through unordered_map's current
-// public API: custom class keys are blocked by a pre-existing u_map_entry
-// ownership limitation, int keys have no hash(), and adr keys use st.hash,
-// whose final avalanche step (hashValue ^ (hashValue >> 16)) clears the
-// sign bit after the last multiplication, so it always returns a
-// non-negative int. The sign-bit mask in index() is therefore defensive
-// for future/other hash sources. This test covers index()'s normalization
-// and usize modulo as directly as the reachable API allows.
+// public API: int keys have no hash(), and adr keys use st.hash, whose
+// final avalanche step (hashValue ^ (hashValue >> 16)) clears the sign
+// bit after the last multiplication, so it always returns a non-negative
+// int. Class keys hash through their own hash() — uni_string delegates
+// to st.hash over its buffer, so it is non-negative for the same reason
+// (class keys are covered by test/runtime/unordered_map). The sign-bit
+// mask in index() is therefore defensive for future/other hash sources.
+// This test covers index()'s normalization and usize modulo as directly
+// as the reachable API allows.
 fn checkIndex(const adr key) -> void {
     let map = new unordered_map::<adr, int>();
     const int h = st.hash(key);
