@@ -401,6 +401,10 @@ gen::GenerationResult Call::generateAttempt(
 
   generator.intArgsCounter() = 0;
   int argsCounter = 0;
+  // True when func->argTypes counts the receiver as its first entry
+  // (the publifyed-method path inserts it); on every other resolution
+  // path argTypes holds only the callee's declared parameters.
+  bool argTypesIncludeReceiver = false;
   std::string allMods = "";
   if (this->modList.pos == nullptr) {
     func = findFunctionByOverload(
@@ -927,6 +931,7 @@ gen::GenerationResult Call::generateAttempt(
         t.size = asmc::QWord;
         func->argTypes = f->argTypes;
         func->argTypes.insert(func->argTypes.begin(), t);
+        argTypesIncludeReceiver = true;
         func->readOnly = f->readOnly;
         func->readOnly.insert(func->readOnly.begin(), true);
         func->req = f->req + 1;
@@ -1098,6 +1103,11 @@ gen::GenerationResult Call::generateAttempt(
   }
   if (argTypesString.size() > 1)
     argTypesString = argTypesString.substr(0, argTypesString.size() - 2);
+
+  // Argument slots already reserved before the explicit arguments:
+  // the hidden receiver and/or the local-return destination. The
+  // callee's declared parameters occupy the slots after these.
+  const int implicitArgSlots = argsCounter;
 
   while (this->Args.trail() > 0) {
     args.push(this->Args.touch());
@@ -1601,11 +1611,28 @@ gen::GenerationResult Call::generateAttempt(
   ensureLazyConcreteGenericMethod(generator, lazyConcreteClass,
                                   lazyConcreteFunction, file);
 
-  int argsUsed = argsCounter;
-  if (this->publify != "")
-    argsUsed--;
+  // Materialize omitted optional arguments. A `*` (defaulted) or `?`
+  // (optional) parameter reads as zero/NULL when the caller omits it,
+  // and omission is only possible for a trailing suffix of the
+  // parameter list, so every declared parameter slot past the provided
+  // arguments must be zeroed here; otherwise the callee reads whatever
+  // the preceding code left in the argument register or stack slot
+  // (finding #21: string/uni_string trim stripped a garbage character
+  // on most call sequences). argsCounter is the next free argument
+  // slot and the declared parameters begin after implicitArgSlots.
+  // func->argTypes counts the receiver as a parameter only where it
+  // was inserted (publifyed methods) or where the receiver consumes a
+  // parameter of a function-pointer field, so discount it there. The
+  // previous argsUsed accounting mixed the two conventions: on the
+  // member-resolution path argTypes excluded the receiver while
+  // argsCounter included it, so the fill never ran for methods, and
+  // on the publifyed path it always overfilled by one slot.
+  const int declaredParams =
+      static_cast<int>(func->argTypes.size()) -
+      ((argTypesIncludeReceiver || hiddenReceiverConsumesParameter) ? 1 : 0);
+  const int totalArgSlots = implicitArgSlots + declaredParams;
 
-  while (argsUsed < func->argTypes.size()) {
+  while (argsCounter < totalArgSlots) {
     if (argsCounter < static_cast<int>(generator.intArgs().size())) {
       auto *move = new asmc::Mov();
       move->logicalLine = this->logicalLine;
@@ -1617,7 +1644,6 @@ gen::GenerationResult Call::generateAttempt(
       ++defaultStackArguments;
     }
     argsCounter++;
-    argsUsed++;
   }
 
   const int outgoingStackArguments =
