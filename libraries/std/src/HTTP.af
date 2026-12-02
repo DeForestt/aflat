@@ -23,8 +23,13 @@ import with from "Utils/Properties";
 // received in any casing is found under any other casing. Surrounding
 // whitespace is stripped too — the response parser splits on '\r', so
 // its header names arrive with a leading '\n'. The scan works on the
-// raw bytes (strings-module reads + uni_string appends) rather than
-// String.trim/toLower, whose results are not reliable on current main.
+// raw bytes (strings-module reads + uni_string appends) because it
+// strips and lowercases in a single pass, not because trim cannot be
+// trusted: trim's intermittent failures were a compiler bug (finding
+// #21 — an omitted optional argument was never materialized, so
+// trim's `* char` parameter read register garbage), fixed in the
+// compiler in the same change that kept trim's optional parameter.
+// Header values go through trim itself (see parseHeaders below).
 private fn isHeaderSpace(const char c) -> bool {
     if c == ' ' {
         return true;
@@ -369,8 +374,7 @@ shared class HTTPMessage {
         const let rsp = my.origin;
 
         const let lines = rsp.split('\r');
-        const string firstLine = lines.get(0).expect("Invalid HTTP message").copy();
-        firstLine.trim();
+        const string firstLine = lines.get(0).expect("Invalid HTTP message").copy().trim();
         const let firstLineParts = firstLine.split(' ');
 
         if (firstLineParts.count() < 3) {

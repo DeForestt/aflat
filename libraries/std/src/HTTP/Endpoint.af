@@ -3,6 +3,7 @@ import string from "String";
 import uni_string from "uni_string";
 import Server from "HTTP/Server";
 import Map from "Utils/Map";
+import vector from "Collections/Vector";
 
 import HTTPMethod from "HTTP";
 import HTTPHeader, HTTPResponse, HTTPMessage from "HTTP";
@@ -16,9 +17,15 @@ shared class Endpoint {
         const adr imp = imp;
         const uni_string path = $path;
         mutable HTTPMethod method;
+        vector::<uni_string> metadata = new vector::<uni_string>();
     };
 
-    Endpoint init(const any<Server, HTTPMessage> imp, const Server context, const uni_string &&path, const HTTPMethod method) {
+    Endpoint init(const any<Server, HTTPMessage> imp, const Server context, const uni_string &&path, const HTTPMethod method, * const vector::<uni_string> metadata) {
+        if metadata != NULL {
+            for usize i = 0; i < metadata.count(); i = i + 1 {
+                my.metadata.push_back(metadata.get(i).expect("Metadata index invalid").copy());
+            };
+        };
         my.method = method;
         context.addEndpoint(my);
         return my;

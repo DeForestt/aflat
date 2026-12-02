@@ -1,5 +1,6 @@
 .needs <std>
 import Endpoint from "HTTP/Endpoint";
+import vector from "Collections/Vector";
 import Server from "HTTP/Server";
 import string from "String";
 import uni_string from "uni_string";
@@ -8,7 +9,12 @@ import HTTPHeader, HTTPResponse, HTTPMessage from "HTTP";
 import result from "Utils/result";
 
 shared class GET signs Endpoint {
-    GET init(const any<Server, HTTPMessage> imp, const Server context, const uni_string &&path) {
+    GET init(const any<Server, HTTPMessage> imp, const Server context, const uni_string &&path, * const vector::<uni_string> metadata) {
+        if metadata != NULL {
+            for usize i = 0; i < metadata.count(); i = i + 1 {
+                my.metadata.push_back(metadata.get(i).expect("Metadata index invalid").copy());
+            };
+        };
         my.method = HTTPMethod.GET;
         context.addEndpoint(my);
         return my;
@@ -21,7 +27,12 @@ shared class GET signs Endpoint {
 };
 
 shared class POST signs Endpoint {
-    POST init(const any<Server, HTTPMessage> imp, const Server context, const uni_string &&path) {
+    POST init(const any<Server, HTTPMessage> imp, const Server context, const uni_string &&path, * const vector::<uni_string> metadata) {
+        if metadata != NULL {
+            for usize i = 0; i < metadata.count(); i = i + 1 {
+                my.metadata.push_back(metadata.get(i).expect("Metadata index invalid").copy());
+            };
+        };
         my.method = HTTPMethod.POST;
         context.addEndpoint(my);
         return my;
@@ -34,7 +45,12 @@ shared class POST signs Endpoint {
 };
 
 shared class PUT signs Endpoint {
-    PUT init(const any<Server, HTTPMessage> imp, const Server context, const uni_string &&path) {
+    PUT init(const any<Server, HTTPMessage> imp, const Server context, const uni_string &&path, * const vector::<uni_string> metadata) {
+        if metadata != NULL {
+            for usize i = 0; i < metadata.count(); i = i + 1 {
+                my.metadata.push_back(metadata.get(i).expect("Metadata index invalid").copy());
+            };
+        };
         my.method = HTTPMethod.PUT;
         context.addEndpoint(my);
         return my;
@@ -47,7 +63,12 @@ shared class PUT signs Endpoint {
 };
 
 shared class DELETE signs Endpoint {
-    DELETE init(const any<Server, HTTPMessage> imp, const Server context, const uni_string &&path) {
+    DELETE init(const any<Server, HTTPMessage> imp, const Server context, const uni_string &&path, * const vector::<uni_string> metadata) {
+        if metadata != NULL {
+            for usize i = 0; i < metadata.count(); i = i + 1 {
+                my.metadata.push_back(metadata.get(i).expect("Metadata index invalid").copy());
+            };
+        };
         my.method = HTTPMethod.DELETE;
         context.addEndpoint(my);
         return my;
@@ -60,7 +81,12 @@ shared class DELETE signs Endpoint {
 };
 
 shared class PATCH signs Endpoint {
-    PATCH init(const any<Server, HTTPMessage> imp, const Server context, const uni_string &&path) {
+    PATCH init(const any<Server, HTTPMessage> imp, const Server context, const uni_string &&path, * const vector::<uni_string> metadata) {
+        if metadata != NULL {
+            for usize i = 0; i < metadata.count(); i = i + 1 {
+                my.metadata.push_back(metadata.get(i).expect("Metadata index invalid").copy());
+            };
+        };
         my.method = HTTPMethod.PATCH;
         context.addEndpoint(my);
         return my;
@@ -73,7 +99,12 @@ shared class PATCH signs Endpoint {
 };
 
 shared class OPTIONS signs Endpoint {
-    OPTIONS init(const any<Server, HTTPMessage> imp, const Server context, const uni_string &&path) {
+    OPTIONS init(const any<Server, HTTPMessage> imp, const Server context, const uni_string &&path, * const vector::<uni_string> metadata) {
+        if metadata != NULL {
+            for usize i = 0; i < metadata.count(); i = i + 1 {
+                my.metadata.push_back(metadata.get(i).expect("Metadata index invalid").copy());
+            };
+        };
         my.method = HTTPMethod.OPTIONS;
         context.addEndpoint(my);
         return my;
@@ -86,7 +117,12 @@ shared class OPTIONS signs Endpoint {
 };
 
 shared class HEAD signs Endpoint {
-    HEAD init(const any<Server, HTTPMessage> imp, const Server context, const uni_string &&path) {
+    HEAD init(const any<Server, HTTPMessage> imp, const Server context, const uni_string &&path, * const vector::<uni_string> metadata) {
+        if metadata != NULL {
+            for usize i = 0; i < metadata.count(); i = i + 1 {
+                my.metadata.push_back(metadata.get(i).expect("Metadata index invalid").copy());
+            };
+        };
         my.method = HTTPMethod.HEAD;
         context.addEndpoint(my);
         return my;

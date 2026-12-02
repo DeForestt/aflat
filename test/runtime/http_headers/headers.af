@@ -7,16 +7,17 @@ import uni_string from "uni_string";
 // canonical (lowercased) name: lookup is case-insensitive, a repeated
 // set replaces, and a missing name reads back as None.
 //
-// The raw fixtures write values without a space after the colon so the
-// exact-value assertions do not depend on String.trim: on current main,
-// trim() intermittently returns its input untrimmed (reproducible with
-// pure String/uni_string calls, no HTTP code involved — a pre-existing
-// string-stack quirk, reported separately). A spaced value is asserted
-// for presence only.
+// Most fixtures write values without a space after the colon; the
+// X-Spaced fixture keeps the conventional space and asserts its exact
+// trimmed value. That assertion depends on string.trim, which once
+// returned its input untrimmed on most calls in a sequence (its
+// character was an omitted optional argument, read from a stale
+// register) — the repeatedParse case below hammers that path.
 fn messageHeaders() -> void {
     const string raw = new string("GET /echo HTTP/1.1\r\nHost:example.com\r\nX-Api-Key:secret123\r\nContent-Type:text/plain\r\nX-Spaced: spaced\r\n\r\nbody");
     const HTTPMessage msg = new HTTPMessage(raw, true);
-    assert(msg.getHeader("X-Spaced").isSome(), "spaced value header is present");
+    const uni_string spaced = msg.getHeader("X-Spaced").or(new uni_string(""));
+    assert(spaced == new uni_string("spaced"), "spaced value parsed without leading space");
 
     const uni_string lower = msg.getHeader("x-api-key").or(new uni_string(""));
     assert(lower == new uni_string("secret123"), "message getHeader lowercase lookup");
@@ -78,9 +79,26 @@ fn requestHeaders() -> void {
     assert(reqText.contains(needle), "request serializes canonical lowercase name");
 };
 
+// Downstream proof for the trim fix: the parser trims every header
+// value with string.trim, and the old defect made that a no-op on most
+// parses in a sequence (a live server kept the leading space on ~19 of
+// 20 identical requests). Parsing the same request 20 times must yield
+// the exact value every single time.
+fn repeatedParse() -> void {
+    const string raw = new string("GET /echo HTTP/1.1\r\nHost:example.com\r\nX-Api-Key:secret123\r\nX-Spaced: spaced\r\n\r\nbody");
+    for mutable int i = 0; i < 20; i = i + 1 {
+        const HTTPMessage msg = new HTTPMessage(raw, true);
+        const uni_string key = msg.getHeader("x-api-key").or(new uni_string(""));
+        assert(key == new uni_string("secret123"), "repeated parse: api key exact");
+        const uni_string spaced = msg.getHeader("x-spaced").or(new uni_string(""));
+        assert(spaced == new uni_string("spaced"), "repeated parse: spaced value has no leading space");
+    };
+};
+
 fn main() -> int {
     messageHeaders();
     responseHeaders();
     requestHeaders();
+    repeatedParse();
     return 0;
 };

@@ -216,11 +216,26 @@ def application_checks(executable):
     with server(executable, [4]) as (process, connect):
         payload = b'body with\r\nmultiple lines'
         headers, _ = exchange(connect, request(payload), body=payload)
-        # Header names serialize in canonical lowercase since headers
-        # moved to the unordered_map-backed store.
-        assert b'x-middleware: yes' in headers
-        exchange(connect, b'GET /path/a/b HTTP/1.1\r\nHost: localhost\r\n\r\n', body=b'a/b')
+        # Header names are case-insensitive.
+        assert b'x-middleware: yes' in headers.lower()
+        assert b'x-metadata: both' in headers.lower()
+        # The legacy-arity middleware runs unchanged alongside the Meta
+        # pair, and where one middleware registers both pairs the Meta
+        # key wins the slot (the legacy after header never appears, and
+        # X-Metadata above proves the legacy before did not run either).
+        assert b'x-legacy: yes' in headers.lower()
+        assert b'x-precedence: meta' in headers.lower()
+        assert b'x-precedence: legacy' not in headers.lower()
+        headers, _ = exchange(connect, b'GET /path/a/b HTTP/1.1\r\nHost: localhost\r\n\r\n', body=b'a/b')
+        assert b'x-middleware: yes' in headers.lower() and b'x-metadata:' not in headers.lower()
+        assert b'x-legacy: yes' in headers.lower()
+        headers, _ = exchange(connect, b'GET /sugar HTTP/1.1\r\nHost: localhost\r\n\r\n', body=b'slow')
+        assert b'x-metadata: both' in headers.lower()
+        headers, _ = exchange(connect, b'GET /plain HTTP/1.1\r\nHost: localhost\r\n\r\n', body=b'slow')
+        assert b'x-middleware: yes' in headers.lower() and b'x-metadata:' not in headers.lower()
+        assert b'x-legacy: yes' in headers.lower() and b'x-precedence: meta' in headers.lower()
         exchange(connect, b'GET /missing HTTP/1.1\r\nHost: localhost\r\n\r\n', 404, b'missing')
+        exchange(connect, b'GET /echo HTTP/1.1\r\nHost: localhost\r\n\r\n', 404, b'missing')
         headers, body = exchange(connect, b'GET /fail HTTP/1.1\r\nHost: localhost\r\n\r\n', 500)
         assert b'intentional handler failure' in body, body
         for _ in range(30):
@@ -231,7 +246,7 @@ def application_checks(executable):
         elapsed = time.monotonic() - start
         assert elapsed < .65, f'handlers serialized: {elapsed:.3f}s'
         assert process.poll() is None
-    print(f'HTTP application: existing Server/Endpoint/Middleware APIs, wildcard paths, 404/500 responses, and parallel handlers passed ({elapsed:.3f}s)', flush=True)
+    print(f'HTTP application: Server/Endpoint/Middleware APIs (Meta and legacy hook keys), wildcard paths, 404/500 responses, and parallel handlers passed ({elapsed:.3f}s)', flush=True)
 
 
 def main():
