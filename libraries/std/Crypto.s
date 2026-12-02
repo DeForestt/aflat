@@ -5558,7 +5558,7 @@ pub_result__std__generic__start__bool__std__generic__end___del:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$1,%eax
-	jne	.match_next_f2353a76f74e4ac99368480ed581443c_Err
+	jne	.match_next_fbc6285b78c947f8bd6c54906451b762_Err
 	movq	$0,-24(%rbp)
 	movq	%rdx,-32(%rbp)
 	movq	-32(%rbp),%rax
@@ -5571,12 +5571,12 @@ pub_result__std__generic__start__bool__std__generic__end___del:
 	call	pub_Error_del
 	popq	%rdx
 	popq	%rdi
-	jmp	.match_end_f2353a76f74e4ac99368480ed581443c
-.match_next_f2353a76f74e4ac99368480ed581443c_Err:
+	jmp	.match_end_fbc6285b78c947f8bd6c54906451b762
+.match_next_fbc6285b78c947f8bd6c54906451b762_Err:
 	movq	$0,-24(%rbp)
-	jmp	.match_end_f2353a76f74e4ac99368480ed581443c
-.match_arm_f2353a76f74e4ac99368480ed581443c_default:
-.match_end_f2353a76f74e4ac99368480ed581443c:
+	jmp	.match_end_fbc6285b78c947f8bd6c54906451b762
+.match_arm_fbc6285b78c947f8bd6c54906451b762_default:
+.match_end_fbc6285b78c947f8bd6c54906451b762:
 	popq	%rdx
 	pushq	%r14
 	movq	-16(%rbp),%r14
@@ -6591,26 +6591,26 @@ pub_result__std__generic__start__bool__std__generic__end___isOk:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_da95ae853fd9420fbd159cd005c96917_Ok
+	jne	.match_next_37da69f03e4342789e14bb5c4cc2d151_Ok
 	movq	$0,-742(%rbp)
 	movb	$1,%al
 	movb	%al,-743(%rbp)
 	movb	-743(%rbp),%al
 	leave
 	ret
-	jmp	.match_end_da95ae853fd9420fbd159cd005c96917
-.match_next_da95ae853fd9420fbd159cd005c96917_Ok:
+	jmp	.match_end_37da69f03e4342789e14bb5c4cc2d151
+.match_next_37da69f03e4342789e14bb5c4cc2d151_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_da95ae853fd9420fbd159cd005c96917_Err
+	jne	.match_next_37da69f03e4342789e14bb5c4cc2d151_Err
 	movq	$0,-742(%rbp)
 	movb	$0,%al
 	movb	%al,-743(%rbp)
 	movb	-743(%rbp),%al
 	leave
 	ret
-	jmp	.match_end_da95ae853fd9420fbd159cd005c96917
-.match_next_da95ae853fd9420fbd159cd005c96917_Err:
-.match_end_da95ae853fd9420fbd159cd005c96917:
+	jmp	.match_end_37da69f03e4342789e14bb5c4cc2d151
+.match_next_37da69f03e4342789e14bb5c4cc2d151_Err:
+.match_end_37da69f03e4342789e14bb5c4cc2d151:
 	popq	%rdx
 	leave
 	ret
@@ -7194,7 +7194,7 @@ pub_result__std__generic__start__bool__std__generic__end___expect:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_14cff9caffb9451dab4cf97bc7c00d91_Ok
+	jne	.match_next_b946e8e56e2645b5b5be451f45565f42_Ok
 	movq	$0,-382(%rbp)
 	movq	(%rdx),%rax
 	movb	%al,-383(%rbp)
@@ -7204,10 +7204,10 @@ pub_result__std__generic__start__bool__std__generic__end___expect:
 	movb	-384(%rbp),%al
 	leave
 	ret
-	jmp	.match_end_14cff9caffb9451dab4cf97bc7c00d91
-.match_next_14cff9caffb9451dab4cf97bc7c00d91_Ok:
+	jmp	.match_end_b946e8e56e2645b5b5be451f45565f42
+.match_next_b946e8e56e2645b5b5be451f45565f42_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_14cff9caffb9451dab4cf97bc7c00d91_Err
+	jne	.match_next_b946e8e56e2645b5b5be451f45565f42_Err
 	movq	$0,-382(%rbp)
 	movq	%rdx,-390(%rbp)
 	pushq	%rdx
@@ -7220,9 +7220,9 @@ pub_result__std__generic__start__bool__std__generic__end___expect:
 	call	panic
 	popq	%rdi
 	popq	%rdx
-	jmp	.match_end_14cff9caffb9451dab4cf97bc7c00d91
-.match_next_14cff9caffb9451dab4cf97bc7c00d91_Err:
-.match_end_14cff9caffb9451dab4cf97bc7c00d91:
+	jmp	.match_end_b946e8e56e2645b5b5be451f45565f42
+.match_next_b946e8e56e2645b5b5be451f45565f42_Err:
+.match_end_b946e8e56e2645b5b5be451f45565f42:
 	popq	%rdx
 	leave
 	ret
@@ -7238,7 +7238,7 @@ pub_result__std__generic__start__adr__std__generic__end___del:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$1,%eax
-	jne	.match_next_2482edbd0ffc457fb5dc1ebe138d7351_Err
+	jne	.match_next_98e304bdf6f04191a30064d275666073_Err
 	movq	$0,-24(%rbp)
 	movq	%rdx,-32(%rbp)
 	movq	-32(%rbp),%rax
@@ -7251,12 +7251,12 @@ pub_result__std__generic__start__adr__std__generic__end___del:
 	call	pub_Error_del
 	popq	%rdx
 	popq	%rdi
-	jmp	.match_end_2482edbd0ffc457fb5dc1ebe138d7351
-.match_next_2482edbd0ffc457fb5dc1ebe138d7351_Err:
+	jmp	.match_end_98e304bdf6f04191a30064d275666073
+.match_next_98e304bdf6f04191a30064d275666073_Err:
 	movq	$0,-24(%rbp)
-	jmp	.match_end_2482edbd0ffc457fb5dc1ebe138d7351
-.match_arm_2482edbd0ffc457fb5dc1ebe138d7351_default:
-.match_end_2482edbd0ffc457fb5dc1ebe138d7351:
+	jmp	.match_end_98e304bdf6f04191a30064d275666073
+.match_arm_98e304bdf6f04191a30064d275666073_default:
+.match_end_98e304bdf6f04191a30064d275666073:
 	popq	%rdx
 	pushq	%r14
 	movq	-16(%rbp),%r14
@@ -7837,17 +7837,17 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___write:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_10b5feee30dd4c21a47b4741df9c1d79_Ok
+	jne	.match_next_4b7e28fdd6c442848df8694796adcad0_Ok
 	movq	$0,-649(%rbp)
 	movq	(%rdx),%rax
 	movq	%rax,-657(%rbp)
 	movq	-657(%rbp),%r15
 	movq	%r15,%rbx
 	movq	%rbx,-541(%rbp)
-	jmp	.match_end_10b5feee30dd4c21a47b4741df9c1d79
-.match_next_10b5feee30dd4c21a47b4741df9c1d79_Ok:
+	jmp	.match_end_4b7e28fdd6c442848df8694796adcad0
+.match_next_4b7e28fdd6c442848df8694796adcad0_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_10b5feee30dd4c21a47b4741df9c1d79_Err
+	jne	.match_next_4b7e28fdd6c442848df8694796adcad0_Err
 	movq	$0,-649(%rbp)
 	movq	%rdx,-657(%rbp)
 	movq	-641(%rbp),%rax
@@ -7933,9 +7933,9 @@ L_9693380566400462:
 	call	*16(%rax)
 	jmp	.stack_cleanup_225
 .stack_cleanup_226:
-	jmp	.match_end_10b5feee30dd4c21a47b4741df9c1d79
-.match_next_10b5feee30dd4c21a47b4741df9c1d79_Err:
-.match_end_10b5feee30dd4c21a47b4741df9c1d79:
+	jmp	.match_end_4b7e28fdd6c442848df8694796adcad0
+.match_next_4b7e28fdd6c442848df8694796adcad0_Err:
+.match_end_4b7e28fdd6c442848df8694796adcad0:
 	popq	%rdx
 	pushq	%rdx
 	movq	-541(%rbp),%r15
@@ -8045,7 +8045,7 @@ pub_result__std__generic__start__bool__std__generic__end___unwrap:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_68f4395b3c544cc888ca4db6380a6c35_Ok
+	jne	.match_next_bca7f985f3eb48c8a2512e58938a24d9_Ok
 	movq	$0,-484(%rbp)
 	movq	(%rdx),%rax
 	movb	%al,-485(%rbp)
@@ -8055,10 +8055,10 @@ pub_result__std__generic__start__bool__std__generic__end___unwrap:
 	movb	-486(%rbp),%al
 	leave
 	ret
-	jmp	.match_end_68f4395b3c544cc888ca4db6380a6c35
-.match_next_68f4395b3c544cc888ca4db6380a6c35_Ok:
+	jmp	.match_end_bca7f985f3eb48c8a2512e58938a24d9
+.match_next_bca7f985f3eb48c8a2512e58938a24d9_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_68f4395b3c544cc888ca4db6380a6c35_Err
+	jne	.match_next_bca7f985f3eb48c8a2512e58938a24d9_Err
 	movq	$0,-484(%rbp)
 	movq	%rdx,-492(%rbp)
 	pushq	%rdx
@@ -8070,9 +8070,9 @@ pub_result__std__generic__start__bool__std__generic__end___unwrap:
 	call	panic
 	popq	%rdi
 	popq	%rdx
-	jmp	.match_end_68f4395b3c544cc888ca4db6380a6c35
-.match_next_68f4395b3c544cc888ca4db6380a6c35_Err:
-.match_end_68f4395b3c544cc888ca4db6380a6c35:
+	jmp	.match_end_bca7f985f3eb48c8a2512e58938a24d9
+.match_next_bca7f985f3eb48c8a2512e58938a24d9_Err:
+.match_end_bca7f985f3eb48c8a2512e58938a24d9:
 	popq	%rdx
 	leave
 	ret
@@ -8777,9 +8777,9 @@ pub_option__std__generic__start__byte__std__generic__end___del:
 	movq	%r15,%rdx
 	movl	4(%rdx),%eax
 	movq	$0,-24(%rbp)
-	jmp	.match_end_528cbe2bdc064eff9b934527b892b001
-.match_arm_528cbe2bdc064eff9b934527b892b001_default:
-.match_end_528cbe2bdc064eff9b934527b892b001:
+	jmp	.match_end_2b743903052a4d969c5d1d29640973e4
+.match_arm_2b743903052a4d969c5d1d29640973e4_default:
+.match_end_2b743903052a4d969c5d1d29640973e4:
 	popq	%rdx
 	pushq	%r14
 	movq	-16(%rbp),%r14
@@ -8883,7 +8883,7 @@ pub_result__std__generic__start__byte__std__generic__end___del:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$1,%eax
-	jne	.match_next_e21aec2844864be7b60462a599c6c0fe_Err
+	jne	.match_next_4cc96ab4f39b41028f51190976b3de1e_Err
 	movq	$0,-24(%rbp)
 	movq	%rdx,-32(%rbp)
 	movq	-32(%rbp),%rax
@@ -8896,12 +8896,12 @@ pub_result__std__generic__start__byte__std__generic__end___del:
 	call	pub_Error_del
 	popq	%rdx
 	popq	%rdi
-	jmp	.match_end_e21aec2844864be7b60462a599c6c0fe
-.match_next_e21aec2844864be7b60462a599c6c0fe_Err:
+	jmp	.match_end_4cc96ab4f39b41028f51190976b3de1e
+.match_next_4cc96ab4f39b41028f51190976b3de1e_Err:
 	movq	$0,-24(%rbp)
-	jmp	.match_end_e21aec2844864be7b60462a599c6c0fe
-.match_arm_e21aec2844864be7b60462a599c6c0fe_default:
-.match_end_e21aec2844864be7b60462a599c6c0fe:
+	jmp	.match_end_4cc96ab4f39b41028f51190976b3de1e
+.match_arm_4cc96ab4f39b41028f51190976b3de1e_default:
+.match_end_4cc96ab4f39b41028f51190976b3de1e:
 	popq	%rdx
 	pushq	%r14
 	movq	-16(%rbp),%r14
@@ -9253,17 +9253,17 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___read:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_c45363375c2749549c58ca7e5ecc4842_Ok
+	jne	.match_next_13f389e08f7248458e172c115fa76d66_Ok
 	movq	$0,-584(%rbp)
 	movq	(%rdx),%rax
 	movq	%rax,-592(%rbp)
 	movq	-592(%rbp),%r15
 	movq	%r15,%rbx
 	movq	%rbx,-476(%rbp)
-	jmp	.match_end_c45363375c2749549c58ca7e5ecc4842
-.match_next_c45363375c2749549c58ca7e5ecc4842_Ok:
+	jmp	.match_end_13f389e08f7248458e172c115fa76d66
+.match_next_13f389e08f7248458e172c115fa76d66_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_c45363375c2749549c58ca7e5ecc4842_Err
+	jne	.match_next_13f389e08f7248458e172c115fa76d66_Err
 	movq	$0,-584(%rbp)
 	movq	%rdx,-592(%rbp)
 	movq	-576(%rbp),%rax
@@ -9349,9 +9349,9 @@ L_8928886838333804:
 	call	*16(%rax)
 	jmp	.stack_cleanup_283
 .stack_cleanup_284:
-	jmp	.match_end_c45363375c2749549c58ca7e5ecc4842
-.match_next_c45363375c2749549c58ca7e5ecc4842_Err:
-.match_end_c45363375c2749549c58ca7e5ecc4842:
+	jmp	.match_end_13f389e08f7248458e172c115fa76d66
+.match_next_13f389e08f7248458e172c115fa76d66_Err:
+.match_end_13f389e08f7248458e172c115fa76d66:
 	popq	%rdx
 	pushq	%rdx
 	lea	-697(%rbp),%rax
@@ -9675,7 +9675,7 @@ L_5529028380409196:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_b2b05bee0568435091c58de098208e71_Ok
+	jne	.match_next_369905ab43e24da680afa014209e73b8_Ok
 	movq	$0,-396(%rbp)
 	movq	(%rdx),%rax
 	movb	%al,-397(%rbp)
@@ -9760,10 +9760,10 @@ L_9154925749945935:
 	call	*16(%rax)
 	jmp	.stack_cleanup_301
 .stack_cleanup_302:
-	jmp	.match_end_b2b05bee0568435091c58de098208e71
-.match_next_b2b05bee0568435091c58de098208e71_Ok:
+	jmp	.match_end_369905ab43e24da680afa014209e73b8
+.match_next_369905ab43e24da680afa014209e73b8_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_b2b05bee0568435091c58de098208e71_Err
+	jne	.match_next_369905ab43e24da680afa014209e73b8_Err
 	movq	$0,-396(%rbp)
 	movq	%rdx,-404(%rbp)
 	pushq	%rdx
@@ -9840,9 +9840,9 @@ L_7081997825349020:
 	call	*16(%rax)
 	jmp	.stack_cleanup_307
 .stack_cleanup_308:
-	jmp	.match_end_b2b05bee0568435091c58de098208e71
-.match_next_b2b05bee0568435091c58de098208e71_Err:
-.match_end_b2b05bee0568435091c58de098208e71:
+	jmp	.match_end_369905ab43e24da680afa014209e73b8
+.match_next_369905ab43e24da680afa014209e73b8_Err:
+.match_end_369905ab43e24da680afa014209e73b8:
 	popq	%rdx
 .stack_cleanup_309:
 	movq	-208(%rbp),%rax
@@ -9870,7 +9870,7 @@ pub_option__std__generic__start__byte__std__generic__end___unwrap:
 	movq	%r15,%rdx
 	movl	4(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_112eb925050a4a5ea7ccdec30c07f65e_Some
+	jne	.match_next_bd2a8422a3144766aa28ede56ba67cd6_Some
 	movq	$0,-240(%rbp)
 	movq	(%rdx),%rax
 	movb	%al,-241(%rbp)
@@ -9880,10 +9880,10 @@ pub_option__std__generic__start__byte__std__generic__end___unwrap:
 	movb	-242(%rbp),%al
 	leave
 	ret
-	jmp	.match_end_112eb925050a4a5ea7ccdec30c07f65e
-.match_next_112eb925050a4a5ea7ccdec30c07f65e_Some:
+	jmp	.match_end_bd2a8422a3144766aa28ede56ba67cd6
+.match_next_bd2a8422a3144766aa28ede56ba67cd6_Some:
 	cmpl	$1,%eax
-	jne	.match_next_112eb925050a4a5ea7ccdec30c07f65e_None
+	jne	.match_next_bd2a8422a3144766aa28ede56ba67cd6_None
 	movq	$0,-240(%rbp)
 	pushq	%rdx
 	movq	$.stroption__std__generic__start__byte__std__generic__end__.unwrap311,-248(%rbp)
@@ -9894,9 +9894,9 @@ pub_option__std__generic__start__byte__std__generic__end___unwrap:
 	call	panic
 	popq	%rdi
 	popq	%rdx
-	jmp	.match_end_112eb925050a4a5ea7ccdec30c07f65e
-.match_next_112eb925050a4a5ea7ccdec30c07f65e_None:
-.match_end_112eb925050a4a5ea7ccdec30c07f65e:
+	jmp	.match_end_bd2a8422a3144766aa28ede56ba67cd6
+.match_next_bd2a8422a3144766aa28ede56ba67cd6_None:
+.match_end_bd2a8422a3144766aa28ede56ba67cd6:
 	popq	%rdx
 	leave
 	ret
@@ -11495,17 +11495,17 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___write:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_6b4705b67d134b578626e6ad6fca443d_Ok
+	jne	.match_next_bfb5ebc8566542b8b702d467ffda6e8f_Ok
 	movq	$0,-957(%rbp)
 	movq	(%rdx),%rax
 	movq	%rax,-965(%rbp)
 	movq	-965(%rbp),%r15
 	movq	%r15,%rbx
 	movq	%rbx,-849(%rbp)
-	jmp	.match_end_6b4705b67d134b578626e6ad6fca443d
-.match_next_6b4705b67d134b578626e6ad6fca443d_Ok:
+	jmp	.match_end_bfb5ebc8566542b8b702d467ffda6e8f
+.match_next_bfb5ebc8566542b8b702d467ffda6e8f_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_6b4705b67d134b578626e6ad6fca443d_Err
+	jne	.match_next_bfb5ebc8566542b8b702d467ffda6e8f_Err
 	movq	$0,-957(%rbp)
 	movq	%rdx,-965(%rbp)
 	movq	-949(%rbp),%rax
@@ -11591,9 +11591,9 @@ L_6363344397258902:
 	call	*16(%rax)
 	jmp	.stack_cleanup_504
 .stack_cleanup_505:
-	jmp	.match_end_6b4705b67d134b578626e6ad6fca443d
-.match_next_6b4705b67d134b578626e6ad6fca443d_Err:
-.match_end_6b4705b67d134b578626e6ad6fca443d:
+	jmp	.match_end_bfb5ebc8566542b8b702d467ffda6e8f
+.match_next_bfb5ebc8566542b8b702d467ffda6e8f_Err:
+.match_end_bfb5ebc8566542b8b702d467ffda6e8f:
 	popq	%rdx
 	pushq	%rdx
 	movq	-849(%rbp),%r15
@@ -11884,9 +11884,9 @@ pub_option__std__generic__start__u32__std__generic__end___del:
 	movq	%r15,%rdx
 	movl	4(%rdx),%eax
 	movq	$0,-24(%rbp)
-	jmp	.match_end_777b832d41fd41f78d3a8be72b3a5ca9
-.match_arm_777b832d41fd41f78d3a8be72b3a5ca9_default:
-.match_end_777b832d41fd41f78d3a8be72b3a5ca9:
+	jmp	.match_end_4ef9ddb3ca72449b9cf8cbf62938abfa
+.match_arm_4ef9ddb3ca72449b9cf8cbf62938abfa_default:
+.match_end_4ef9ddb3ca72449b9cf8cbf62938abfa:
 	popq	%rdx
 	pushq	%r14
 	movq	-16(%rbp),%r14
@@ -11990,7 +11990,7 @@ pub_result__std__generic__start__u32__std__generic__end___del:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$1,%eax
-	jne	.match_next_4b7d8be42bd1434d8d1ca977bf7e03be_Err
+	jne	.match_next_097db838fbd24f55b2459ca35e4ccb4c_Err
 	movq	$0,-24(%rbp)
 	movq	%rdx,-32(%rbp)
 	movq	-32(%rbp),%rax
@@ -12003,12 +12003,12 @@ pub_result__std__generic__start__u32__std__generic__end___del:
 	call	pub_Error_del
 	popq	%rdx
 	popq	%rdi
-	jmp	.match_end_4b7d8be42bd1434d8d1ca977bf7e03be
-.match_next_4b7d8be42bd1434d8d1ca977bf7e03be_Err:
+	jmp	.match_end_097db838fbd24f55b2459ca35e4ccb4c
+.match_next_097db838fbd24f55b2459ca35e4ccb4c_Err:
 	movq	$0,-24(%rbp)
-	jmp	.match_end_4b7d8be42bd1434d8d1ca977bf7e03be
-.match_arm_4b7d8be42bd1434d8d1ca977bf7e03be_default:
-.match_end_4b7d8be42bd1434d8d1ca977bf7e03be:
+	jmp	.match_end_097db838fbd24f55b2459ca35e4ccb4c
+.match_arm_097db838fbd24f55b2459ca35e4ccb4c_default:
+.match_end_097db838fbd24f55b2459ca35e4ccb4c:
 	popq	%rdx
 	pushq	%r14
 	movq	-16(%rbp),%r14
@@ -12360,17 +12360,17 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___read:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_ec550ed0cac84da79d97ab678a585974_Ok
+	jne	.match_next_78a60e3d0ec54e07b3816500562ca736_Ok
 	movq	$0,-576(%rbp)
 	movq	(%rdx),%rax
 	movq	%rax,-584(%rbp)
 	movq	-584(%rbp),%r15
 	movq	%r15,%rbx
 	movq	%rbx,-468(%rbp)
-	jmp	.match_end_ec550ed0cac84da79d97ab678a585974
-.match_next_ec550ed0cac84da79d97ab678a585974_Ok:
+	jmp	.match_end_78a60e3d0ec54e07b3816500562ca736
+.match_next_78a60e3d0ec54e07b3816500562ca736_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_ec550ed0cac84da79d97ab678a585974_Err
+	jne	.match_next_78a60e3d0ec54e07b3816500562ca736_Err
 	movq	$0,-576(%rbp)
 	movq	%rdx,-584(%rbp)
 	movq	-568(%rbp),%rax
@@ -12456,9 +12456,9 @@ L_2443860892231834:
 	call	*16(%rax)
 	jmp	.stack_cleanup_543
 .stack_cleanup_544:
-	jmp	.match_end_ec550ed0cac84da79d97ab678a585974
-.match_next_ec550ed0cac84da79d97ab678a585974_Err:
-.match_end_ec550ed0cac84da79d97ab678a585974:
+	jmp	.match_end_78a60e3d0ec54e07b3816500562ca736
+.match_next_78a60e3d0ec54e07b3816500562ca736_Err:
+.match_end_78a60e3d0ec54e07b3816500562ca736:
 	popq	%rdx
 	pushq	%rdx
 	lea	-692(%rbp),%rax
@@ -12782,7 +12782,7 @@ L_8356599076376150:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_5c2436a05ff8428d8477db866052c7be_Ok
+	jne	.match_next_ea41e1e99d3640c28a35cbbc14d881c8_Ok
 	movq	$0,-388(%rbp)
 	movq	(%rdx),%rax
 	movl	%eax,-392(%rbp)
@@ -12867,10 +12867,10 @@ L_6773712215090401:
 	call	*16(%rax)
 	jmp	.stack_cleanup_561
 .stack_cleanup_562:
-	jmp	.match_end_5c2436a05ff8428d8477db866052c7be
-.match_next_5c2436a05ff8428d8477db866052c7be_Ok:
+	jmp	.match_end_ea41e1e99d3640c28a35cbbc14d881c8
+.match_next_ea41e1e99d3640c28a35cbbc14d881c8_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_5c2436a05ff8428d8477db866052c7be_Err
+	jne	.match_next_ea41e1e99d3640c28a35cbbc14d881c8_Err
 	movq	$0,-388(%rbp)
 	movq	%rdx,-396(%rbp)
 	pushq	%rdx
@@ -12947,9 +12947,9 @@ L_3741130321756542:
 	call	*16(%rax)
 	jmp	.stack_cleanup_567
 .stack_cleanup_568:
-	jmp	.match_end_5c2436a05ff8428d8477db866052c7be
-.match_next_5c2436a05ff8428d8477db866052c7be_Err:
-.match_end_5c2436a05ff8428d8477db866052c7be:
+	jmp	.match_end_ea41e1e99d3640c28a35cbbc14d881c8
+.match_next_ea41e1e99d3640c28a35cbbc14d881c8_Err:
+.match_end_ea41e1e99d3640c28a35cbbc14d881c8:
 	popq	%rdx
 .stack_cleanup_569:
 	movq	-200(%rbp),%rax
@@ -12977,7 +12977,7 @@ pub_option__std__generic__start__u32__std__generic__end___unwrap:
 	movq	%r15,%rdx
 	movl	4(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_83749273b8c44ac980685de3a45c0234_Some
+	jne	.match_next_890200e432314fb58a1879649987aa68_Some
 	movq	$0,-232(%rbp)
 	movq	(%rdx),%rax
 	movl	%eax,-236(%rbp)
@@ -12987,10 +12987,10 @@ pub_option__std__generic__start__u32__std__generic__end___unwrap:
 	movl	-240(%rbp),%eax
 	leave
 	ret
-	jmp	.match_end_83749273b8c44ac980685de3a45c0234
-.match_next_83749273b8c44ac980685de3a45c0234_Some:
+	jmp	.match_end_890200e432314fb58a1879649987aa68
+.match_next_890200e432314fb58a1879649987aa68_Some:
 	cmpl	$1,%eax
-	jne	.match_next_83749273b8c44ac980685de3a45c0234_None
+	jne	.match_next_890200e432314fb58a1879649987aa68_None
 	movq	$0,-232(%rbp)
 	pushq	%rdx
 	movq	$.stroption__std__generic__start__u32__std__generic__end__.unwrap571,-240(%rbp)
@@ -13001,9 +13001,9 @@ pub_option__std__generic__start__u32__std__generic__end___unwrap:
 	call	panic
 	popq	%rdi
 	popq	%rdx
-	jmp	.match_end_83749273b8c44ac980685de3a45c0234
-.match_next_83749273b8c44ac980685de3a45c0234_None:
-.match_end_83749273b8c44ac980685de3a45c0234:
+	jmp	.match_end_890200e432314fb58a1879649987aa68
+.match_next_890200e432314fb58a1879649987aa68_None:
+.match_end_890200e432314fb58a1879649987aa68:
 	popq	%rdx
 	leave
 	ret
@@ -13676,7 +13676,6 @@ result.accept_ovl1.uni_string:
 	pushq	%rdi
 	movq	%r15,%rax
 	movq	%rax,%rdi
-	movq	$0,%rsi
 	movq	-284(%rbp),%rdi
 	call	pub_uni_string___copy__
 	popq	%rdi
