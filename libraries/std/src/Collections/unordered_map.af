@@ -517,6 +517,18 @@ unique class unordered_map {
         return;
     };
 
+    fn clone() -> Self {
+        const unordered_map::<K, V> nm = {};
+        const vector::<K> keys = my.keys();
+        for mutable usize i = 0; i < keys.count(); i = i + 1 {
+            const K k = keys.get(i).expect("Copy Key Failed");
+            const V v = my.get(k).expect("Copy Value failed");
+            nm.set(k, $v);
+        };
+        delete keys;
+        return nm;
+    };
+
     fn del() -> void {
         for usize i = 0; i < my.buckets.count(); i++ {
             const u_map_bucket::<K, V> bucket =

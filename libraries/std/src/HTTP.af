@@ -347,7 +347,7 @@ shared class HTTPMessage {
     mutable string endpoint = "";
     mutable string statusMessage;
     mutable HTTPMethod method;
-    mutable Map metadata = new Map();
+    mutable unordered_map::<uni_string, uni_string> metadata = {};
 
     fn __from__(const HTTPMessage other) -> Self {
         my.switch = other.switch;
@@ -358,15 +358,8 @@ shared class HTTPMessage {
         my.endpoint = other.endpoint.copy();
         my.statusMessage = other.statusMessage.copy();
         my.method = other.method;
-
-        const vector::<uni_string> keys = other.headers.keys();
-        for mutable usize i = 0; i < keys.count(); i = i + 1 {
-            const uni_string k = keys.get(i).expect("Copy header failed");
-            const uni_string v = other.headers.get(k).expect("Copy header failed");
-            my.headers.set(k, $v);
-        };
-        delete keys;
-
+        my.headers = other.headers.clone();
+        my.metadata = other.metadata.clone();
         return my;
     };
 
