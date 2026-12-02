@@ -519,10 +519,10 @@ unique class unordered_map {
 
     fn clone() -> Self {
         unordered_map::<K, V> nm = {};
-        const vector::<uni_string> keys = my.keys();
+        const vector::<K> keys = my.keys();
         for mutable usize i = 0; i < keys.count(); i = i + 1 {
-            const uni_string k = keys.get(i).expect("Copy header failed");
-            const uni_string v = other.headers.get(k).expect("Copy header failed");
+            const K k = keys.get(i).expect("Copy Key Failed");
+            const V v = other.headers.get(k).expect("Copy Vale failed");
             nm.set(k, $v);
         };
         delete keys;
