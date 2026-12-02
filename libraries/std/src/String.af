@@ -517,28 +517,15 @@ unique safe dynamic class string {
         return $newString;
     };
 
-    // Trims spaces from both ends. The character is an explicit
-    // parameter of the overload below (or baked in here) — never an
-    // optional `* char` argument. An omitted optional argument is not
-    // materialized by the compiler: the callee reads whatever the
-    // preceding code left in the argument register, so the old
-    // `trim(* char ch)` stripped a garbage character (or none) on
-    // most call sequences and only worked when the register happened
-    // to hold '\0' or ' '. uni_string.trim had the same defect.
-    string trim() {
-        return my.trim(' ');
-    };
-
-    string trim(const char ch) {
-        mutable char c = ch;
-        if c == '\0'
-        c = ' ';
+    string trim(* char ch) {
+        if ch == '\0'
+        ch = ' ';
 
         int start = 0;
         int end = my.len() - 1;
 
-        while (my.at(start) == c) start = start + 1;
-        while (my.at(end) == c) end = end - 1;
+        while (my.at(start) == ch) start = start + 1;
+        while (my.at(end) == ch) end = end - 1;
         return my.subString(start, end + 1);
     };
 

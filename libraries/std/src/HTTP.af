@@ -23,8 +23,13 @@ import with from "Utils/Properties";
 // received in any casing is found under any other casing. Surrounding
 // whitespace is stripped too — the response parser splits on '\r', so
 // its header names arrive with a leading '\n'. The scan works on the
-// raw bytes (strings-module reads + uni_string appends), stripping
-// and lowercasing in a single pass.
+// raw bytes (strings-module reads + uni_string appends) because it
+// strips and lowercases in a single pass, not because trim cannot be
+// trusted: trim's intermittent failures were a compiler bug (finding
+// #21 — an omitted optional argument was never materialized, so
+// trim's `* char` parameter read register garbage), fixed in the
+// compiler in the same change that kept trim's optional parameter.
+// Header values go through trim itself (see parseHeaders below).
 private fn isHeaderSpace(const char c) -> bool {
     if c == ' ' {
         return true;

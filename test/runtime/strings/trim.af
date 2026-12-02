@@ -2,14 +2,18 @@
 import string from "String";
 import uni_string from "uni_string";
 
-// Regression suite for the trim defect: trim took its character as an
-// optional `* char` argument, and an omitted optional argument is never
-// materialized by the compiler — the callee read whatever the preceding
-// code left in the argument register. trim() therefore stripped a
-// garbage character (or nothing) on most call sequences, in both
-// string.trim and uni_string.trim. The failures were sequence-dependent,
+// Regression suite for finding #21: trim takes its character as an
+// optional `* char` argument, and the compiler did not materialize an
+// omitted optional argument at the call site — the callee read
+// whatever the preceding code left in the argument register. trim()
+// therefore stripped a garbage character (or nothing) on most call
+// sequences, in both string.trim and uni_string.trim. The compiler
+// now zeroes every omitted trailing parameter slot; trim keeps its
+// optional parameter by design. The failures were sequence-dependent,
 // so these cases trim in sequence and consume results as temporaries
-// (the shape that failed), not one isolated call per program.
+// (the shape that failed), not one isolated call per program. The
+// optionalArgs cases at the bottom guard the general mechanism, not
+// just trim: this suite fails on a compiler built without the fix.
 
 fn stringSequence() -> void {
     // The exact reported repro: three values trimmed in sequence, then
@@ -69,10 +73,66 @@ fn uniEdges() -> void {
     assert(new uni_string(" x ").trim().trim() == new uni_string("x"), "uni trim twice");
 };
 
+// --- The general mechanism, beyond trim (finding #21) ---
+
+// A free function with a defaulted argument, omitted in the positions
+// that used to read register garbage: results consumed as temporaries
+// and interleaved with other calls.
+fn addDefault(int a, * int b) -> int {
+    return a + b;
+};
+
+fn consume(int x) -> int {
+    return x;
+};
+
+// A method with a defaulted `* char` parameter — trim's exact shape,
+// independent of the stdlib — called on bound and temporary receivers.
+class PickProbe {
+    mutable int base;
+    PickProbe init(const int b) {
+        my.base = b;
+        return my;
+    };
+    int pick(* char ch) {
+        if ch == '\0' return my.base;
+        return 1000 + ch;
+    };
+    // Receiver + six parameters: the defaulted tail lands in a stack
+    // argument slot, exercising the stack side of the omitted-argument
+    // fill.
+    int wide(int a, int b, int c, int d, int e, * int f) {
+        return a + b + c + d + e + f;
+    };
+};
+
+fn optionalArgs() -> void {
+    const int bound = addDefault(5);
+    assert(bound == 5, "optional bound result");
+    assert(consume(addDefault(5)) == 5, "optional temp 1");
+    assert(consume(addDefault(7)) == 7, "optional temp 2");
+    assert(consume(addDefault(9, 1)) == 10, "optional provided after omitted");
+    assert(consume(addDefault(9)) == 9, "optional temp 3");
+
+    const PickProbe p = new PickProbe(7);
+    const int boundPick = p.pick();
+    assert(boundPick == 7, "optional method bound");
+    assert(consume(p.pick()) == 7, "optional method temp 1");
+    assert(consume(new PickProbe(7).pick()) == 7, "optional method temp receiver 1");
+    assert(consume(new PickProbe(7).pick()) == 7, "optional method temp receiver 2");
+    assert(consume(p.pick()) == 7, "optional method temp 2");
+    assert(consume(p.pick('x')) == 1000 + 'x', "optional method provided");
+
+    assert(consume(p.wide(1, 2, 3, 4, 5)) == 15, "optional stack slot omitted");
+    assert(consume(p.wide(1, 2, 3, 4, 5, 6)) == 21, "optional stack slot provided");
+    assert(consume(p.wide(1, 2, 3, 4, 5)) == 15, "optional stack slot omitted again");
+};
+
 fn main() -> int {
     stringSequence();
     stringEdges();
     uniSequence();
     uniEdges();
+    optionalArgs();
     return 0;
 };
