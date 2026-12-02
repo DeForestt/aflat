@@ -1,0 +1,78 @@
+.needs <std>
+import string from "String";
+import uni_string from "uni_string";
+
+// Regression suite for the trim defect: trim took its character as an
+// optional `* char` argument, and an omitted optional argument is never
+// materialized by the compiler — the callee read whatever the preceding
+// code left in the argument register. trim() therefore stripped a
+// garbage character (or nothing) on most call sequences, in both
+// string.trim and uni_string.trim. The failures were sequence-dependent,
+// so these cases trim in sequence and consume results as temporaries
+// (the shape that failed), not one isolated call per program.
+
+fn stringSequence() -> void {
+    // The exact reported repro: three values trimmed in sequence, then
+    // the first value trimmed again.
+    assert(new string(" example.com").trim() == "example.com", "string seq 1");
+    assert(new string(" secret123").trim() == "secret123", "string seq 2");
+    assert(new string(" text/plain").trim() == "text/plain", "string seq 3");
+    assert(new string(" example.com").trim() == "example.com", "string seq 1 again");
+
+    // The same instance trimmed repeatedly.
+    const string a = new string(" example.com");
+    assert(a.trim() == "example.com", "string repeat 1");
+    assert(a.trim() == "example.com", "string repeat 2");
+    assert(a.trim() == "example.com", "string repeat 3");
+    assert(a.trim() == "example.com", "string repeat 4");
+
+    // Bound results interleaved with temporary results.
+    const string bound = a.trim();
+    assert(bound == "example.com", "string bound result");
+    assert(a.trim() == "example.com", "string temporary after bound");
+    assert(bound == "example.com", "string bound result unchanged");
+};
+
+fn stringEdges() -> void {
+    assert(new string("hello ").trim() == "hello", "string trailing space");
+    assert(new string("  hello  ").trim() == "hello", "string both ends");
+    assert(new string("hello").trim() == "hello", "string nothing to trim");
+    assert(new string("    ").trim() == "", "string all spaces");
+    assert(new string("").trim() == "", "string empty");
+    assert(new string(" ").trim() == "", "string single space");
+    assert(new string(" a b ").trim() == "a b", "string inner spaces kept");
+    assert(new string("\thello\t").trim('\t') == "hello", "string explicit char");
+    assert(new string("\thello").trim() == "\thello", "string default trims spaces only");
+    assert(new string(" x ").trim().trim() == "x", "string trim twice");
+};
+
+fn uniSequence() -> void {
+    assert(new uni_string(" example.com").trim() == new uni_string("example.com"), "uni seq 1");
+    assert(new uni_string(" secret123").trim() == new uni_string("secret123"), "uni seq 2");
+    assert(new uni_string(" text/plain").trim() == new uni_string("text/plain"), "uni seq 3");
+    assert(new uni_string(" example.com").trim() == new uni_string("example.com"), "uni seq 1 again");
+
+    const uni_string a = new uni_string(" example.com");
+    assert(a.trim() == new uni_string("example.com"), "uni repeat 1");
+    assert(a.trim() == new uni_string("example.com"), "uni repeat 2");
+    assert(a.trim() == new uni_string("example.com"), "uni repeat 3");
+};
+
+fn uniEdges() -> void {
+    assert(new uni_string("hello ").trim() == new uni_string("hello"), "uni trailing space");
+    assert(new uni_string("  hello  ").trim() == new uni_string("hello"), "uni both ends");
+    assert(new uni_string("hello").trim() == new uni_string("hello"), "uni nothing to trim");
+    assert(new uni_string("    ").trim() == new uni_string(""), "uni all spaces");
+    assert(new uni_string("").trim() == new uni_string(""), "uni empty");
+    assert(new uni_string(" a b ").trim() == new uni_string("a b"), "uni inner spaces kept");
+    assert(new uni_string("\thello\t").trim('\t') == new uni_string("hello"), "uni explicit char");
+    assert(new uni_string(" x ").trim().trim() == new uni_string("x"), "uni trim twice");
+};
+
+fn main() -> int {
+    stringSequence();
+    stringEdges();
+    uniSequence();
+    uniEdges();
+    return 0;
+};
