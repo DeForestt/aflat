@@ -105,11 +105,13 @@ fn main() -> int {
     server.setTimeout(1000);
     const let metadata = new vector::<uni_string>();
     metadata.push_back("echo");
-    const let post = new Endpoint(echo, server, "/echo", HTTPMethod.POST, metadata);
+    const let post = new Endpoint(echo, server, "/echo", HTTPMethod.POST, $metadata);
     const let route = new Endpoint(wildcard, server, "/path/:*", HTTPMethod.GET);
     const let fail = new Endpoint(failure, server, "/fail", HTTPMethod.GET);
     const let wait = new Endpoint(slow, server, "/slow", HTTPMethod.GET);
-    const let sugar = new GET(slow, server, "/sugar", metadata);
+    const let sugarMetadata = new vector::<uni_string>();
+    sugarMetadata.push_back("echo");
+    const let sugar = new GET(slow, server, "/sugar", $sugarMetadata);
     const let plain = new GET(slow, server, "/plain");
     const let notFound = new NotFoundImpl(missing, server);
     const let middleware = new Middleware(hooks, server);
