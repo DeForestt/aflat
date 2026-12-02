@@ -216,7 +216,9 @@ def application_checks(executable):
     with server(executable, [4]) as (process, connect):
         payload = b'body with\r\nmultiple lines'
         headers, _ = exchange(connect, request(payload), body=payload)
-        assert b'X-Middleware: yes' in headers
+        # Header names serialize in canonical lowercase since headers
+        # moved to the unordered_map-backed store.
+        assert b'x-middleware: yes' in headers
         exchange(connect, b'GET /path/a/b HTTP/1.1\r\nHost: localhost\r\n\r\n', body=b'a/b')
         exchange(connect, b'GET /missing HTTP/1.1\r\nHost: localhost\r\n\r\n', 404, b'missing')
         headers, body = exchange(connect, b'GET /fail HTTP/1.1\r\nHost: localhost\r\n\r\n', 500)
