@@ -94,13 +94,6 @@ shared class Server {
             const string endpoint = msg.endpoint.copy();
             mutable HTTPMessage data = msg;
 
-            for usize k = 0; k < self.middlewares.count(); k = k + 1 {
-                const Middleware m = self.middlewares.get(k).expect("Middleware count currupted");
-                const adr implementation = m.implementations.get("before").or(NULL);
-                if implementation == NULL continue;
-                data = implementation(self, data);
-            };
-
             for usize i = 0; i < self.endpoints.count(); i = i + 1 {
                 const EndpointRef ref = self.endpoints.get(i).expect("Endpoint count currupted");
                 const Endpoint e = ref.get();
@@ -134,6 +127,13 @@ shared class Server {
                 };
                 if methodMatches {
                     if endpointMatches {
+                        for usize k = 0; k < self.middlewares.count(); k = k + 1 {
+                            const Middleware m = self.middlewares.get(k).expect("Middleware count currupted");
+                            const adr implementation = m.implementations.get("before").or(NULL);
+                            if implementation == NULL continue;
+                            data = implementation(self, data, e.metadata);
+                        };
+
                         const let handler = e.imp;
                         result::<HTTPResponse> response;
 
@@ -156,7 +156,7 @@ shared class Server {
                             const Middleware m = self.middlewares.get(j).expect("Middleware count currupted");
                             const adr implementation = m.implementations.get("after").or(NULL);
                             if implementation == NULL continue;
-                            r = implementation(self, data, r);
+                            r = implementation(self, data, r, e.metadata);
                         };
 
                         const string out = r.toString();

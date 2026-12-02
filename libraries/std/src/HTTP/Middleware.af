@@ -7,6 +7,9 @@ import unordered_map from "Collections/unordered_map";
 import option from "Utils/option";
 import {Some, None} from "Utils/option" under opt;
 
+// Hooks run only for a matched endpoint. The "before" callback receives
+// (server, message, metadata); "after" receives (server, message, response,
+// metadata). Metadata is the matched endpoint's vector::<uni_string>.
 shared class Middleware {
     const unordered_map::<adr,adr> implementations = implementations(server);
     Middleware init(const any<Server> implementations, * const Server server) {

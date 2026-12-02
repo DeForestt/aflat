@@ -17,10 +17,15 @@ shared class Endpoint {
         const adr imp = imp;
         const uni_string path = $path;
         mutable HTTPMethod method;
-        vector::<uni_string> metadata = ($metadata).or([]);
+        vector::<uni_string> metadata = new vector::<uni_string>();
     };
 
-    Endpoint init(const any<Server, HTTPMessage> imp, const Server context, const uni_string &&path, const HTTPMethod method, ? const vector::<uni_string> &&metadata) {
+    Endpoint init(const any<Server, HTTPMessage> imp, const Server context, const uni_string &&path, const HTTPMethod method, * const vector::<uni_string> metadata) {
+        if metadata != NULL {
+            for usize i = 0; i < metadata.count(); i = i + 1 {
+                my.metadata.push_back(metadata.get(i).expect("Metadata index invalid").copy());
+            };
+        };
         my.method = method;
         context.addEndpoint(my);
         return my;

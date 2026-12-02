@@ -2,12 +2,15 @@
 .needs <asm>
 import Server from "HTTP/Server";
 import Endpoint, NotFoundImpl from "HTTP/Endpoint";
+import GET from "HTTP/Endpoints";
 import Middleware from "HTTP/Middleware";
 import HTTPMethod, HTTPMessage, HTTPResponse from "HTTP";
 import string from "String";
 import result from "Utils/result";
 import Error from "Utils/Error";
 import unordered_map from "Collections/unordered_map";
+import vector from "Collections/Vector";
+import uni_string from "uni_string";
 import {accept, reject} from "Utils/result" under res;
 
 fn echo(const Server server, const HTTPMessage message) -> result::<HTTPResponse> {
@@ -24,13 +27,24 @@ fn slow(const Server server, const HTTPMessage message) -> result::<HTTPResponse
     return res.accept::<HTTPResponse>(new HTTPResponse("slow", "200", "OK"));
 };
 fn missing(const Server server, const HTTPMessage message) -> HTTPResponse {
+    if message.method == HTTPMethod.PATCH return new HTTPResponse("middleware ran", "500", "Error");
     return new HTTPResponse("missing", "404", "Not Found");
 };
-fn before(const Server server, const HTTPMessage message) -> loan HTTPMessage {
+fn before(const Server server, const HTTPMessage message, const vector::<uni_string> metadata) -> loan HTTPMessage {
+    message.method = HTTPMethod.PATCH;
+    if metadata.count() == 1 {
+        const uni_string value = metadata.get(0).expect("missing metadata");
+        if value.len() == 4 {
+            if value.at(0) == 'e' message.method = HTTPMethod.CONNECT;
+        };
+    };
     return message;
 };
-fn after(const Server server, const HTTPMessage message, const HTTPResponse response) -> loan HTTPResponse {
+fn after(const Server server, const HTTPMessage message, const HTTPResponse response, const vector::<uni_string> metadata) -> loan HTTPResponse {
     response.addHeader("X-Middleware", "yes");
+    if metadata.count() == 1 {
+        if message.method == HTTPMethod.CONNECT response.addHeader("X-Metadata", "both");
+    };
     return response;
 };
 fn hooks(const Server server) -> unordered_map::<adr,adr> {
@@ -47,10 +61,14 @@ fn main() -> int {
     if server.workers() != args[1] return 91;
     server.setRequestSizeLimit(8388608);
     server.setTimeout(1000);
-    const let post = new Endpoint(echo, server, "/echo", HTTPMethod.POST);
+    const let metadata = new vector::<uni_string>();
+    metadata.push_back("echo");
+    const let post = new Endpoint(echo, server, "/echo", HTTPMethod.POST, metadata);
     const let route = new Endpoint(wildcard, server, "/path/:*", HTTPMethod.GET);
     const let fail = new Endpoint(failure, server, "/fail", HTTPMethod.GET);
     const let wait = new Endpoint(slow, server, "/slow", HTTPMethod.GET);
+    const let sugar = new GET(slow, server, "/sugar", metadata);
+    const let plain = new GET(slow, server, "/plain");
     const let notFound = new NotFoundImpl(missing, server);
     const let middleware = new Middleware(hooks, server);
     server.listen();
