@@ -868,7 +868,6 @@ static void printDocs(const std::string &source, const DocInfo &info) {
 static CompileProgress *gProgress = nullptr;
 static bool gQuiet = false;
 static bool gUseCache = true;
-static bool gConcurrentBuild = false;
 static bool gCoverage = false;
 static std::filesystem::path gCoverageExcludedSource;
 static std::vector<std::filesystem::path> gCoverageExcludedRoots;
@@ -1065,7 +1064,6 @@ int main(int argc, char *argv[]) {
     return 1;
   }
   gUseCache = !cli.noCache && !gCoverage;
-  gConcurrentBuild = cli.concurrent;
   if (cli.cleanCache)
     std::filesystem::remove_all(".cache");
   gen::CodeGenerator::enableAlertTrace(cli.traceAlerts);
@@ -1094,6 +1092,7 @@ int main(int argc, char *argv[]) {
     cfg::Config config =
         cfg::loadConfig(cli.configFile, cli.updateDeps, cli.cleanDeps);
     config.debug = config.debug || cli.debug;
+    config.concurrent = cli.concurrent.value_or(config.concurrent);
     if (!cli.outputFile.empty())
       config.outPutFile = cli.outputFile;
     return runConfig(config, libPathA, 'e') ? 0 : 1;
@@ -1102,6 +1101,7 @@ int main(int argc, char *argv[]) {
     cfg::Config config =
         cfg::loadConfig(cli.configFile, cli.updateDeps, cli.cleanDeps);
     config.debug = config.debug || cli.debug;
+    config.concurrent = cli.concurrent.value_or(config.concurrent);
     if (!cli.outputFile.empty())
       config.outPutFile = cli.outputFile;
     if (!runConfig(config, libPathA, 'e'))
@@ -1117,6 +1117,7 @@ int main(int argc, char *argv[]) {
     cfg::Config config =
         cfg::loadConfig(cli.configFile, cli.updateDeps, cli.cleanDeps);
     config.debug = config.debug || cli.debug;
+    config.concurrent = cli.concurrent.value_or(config.concurrent);
     if (!cli.outputFile.empty())
       config.outPutFile = cli.outputFile;
     if (!runConfig(config, libPathA, 't'))
@@ -1429,10 +1430,7 @@ bool build(std::string path, std::string output, cfg::Mutability mutability,
     // build derives it from its own file's directory (a process may
     // run several builds -- the unit tests do -- and each is its own
     // project).
-    if (moduleid::projectRootLocked())
-      moduleid::configure(gen::utils::getLibPath("src"),
-                          std::filesystem::path());
-    else
+    if (!moduleid::projectRootLocked())
       moduleid::configure(gen::utils::getLibPath("src"),
                           std::filesystem::path(path).parent_path());
     parse::Parser parser(mutability);
@@ -2453,7 +2451,7 @@ bool runConfig(cfg::Config &config, const std::string &libPath, char pmode) {
   ProgressScope progressScope(progress);
 
   std::vector<ModuleResult> moduleResults;
-  if (gConcurrentBuild) {
+  if (config.concurrent) {
     std::vector<std::future<ModuleResult>> futures;
     for (const auto &mod : modules) {
       futures.emplace_back(std::async(std::launch::async, compileModule, mod,
