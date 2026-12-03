@@ -2025,7 +2025,17 @@ computeModuleCacheMetadata(const std::string &src, const std::string &libPath) {
 
   std::vector<fs::path> templateDeps;
   std::unordered_map<std::string, bool> visited;
-  collectTemplateImportDependencies(src, libPath, templateDeps, visited);
+  {
+    // The walk parses the module and its whole import closure and only
+    // reads the trees (dependency paths are all it keeps). Scope the
+    // parse allocations so they are reclaimed when the walk finishes;
+    // without this, one closure's ASTs leak per module and the build
+    // grows by ~190MB per module until it is OOM-killed.
+    lex::TokenAllocationScope tokenAllocations;
+    ast::StatementAllocationScope statementAllocations;
+    ast::TypeAllocationScope typeAllocations;
+    collectTemplateImportDependencies(src, libPath, templateDeps, visited);
+  }
   std::set<std::string> seen;
   for (const auto &dep : templateDeps) {
     if (!fs::exists(dep))
@@ -2149,6 +2159,12 @@ static void collectReachableModulesFromSource(const std::filesystem::path &src,
   if (!moduleName.empty())
     reachable.insert(moduleName);
 
+  // The parse below is read-only (only module names are kept); scope
+  // its allocations so each traversal level reclaims its own tree
+  // instead of leaking the parsed closure for the whole build.
+  lex::TokenAllocationScope tokenAllocations;
+  ast::StatementAllocationScope statementAllocations;
+  ast::TypeAllocationScope typeAllocations;
   ast::Statement *root = parseCacheDependencyFile(sourcePath, libPath);
   std::vector<ast::Import *> imports;
   collectImports(root, imports);
