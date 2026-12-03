@@ -440,11 +440,23 @@ emitTypeShells(ast::Statement *added, gen::CodeGenerator &generator,
           cls->templateModuleSource = sourceText;
         cls->templateNamespaceMap = nsMap;
       }
-      if (generator.includedClasses().contains(id + "::" + ident) &&
-          !genericTemplate)
+      // Classes and enums are deduplicated by qualified identity: two
+      // modules in different directories can share a file stem, so the
+      // legacy stem key would conflate them. The stem key is still
+      // recorded alongside for compatibility.
+      std::string qualifiedKey;
+      if (auto clsKey = dynamic_cast<ast::Class *>(stmt))
+        qualifiedKey = moduleid::qualifiedClassName(clsKey->moduleId,
+                                                    clsKey->ident.ident);
+      else if (auto enmKey = dynamic_cast<ast::Enum *>(stmt))
+        qualifiedKey =
+            moduleid::qualifiedClassName(enmKey->moduleId, enmKey->Ident);
+      const std::string dedupeKey =
+          qualifiedKey.empty() ? id + "::" + ident : qualifiedKey;
+      if (generator.includedClasses().contains(dedupeKey) && !genericTemplate)
         continue;
-      generator.includedClasses().insert(id + "::" + ident,
-                                         nullptr);
+      generator.includedClasses().insert(dedupeKey, nullptr);
+      generator.includedClasses().insert(id + "::" + ident, nullptr);
       stmt->namespaceSwap(nsMap);
       output << generator.GenSTMT(stmt);
     }
@@ -727,14 +739,31 @@ gen::GenerationResult const Import::generate(gen::CodeGenerator &generator) {
         }
         const bool functionImport =
             dynamic_cast<ast::Function *>(stmt) != nullptr;
+        // Classes and enums dedupe by qualified identity, not the
+        // file-stem key: same-stem modules in different directories
+        // (alpha/thing, beta/thing) must each generate.
+        std::string qualifiedKey;
+        if (auto clsKey = dynamic_cast<ast::Class *>(stmt))
+          qualifiedKey = moduleid::qualifiedClassName(clsKey->moduleId,
+                                                      clsKey->ident.ident);
+        else if (auto enmKey = dynamic_cast<ast::Enum *>(stmt))
+          qualifiedKey =
+              moduleid::qualifiedClassName(enmKey->moduleId, enmKey->Ident);
+        const bool alreadyIncluded =
+            qualifiedKey.empty()
+                ? importSetAlreadyIncluded
+                : generator.includedClasses().contains(qualifiedKey);
         if (functionImport && importSetAlreadyIncluded)
           continue;
-        if (!functionImport && importSetAlreadyIncluded && !genericTemplate)
+        if (!functionImport && alreadyIncluded && !genericTemplate)
           continue;
         if (functionImport)
           importedFunction = true;
-        else
+        else {
           generator.includedClasses().insert(includedKey, nullptr);
+          if (!qualifiedKey.empty())
+            generator.includedClasses().insert(qualifiedKey, nullptr);
+        }
         if (!genericTemplate)
           stmt->namespaceSwap(nsMap);
         OutputFile << generator.GenSTMT(stmt);
@@ -861,9 +890,20 @@ Import::generateClasses(gen::CodeGenerator &generator) {
                                     : cls->templateModuleFile;
       cls->templateNamespaceMap = nsMap;
     }
-    if (generator.includedClasses().contains(id + "::" + ident) &&
-        !genericTemplate)
+    // See emitTypeShells: dedupe classes/enums by qualified identity,
+    // not the file-stem key, and record both keys.
+    std::string qualifiedKey;
+    if (auto clsKey = dynamic_cast<ast::Class *>(statement))
+      qualifiedKey = moduleid::qualifiedClassName(clsKey->moduleId,
+                                                  clsKey->ident.ident);
+    else if (auto enmKey = dynamic_cast<ast::Enum *>(statement))
+      qualifiedKey =
+          moduleid::qualifiedClassName(enmKey->moduleId, enmKey->Ident);
+    const std::string dedupeKey =
+        qualifiedKey.empty() ? id + "::" + ident : qualifiedKey;
+    if (generator.includedClasses().contains(dedupeKey) && !genericTemplate)
       continue;
+    generator.includedClasses().insert(dedupeKey, nullptr);
     generator.includedClasses().insert(id + "::" + ident, nullptr);
     if (!genericTemplate)
       statement->namespaceSwap(nsMap);
