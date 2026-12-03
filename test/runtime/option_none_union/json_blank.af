@@ -1,0 +1,17 @@
+.needs <std>
+import JSON from "JSON";
+import {parse} from "JSON" under json;
+fn main() -> int {
+    mutable int outcome = 0;
+    match json.parse("{}") {
+        Ok(obj) => {
+            match obj.get("label") {
+                Some(val) => outcome = 1,
+                None => outcome = 3
+            };
+        },
+        Err(e) => { delete e; outcome = 4; }
+    };
+    assert(outcome == 3, "blank lookup None");
+    return 0;
+};
