@@ -1,6 +1,7 @@
 #include "CodeGenerator/CodeGenerator.hpp"
 #include "CodeGenerator/Scope/ScopeManager.hpp"
 #include "CodeGenerator/Utils.hpp"
+#include "ModuleId.hpp"
 #include "Parser/AST/Statements/Class.hpp"
 #include "Parser/AST/Statements/Union.hpp"
 
@@ -149,7 +150,8 @@ void registerModuleGenericTemplates(
   if (cls == nullptr || cls->genericTypes.empty())
     return;
 
-  auto existing = generator.genericTypes().find(cls->ident.ident);
+  auto existing = generator.genericTypes().find(
+      moduleid::qualifiedClassName(cls->moduleId, cls->ident.ident));
   if (existing != generator.genericTypes().end() &&
       existing->second != nullptr &&
       existing->second->templateModuleRoot != nullptr)
@@ -213,7 +215,12 @@ Type **CodeGenerator::instantiateGenericClass(
     ast::Class *cls, const std::vector<std::string> &types,
     std::string &newName, asmc::File &OutputFile) {
   std::unordered_map<std::string, std::string> genericMap;
-  newName = cls->ident.ident + "<";
+  // The instantiation's identity is qualified by the DEFINING module,
+  // with its type arguments spelled by their qualified names, so
+  // vector<modA.Foo> and vector<modB.Foo> are distinct classes.
+  std::string bareName = cls->ident.ident + "<";
+  newName = moduleid::qualifiedClassName(cls->moduleId, cls->ident.ident) +
+            "<";
   if (types.size() != cls->genericTypes.size())
     alert("Generic class " + cls->ident.ident + " requires " +
               std::to_string(cls->genericTypes.size()) +
@@ -221,11 +228,15 @@ Type **CodeGenerator::instantiateGenericClass(
           true, __FILE__, __LINE__);
   for (size_t i = 0; i < types.size(); i++) {
     newName += types[i];
-    if (i < types.size() - 1)
+    bareName += types[i];
+    if (i < types.size() - 1) {
       newName += ",";
+      bareName += ",";
+    }
     genericMap[cls->genericTypes[i]] = types[i];
   }
   newName += ">";
+  bareName += ">";
   genericMap["Self"] = newName;
 
   // Most requests resolve an existing specialization. Avoid retaining a copy
@@ -254,7 +265,9 @@ Type **CodeGenerator::instantiateGenericClass(
   location.description = describeInstantiation(cls->ident.ident, types);
 
   classStatement->replaceTypes(genericMap);
-  classStatement->ident.ident = newName;
+  // The AST copy keeps the unqualified spelling; Class::generate
+  // qualifies it with the template's module exactly once.
+  classStatement->ident.ident = bareName;
   classStatement->sourceLocation = location;
   classStatement->genericTypes.clear();
   classStatement->hidden =
@@ -327,7 +340,9 @@ CodeGenerator::resolveSymbol(std::string ident,
   }
 
   if (sym == nullptr && nameSpaceTable().contains(ident) &&
-      (modList.count != 0 || typeList()[ident] == nullptr)) {
+      (modList.count != 0 ||
+       (typeList()[ident] == nullptr &&
+        findTypeByBareName(ident) == nullptr))) {
     nsp = nameSpaceTable().get(ident) + ".";
     if (modList.count == 0)
       alert("NameSpace " + ident + " cannot be used as a variable", true,

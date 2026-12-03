@@ -180,6 +180,13 @@ public:
 class Type {
 public:
   std::string typeName;
+  // The name this entry is found under in the parser's type list, when
+  // it differs from typeName. Class entries are registered under the
+  // name as written in the file (bare, or "alias.Name" for a namespaced
+  // import) while typeName carries the class's qualified identity
+  // (module$Name), so parse-time lookups by written name keep working
+  // and every copy of the entry already names the qualified class.
+  std::string keyName;
   asmc::Size size = asmc::AUTO;
   asmc::OpType opType = asmc::Hard;
   int arraySize = 1;

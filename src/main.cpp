@@ -30,6 +30,7 @@
 #include "Exceptions.hpp"
 #include "LSP.hpp"
 #include "LinkedList.hpp"
+#include "ModuleId.hpp"
 #include "Parser/AST/Statements/Class.hpp"
 #include "Parser/AST/Statements/Function.hpp"
 #include "Parser/AST/Statements/Import.hpp"
@@ -1421,7 +1422,23 @@ bool build(std::string path, std::string output, cfg::Mutability mutability,
       return false;
     }
     tokens.invert();
+    // Class identities are (module, name): configure the module roots
+    // for THIS build and stamp this file's parser with its module
+    // identity. During a project build the root belongs to runConfig
+    // (locked) so every module of the project shares it; a standalone
+    // build derives it from its own file's directory (a process may
+    // run several builds -- the unit tests do -- and each is its own
+    // project).
+    if (moduleid::projectRootLocked())
+      moduleid::configure(gen::utils::getLibPath("src"),
+                          std::filesystem::path());
+    else
+      moduleid::configure(gen::utils::getLibPath("src"),
+                          std::filesystem::path(path).parent_path());
     parse::Parser parser(mutability);
+    parser.setModuleInfo(
+        moduleid::moduleIdForFile(path),
+        std::filesystem::path(path).parent_path().lexically_normal().string());
 
     ast::Statement *Prog = nullptr;
     {
@@ -1434,6 +1451,7 @@ bool build(std::string path, std::string output, cfg::Mutability mutability,
       auto lower = parse::lower::Lowerer(Prog);
       Prog = lower.result();
     }
+    parser.resolveFileTypes(Prog);
 
     auto outputID = output.substr(0, output.find_last_of("."));
     if (outputID.find("/") != std::string::npos) {
@@ -1872,9 +1890,13 @@ parseCacheDependencyFile(const std::filesystem::path &src,
       content, libPath, std::filesystem::path(src).parent_path().string()));
   tokens.invert();
   parse::Parser parser;
+  parser.setModuleInfo(moduleid::moduleIdForFile(src),
+                       src.parent_path().lexically_normal().string());
   ast::Statement *statement = parser.parseStmt(tokens);
   auto lowerer = parse::lower::Lowerer(statement);
-  return lowerer.result();
+  auto lowered = lowerer.result();
+  parser.resolveFileTypes(lowered);
+  return lowered;
 }
 
 static void collectImports(ast::Statement *stmt,
@@ -2378,6 +2400,21 @@ bool runConfig(cfg::Config &config, const std::string &libPath) {
 
 bool runConfig(cfg::Config &config, const std::string &libPath, char pmode) {
   namespace fs = std::filesystem;
+  // Class identities are (module, name): a project module's identity is
+  // its path relative to the project's src/ directory, which is how the
+  // build names modules ("alpha/thing" for ./src/alpha/thing.af). Set
+  // the roots here so every module compilation in this project -- in
+  // this process, in async workers, or in isolated children that
+  // re-enter the build -- mints the same identities.
+  moduleid::configure(gen::utils::getLibPath("src"), fs::absolute("./src"));
+  // Hold the project root for the whole build (module compilations
+  // re-enter build(), which must not re-derive it per file); release
+  // it when this build ends so a later standalone build in the same
+  // process configures its own.
+  moduleid::projectRootLocked() = true;
+  struct ProjectRootUnlock {
+    ~ProjectRootUnlock() { moduleid::projectRootLocked() = false; }
+  } projectRootUnlock;
   ast::resetSharedGenericFunctionEmissions();
   std::vector<std::string> linker;
   bool hasError = false;

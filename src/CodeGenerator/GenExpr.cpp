@@ -6,6 +6,7 @@
 
 #include "CodeGenerator/CodeGenerator.hpp"
 #include "CodeGenerator/Conversions.hpp"
+#include "ModuleId.hpp"
 #include "CodeGenerator/GenerationResult.hpp"
 #include "CodeGenerator/Scope/ScopeManager.hpp"
 #include "CodeGenerator/Utils.hpp"
@@ -41,11 +42,28 @@ static void markTransferredReceiver(ast::Expr *expr) {
   }
 }
 
+// Resolve a possibly bare/semi-qualified generic type name to its
+// registered entry, but only when a matching generic template is
+// actually registered -- wrapper spellings whose base is not a class
+// at all (task<...>) must stay unresolved here rather than raising
+// getType's not-found alert. (option<...>/result<...> DO have
+// templates and resolve.)
+static gen::Type **resolveGenericSymbolType(gen::CodeGenerator &generator,
+                                            const std::string &typeName,
+                                            asmc::File &file) {
+  if (typeName.find('<') == std::string::npos)
+    return nullptr;
+  return generator.findType(typeName, file);
+}
+
 static std::string formattedStringHintForType(const std::string &typeName) {
-  if (typeName == "string" || typeName == "adr") {
+  // Class identities are module-qualified ("mod$string"); compare on
+  // the bare class name.
+  const std::string bare = moduleid::bareClassName(typeName);
+  if (bare == "string" || bare == "adr") {
     return "string";
   }
-  if (typeName == "uni_string") {
+  if (bare == "uni_string") {
     return "uni_string";
   }
   return "";
@@ -354,6 +372,15 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
     Type **t = typeList()[call->ident];
     bool genericCall = false;
 
+    if (t == nullptr && call->ident.find('<') != std::string::npos) {
+      // An already-instantiated name spelled bare or semi-qualified
+      // (union constructors carry the written type name): resolve it
+      // to the registered instantiation.
+      t = resolveGenericSymbolType(*this, call->ident, OutputFile);
+      if (t != nullptr)
+        call->ident = (*t)->Ident;
+    }
+
     if (t == nullptr) {
       auto cls = genericTypes()[call->ident];
       if (cls != nullptr) {
@@ -503,7 +530,9 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
       var.modList.invert();
       var.modList.reset();
       if (nameSpaceTable().contains(var.Ident) &&
-          (var.modList.trail() != 0 || typeList()[var.Ident] == nullptr)) {
+          (var.modList.trail() != 0 ||
+           (typeList()[var.Ident] == nullptr &&
+            findTypeByBareName(var.Ident) == nullptr))) {
         nsp = nameSpaceTable().get(ident) + ".";
         if (var.modList.trail() == 0)
           alert("NameSpace " + ident + " cannot be used as a variable", true,
@@ -512,6 +541,15 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
       };
 
       Type **t = typeList()[ident];
+      if (t == nullptr && ident.find('$') == std::string::npos &&
+          ident.find("<") == std::string::npos) {
+        // A bare class/enum name in an expression position (static or
+        // enum access): resolve it when it is unambiguous. Variables
+        // were already ruled out by resolveSymbol above.
+        t = this->findTypeByBareName(ident);
+        if (t != nullptr)
+          ident = (*t)->Ident;
+      }
       if (ident.find("<") != std::string::npos) {
         t = this->getType(ident, OutputFile);
       }
@@ -718,7 +756,8 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
         output.type = "adr";
       } else if (scope() != nullptr && var.Ident == "__typeName__") {
         ast::StringLiteral *strLit = new ast::StringLiteral();
-        strLit->val = scope()->Ident;
+        // __typeName__ is the class's display name, not its identity.
+        strLit->val = moduleid::bareClassName(scope()->Ident);
         strLit->logicalLine = logicalLine();
         output = this->GenExpr(strLit, OutputFile);
       } else {
@@ -772,6 +811,16 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
         // check if the symbol type is a class
         auto cont = true;
         gen::Type **t = typeList()[sym.type.typeName];
+        if (t == nullptr) {
+          // The symbol's type may be spelled bare or semi-qualified
+          // (Lowerer-synthesized declarations, contract types);
+          // resolve it to the registered identity.
+          if (sym.type.typeName.find('<') != std::string::npos)
+            t = resolveGenericSymbolType(*this, sym.type.typeName,
+                                         OutputFile);
+          else if (sym.type.typeName.find('$') == std::string::npos)
+            t = findTypeByBareName(sym.type.typeName);
+        }
         if (t && !var.selling) {
           gen::Class *cl = dynamic_cast<gen::Class *>(*t);
           if (cl && sym.symbol != "my") {
@@ -841,6 +890,13 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
 
       gen::Symbol *sym = &std::get<1>(resolved);
       gen::Type **type = typeList()[sym->type.typeName];
+      if (type == nullptr) {
+        if (sym->type.typeName.find('<') != std::string::npos)
+          type = resolveGenericSymbolType(*this, sym->type.typeName,
+                                           OutputFile);
+        else if (sym->type.typeName.find('$') == std::string::npos)
+          type = findTypeByBareName(sym->type.typeName);
+      }
       const bool ownershipBearing =
           type != nullptr && dynamic_cast<gen::Class *>(*type) != nullptr;
       const int fieldDepth =
@@ -1011,9 +1067,12 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
       suppressLazyMethodEmission() = saveSuppress;
 
       gen::Type **t = typeList()[exp.type];
+      if (t == nullptr)
+        t = this->findTypeByBareName(exp.type);
       if (t) {
         gen::Class *cl = dynamic_cast<gen::Class *>(*t);
-        if (cl && cl->Ident != "string" && cl->Ident != "uni_string") {
+        if (cl && moduleid::bareClassName(cl->Ident) != "string" &&
+            moduleid::bareClassName(cl->Ident) != "uni_string") {
           ast::Function *toStringFunc = cl->nameTable["toString"];
           if (toStringFunc == nullptr) {
             if (cl->parent != nullptr) {
@@ -1047,7 +1106,8 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
         }
       }
 
-      if (exp.type == "string" || exp.type == "uni_string") {
+      if (moduleid::bareClassName(exp.type) == "string" ||
+          moduleid::bareClassName(exp.type) == "uni_string") {
         if (exp.owned && dynamic_cast<ast::CallExpr *>(expr) != nullptr) {
           // `cstr` borrows its receiver. Keep an owned toString() result in a
           // scoped slot before passing it to cstr, so the borrowed pointer
@@ -1098,7 +1158,8 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
         strLit->val.replace(pos, 3, "%f");
       else if (exp.type == "int" || exp.type == "number")
         strLit->val.replace(pos, 3, "%d");
-      else if (exp.type == "string" || exp.type == "uni_string")
+      else if (moduleid::bareClassName(exp.type) == "string" ||
+               moduleid::bareClassName(exp.type) == "uni_string")
         strLit->val.replace(pos, 3, "%s");
       else if (exp.type == "bool")
         strLit->val.replace(pos, 3, "%b");
@@ -1130,7 +1191,10 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
       stringCall->call->Args.push(list);
 
       output = this->GenExpr(stringCall, OutputFile);
-      output.type = "string";
+      if (auto *stringType = this->findTypeByBareName("string"))
+        output.type = (*stringType)->Ident;
+      else
+        output.type = "string";
       // The ABI-only std header declares _fString as adr, but its result is
       // an allocated string. Preserve that ownership when restoring its type.
       output.owned = true;
@@ -1154,7 +1218,10 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
       ownedStr->type.typeName = "uni_string";
       ownedStr->args.push(ownedCall);
       output = this->GenExpr(ownedStr, OutputFile);
-      output.type = "uni_string";
+      if (auto *uniType = this->findTypeByBareName("uni_string"))
+        output.type = (*uniType)->Ident;
+      else
+        output.type = "uni_string";
     }
   } else if (dynamic_cast<ast::FloatLiteral *>(expr) != nullptr) {
     ast::FloatLiteral *floatLit = dynamic_cast<ast::FloatLiteral *>(expr);
@@ -2072,7 +2139,8 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
     ast::NewExpr newExpr = *dynamic_cast<ast::NewExpr *>(expr);
     ast::Function *af_malloc = nameTable()["af_malloc"];
 
-    if (newExpr.castableMap && typeHint.rfind("unordered_map", 0) == 0) {
+    if (newExpr.castableMap &&
+        moduleid::bareTypeName(typeHint).rfind("unordered_map", 0) == 0) {
       if (typeHint.find('<') != std::string::npos) {
         auto parsedTemplate = gen::utils::parseGenericName(typeHint, *this);
         newExpr.type.typeName = std::get<0>(parsedTemplate);
@@ -2087,7 +2155,8 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
           newExpr.templateTypes.push_back(typeName);
         }
       }
-    } else if (newExpr.castableMap && typeHint != "Map") {
+    } else if (newExpr.castableMap &&
+               moduleid::bareClassName(typeHint) != "Map") {
       auto *firstEntry = dynamic_cast<ast::CallExpr *>(newExpr.extention);
       if (firstEntry == nullptr || firstEntry->call->ident != "set" ||
           firstEntry->call->Args.count != 2)
@@ -2114,6 +2183,24 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
     if (!newExpr.templateTypes.empty() &&
         newExpr.type.typeName.find('<') == std::string::npos) {
       auto cls = genericTypes()[newExpr.type.typeName];
+      if (cls == nullptr) {
+        // The template may be registered under its qualified name
+        // while this use spelled the base bare; retry with a unique
+        // bare match (null entries are probe artifacts).
+        ast::Class *foundClass = nullptr;
+        int matches = 0;
+        for (const auto &[key, value] : genericTypes()) {
+          if (value == nullptr)
+            continue;
+          if (moduleid::bareClassName(key) == newExpr.type.typeName &&
+              value != foundClass) {
+            foundClass = value;
+            matches++;
+          }
+        }
+        if (matches == 1)
+          cls = foundClass;
+      }
       if (cls != nullptr) {
         std::string newClassName;
         this->instantiateGenericClass(cls, newExpr.templateTypes, newClassName,
@@ -2151,7 +2238,9 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
     if (init == nullptr) {
       output.access = afterMalloc.access;
       output.size = asmc::QWord;
-      output.type = newExpr.type.typeName;
+      // The expression's type is the class's qualified identity, not
+      // the name as written (which may be bare or namespaced).
+      output.type = cl->Ident;
     } else {
       // creat the call STMT
       ast::CallExpr *callInit = new ast::CallExpr();
@@ -2179,7 +2268,7 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
       OutputFile.text << restoreArgument;
       output.access = afterInit.access;
       output.size = asmc::QWord;
-      output.type = newExpr.type.typeName;
+      output.type = cl->Ident;
     };
     output.owned = true;
     output.transferable = true;

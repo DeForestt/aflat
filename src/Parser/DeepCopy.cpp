@@ -180,6 +180,7 @@ Statement *deepCopy(const Statement *stmt) {
   if (auto un = dynamic_cast<const Union *>(stmt)) {
     auto *copy = new Union();
     copy->ident = un->ident;
+    copy->moduleId = un->moduleId;
     copy->statement = deepCopy(un->statement);
     if (copy->statement == nullptr && un->statement != nullptr)
       copy->statement = new Statement(*un->statement);

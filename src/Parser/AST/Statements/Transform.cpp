@@ -6,6 +6,7 @@
 #include "CodeGenerator/CodeGenerator.hpp"
 #include "CodeGenerator/Utils.hpp"
 #include "ErrorReporter.hpp"
+#include "ModuleId.hpp"
 #include "Parser/AST/Statements/Sequence.hpp"
 #include "Parser/Lower.hpp"
 #include "PreProcessor.hpp"
@@ -47,13 +48,30 @@ void syncParserTypesForTransform(gen::CodeGenerator &generator) {
   auto &parserTypes = generator.parser().getTypeList();
 
   for (const auto &type : generator.typeList()) {
-    if (type != nullptr && parserTypes[type->Ident] == nullptr)
+    if (type == nullptr)
+      continue;
+    if (parserTypes[type->Ident] == nullptr)
       parserTypes << ast::Type(type->Ident, asmc::QWord);
+    // Transform templates are re-parsed as source and name types by
+    // their bare spelling; make the qualified identity findable
+    // under it.
+    const std::string bare = moduleid::bareClassName(type->Ident);
+    if (bare != type->Ident && parserTypes[bare] == nullptr) {
+      auto alias = ast::Type(type->Ident, asmc::QWord);
+      alias.keyName = bare;
+      parserTypes << alias;
+    }
   }
 
   for (const auto &[ident, _] : generator.genericTypes()) {
     if (parserTypes[ident] == nullptr)
       parserTypes << ast::Type(ident, asmc::QWord);
+    const std::string bare = moduleid::bareClassName(ident);
+    if (bare != ident && parserTypes[bare] == nullptr) {
+      auto alias = ast::Type(ident, asmc::QWord);
+      alias.keyName = bare;
+      parserTypes << alias;
+    }
   }
 }
 
@@ -96,7 +114,11 @@ Transform::parse(const std::string &ident, std::string &type, std::string &expr,
   result = std::regex_replace(result, std::regex("\\$\\{ident\\}"), ident);
   result = std::regex_replace(result, std::regex("\\$\\{type_ident\\}"),
                               transformTypeIdent(type));
-  result = std::regex_replace(result, std::regex("\\$\\{type\\}"), type);
+  // The template is re-parsed as source, so type names must be
+  // source spellings -- the bare name, never the qualified identity
+  // ('$' is not valid in source).
+  result = std::regex_replace(result, std::regex("\\$\\{type\\}"),
+                              moduleid::bareTypeName(type));
   result = std::regex_replace(result, std::regex("\\$\\{expr\\}"), expr);
   result = std::regex_replace(result, std::regex("\\$\\{scope\\}"), scope);
   result = std::regex_replace(result, std::regex("\\$\\{mut\\}"), mut);
@@ -107,10 +129,11 @@ Transform::parse(const std::string &ident, std::string &type, std::string &expr,
         result, std::regex("\\$\\{" + arg.first + "\\}"), arg.second);
   }
 
-  // replace Self with scope
+  // replace Self with scope (source spelling, as for ${type} above)
   if (generator.scope() != nullptr)
-    result = std::regex_replace(result, std::regex("\\$\\{Self\\}"),
-                                generator.scope()->Ident);
+    result = std::regex_replace(
+        result, std::regex("\\$\\{Self\\}"),
+        moduleid::bareClassName(generator.scope()->Ident));
 
   // replace \" with "
   result = std::regex_replace(result, std::regex("\\\\\""), "\"");

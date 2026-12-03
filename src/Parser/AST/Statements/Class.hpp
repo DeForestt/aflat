@@ -10,6 +10,10 @@ namespace ast {
 class Class : public Statement {
 public:
   Ident ident;
+  // Readable canonical identity of the module (file) defining this
+  // class, stamped by the parser. Together with ident it forms the
+  // class's qualified identity; empty for ad-hoc parses.
+  std::string moduleId;
   std::string base;
   std::vector<std::string> genericTypes = std::vector<std::string>();
   std::vector<parse::Annotation> annotations;

@@ -160,7 +160,6 @@ ast::Type::Type(const std::string &typeName, const asmc::Size &size)
 ast::Type::~Type() { untrackType(this); }
 
 bool Type::compare(const ast::Type &t, const std::string &name) {
-  if (t.typeName == name)
-    return true;
-  return false;
+  const std::string &key = t.keyName.empty() ? t.typeName : t.keyName;
+  return key == name;
 }

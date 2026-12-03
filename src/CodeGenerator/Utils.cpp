@@ -9,6 +9,7 @@
 
 #include "CodeGenerator/CodeGenerator.hpp"
 #include "CodeGenerator/IntTypes.hpp"
+#include "ModuleId.hpp"
 #include "CodeGenerator/TargetInfo.hpp"
 
 using namespace gen::utils;
@@ -525,13 +526,15 @@ std::string gen::utils::substituteTemplateTypes(
 std::string
 gen::utils::describeInstantiation(const std::string &name,
                                   const std::vector<std::string> &types) {
-  std::string description = "template `" + name + "`";
+  // Diagnostics display bare names; the qualified identity is an
+  // internal spelling.
+  std::string description = "template `" + moduleid::bareClassName(name) + "`";
   if (!types.empty()) {
     description += " with types `";
     for (size_t i = 0; i < types.size(); ++i) {
       if (i > 0)
         description += ", ";
-      description += types[i];
+      description += moduleid::bareTypeName(types[i]);
     }
     description += "`";
   }

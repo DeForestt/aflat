@@ -75,7 +75,7 @@ TEST_CASE("imported constructor overloads preserve ownership and arity",
   test::mockGen::CodeGenerator generator(
       "mod", parser, "", std::filesystem::current_path().string());
   REQUIRE_NOTHROW(generator.GenSTMT(root));
-  auto entry = generator.typeList()["Choices"];
+  auto entry = generator.findTypeByBareName("Choices");
   REQUIRE(entry != nullptr);
   auto *type = dynamic_cast<gen::Class *>(*entry);
   REQUIRE(type != nullptr);
@@ -107,14 +107,24 @@ TEST_CASE("repeated complete class imports do not clone module bodies",
   test::mockGen::CodeGenerator generator(
       "mod", parser, "", std::filesystem::current_path().string());
   REQUIRE_NOTHROW(import->generateClasses(generator));
-  auto *plain = *generator.typeList()["Plain"];
-  auto *box = generator.genericTypes().at("Box");
+  auto *plain = *generator.findTypeByBareName("Plain");
+  auto genericByBareName = [&generator](const std::string &bare) {
+    ast::Class *found = nullptr;
+    for (const auto &[key, value] : generator.genericTypes()) {
+      if (value != nullptr &&
+          key.substr(key.find_last_of('$') + 1) == bare)
+        found = value;
+    }
+    return found;
+  };
+  auto *box = genericByBareName("Box");
+  REQUIRE(box != nullptr);
   const auto before = (new ast::Statement)->allocationIndex;
   for (int i = 0; i < 10; ++i)
     REQUIRE_NOTHROW(import->generateClasses(generator));
   REQUIRE((new ast::Statement)->allocationIndex == before + 1);
-  REQUIRE(*generator.typeList()["Plain"] == plain);
-  REQUIRE(generator.genericTypes().at("Box") == box);
+  REQUIRE(*generator.findTypeByBareName("Plain") == plain);
+  REQUIRE(genericByBareName("Box") == box);
   REQUIRE_FALSE(generator.completedClassImports().empty());
   const auto imports = generator.completedClassImports();
   generator.pushEnv();

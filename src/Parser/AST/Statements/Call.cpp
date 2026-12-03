@@ -8,6 +8,7 @@
 
 #include "CodeGenerator/CodeGenerator.hpp"
 #include "CodeGenerator/Conversions.hpp"
+#include "ModuleId.hpp"
 #include "CodeGenerator/Scope/ScopeManager.hpp"
 #include "CodeGenerator/Utils.hpp"
 #include "Exceptions.hpp"
@@ -1023,8 +1024,9 @@ gen::GenerationResult Call::generateAttempt(
   std::string localReturnTypeName;
   if (returnsLocal) {
     localReturnTypeName = func->toExpr(generator).type;
-    generator.getType(localReturnTypeName, file);
-    auto **entry = generator.typeList()[localReturnTypeName];
+    // Use getType's result directly: the recorded name may be bare
+    // while the class is registered under its qualified identity.
+    auto **entry = generator.getType(localReturnTypeName, file);
     auto *objectType = entry == nullptr ? nullptr : *entry;
     auto *unionType = dynamic_cast<gen::Union *>(objectType);
     auto *classType = dynamic_cast<gen::Class *>(objectType);
@@ -1233,9 +1235,10 @@ gen::GenerationResult Call::generateAttempt(
           generator, overloadTable, overloadIdent, currentOverloadIndex,
           "Cannot pass an lvalue of safe type " + exp.type + " to a function");
     const bool isOptionSomeSink =
-        (this->publify == "option" ||
+        (moduleid::bareClassName(this->publify) == "option" ||
          ident.find("option") != std::string::npos ||
-         (func != nullptr && func->scopeName == "option")) &&
+         (func != nullptr &&
+          moduleid::bareClassName(func->scopeName) == "option")) &&
         (ident.find("Some") != std::string::npos ||
          (func != nullptr &&
           func->ident.ident.find("Some") != std::string::npos));
@@ -1631,7 +1634,6 @@ gen::GenerationResult Call::generateAttempt(
       static_cast<int>(func->argTypes.size()) -
       ((argTypesIncludeReceiver || hiddenReceiverConsumesParameter) ? 1 : 0);
   const int totalArgSlots = implicitArgSlots + declaredParams;
-
   while (argsCounter < totalArgSlots) {
     if (argsCounter < static_cast<int>(generator.intArgs().size())) {
       auto *move = new asmc::Mov();

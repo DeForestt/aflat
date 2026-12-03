@@ -8,6 +8,7 @@
 
 #include "CodeGenerator/CodeGenerator.hpp"
 #include "CodeGenerator/Utils.hpp"
+#include "ModuleId.hpp"
 #include "Parser/AST.hpp"
 #include "Parser/AST/Statements/Match.hpp"
 #include "Parser/Parser.hpp"
@@ -203,15 +204,17 @@ parseAliases(links::LinkedList<lex::Token *> &tokens, parse::Parser &parser) {
         auto templateArgs =
             parser.parseTemplateTypeList(tokens, maybeTypeName->lineCount);
 
-        if (!templateArgs.empty()) {
-          type->typeName += "<" + templateArgs[0];
-          for (size_t i = 1; i < templateArgs.size(); ++i) {
-            type->typeName += "," + templateArgs[i];
-          }
-          type->typeName += ">";
-        }
-        // std::cout << "Parsed type: " << type->typeName << std::endl;
+        // Compose on a copy: `type` points into the parser's shared
+        // type list, and appending the template arguments to it in
+        // place corrupts the base entry for every later lookup.
         ast::Type aliasType(*type);
+        if (!templateArgs.empty()) {
+          aliasType.typeName += "<" + templateArgs[0];
+          for (size_t i = 1; i < templateArgs.size(); ++i) {
+            aliasType.typeName += "," + templateArgs[i];
+          }
+          aliasType.typeName += ">";
+        }
 
         const auto sym = dynamic_cast<lex::Symbol *>(tokens.peek());
         if (sym && sym->meta == "<")
@@ -263,9 +266,15 @@ Union::Union(links::LinkedList<lex::Token *> &tokens, parse::Parser &parser,
         " union needs Ident");
   }
 
-  auto type = ast::Type(this->ident.ident, asmc::QWord);
+  this->moduleId = parser.declarationModuleId();
+  const std::string qualified =
+      moduleid::qualifiedClassName(this->moduleId, this->ident.ident);
+  auto type = ast::Type(qualified, asmc::QWord);
+  type.keyName = this->ident.ident;
   type.uniqueType = uniqueType;
   parser.getTypeList() << type; // add the type to the typeList
+  parser.addClassBinding(this->ident.ident, this->ident.ident, qualified,
+                         this->moduleId);
   this->uniqueType = uniqueType;
   auto op = dynamic_cast<lex::OpSym *>(tokens.pop());
 
@@ -296,10 +305,12 @@ gen::GenerationResult const Union::generate(gen::CodeGenerator &generator) {
   // generated when it is instantiated with specific types.
   if (this->genericTypes.size() > 0) {
     auto &templates = generator.genericTypes();
-    auto existing = templates.find(this->ident.ident);
+    const std::string qualified =
+        moduleid::qualifiedClassName(this->moduleId, this->ident.ident);
+    auto existing = templates.find(qualified);
     if (existing == templates.end() || existing->second == nullptr ||
         existing->second->templateModuleRoot == nullptr)
-      templates[this->ident.ident] = dynamic_cast<ast::Union *>(
+      templates[qualified] = dynamic_cast<ast::Union *>(
           ast::deepCopy(this)); // add the union to the generic types
     return {asmc::File(), std::nullopt};
   }
@@ -312,7 +323,8 @@ gen::GenerationResult const Union::generate(gen::CodeGenerator &generator) {
 
   bool saveScope = generator.globalScope();
   generator.globalScope() = false;
-  type->Ident = this->ident.ident;
+  type->Ident =
+      moduleid::qualifiedClassName(this->moduleId, this->ident.ident);
   type->nameTable.foo = gen::utils::compareFunc;
   type->publicNameTable.foo = gen::utils::compareFunc;
   type->safeType = this->safeType;

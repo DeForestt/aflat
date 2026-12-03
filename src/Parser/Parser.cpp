@@ -136,6 +136,23 @@ struct Parser::Impl {
   int mutability;
   std::vector<bool> asyncContexts;
   Parser &parser;
+
+  // Class namespacing state for the file being parsed.
+  std::string moduleId;
+  std::string fileDir;
+  struct ClassBinding {
+    std::string qualified;
+    std::string readableModule;
+  };
+  std::unordered_map<std::string, std::vector<ClassBinding>> bareBindings;
+  std::unordered_map<std::string, ClassBinding> aliasBindings;
+  std::unordered_set<std::string> importAliases;
+  std::string resolveWrittenType(const std::string &written, int line);
+  void checkBareTypeUse(const std::string &name, int line);
+  // When `first` is an import alias and the tokens ahead are '.' + an
+  // identifier, consume them and return "alias.Name"; else return first.
+  std::string extendDottedName(links::LinkedList<lex::Token *> &tokens,
+                               const std::string &first);
 };
 
 } // namespace parse
@@ -225,6 +242,144 @@ void parse::Parser::Impl::addType(std::string name, asmc::OpType opType,
   type.uniqueType = unique;
 
   this->typeList << type;
+}
+
+namespace {
+
+// Names that never denote a user class: the parser's dummy types and
+// internal encodings. Written type names in this set (or in
+// PRIMITIVE_TYPES) pass through resolution untouched.
+bool isReservedTypeName(const std::string &name) {
+  static const std::unordered_set<std::string> reserved = {
+      "void", "any",   "let",  "typeOf", "generic", "object",
+      "Self", "NULLTYPE", "struct", "--std--flex--function"};
+  return reserved.count(name) != 0;
+}
+
+std::string trimTypeName(const std::string &name) {
+  const auto first = name.find_first_not_of(" \t");
+  if (first == std::string::npos)
+    return "";
+  const auto last = name.find_last_not_of(" \t");
+  return name.substr(first, last - first + 1);
+}
+
+// Split a composite type argument list at top-level commas, respecting
+// nested <> template brackets.
+std::vector<std::string> splitTemplateArgs(const std::string &inner) {
+  std::vector<std::string> args;
+  int depth = 0;
+  std::string current;
+  for (char c : inner) {
+    if (c == '<')
+      ++depth;
+    else if (c == '>')
+      --depth;
+    if (c == ',' && depth == 0) {
+      args.push_back(current);
+      current.clear();
+    } else {
+      current += c;
+    }
+  }
+  if (!trimTypeName(current).empty() || !args.empty())
+    args.push_back(current);
+  return args;
+}
+
+} // namespace
+
+std::string parse::Parser::Impl::resolveWrittenType(const std::string &written,
+                                                    int line) {
+  const std::string name = trimTypeName(written);
+  if (name.empty())
+    return written;
+  if (name.rfind("--std--", 0) == 0)
+    return written;
+  if (!name.empty() && (name.front() == '&' || name.front() == '~')) {
+    return name.substr(0, 1) + resolveWrittenType(name.substr(1), line);
+  }
+  const auto lt = name.find('<');
+  if (lt != std::string::npos) {
+    const auto gt = name.rfind('>');
+    if (gt == std::string::npos || gt <= lt)
+      return written;
+    const std::string base = resolveWrittenType(name.substr(0, lt), line);
+    const auto args = splitTemplateArgs(name.substr(lt + 1, gt - lt - 1));
+    std::string out = base + "<";
+    for (size_t i = 0; i < args.size(); ++i) {
+      if (i > 0)
+        out += ",";
+      out += resolveWrittenType(args[i], line);
+    }
+    out += ">";
+    return out;
+  }
+  if (name.find('$') != std::string::npos)
+    return name; // already a qualified identity
+  if (isReservedTypeName(name) ||
+      parse::PRIMITIVE_TYPES.find(name) != parse::PRIMITIVE_TYPES.end())
+    return name;
+  if (name.find('.') != std::string::npos) {
+    auto it = this->aliasBindings.find(name);
+    if (it != this->aliasBindings.end())
+      return it->second.qualified;
+    return name;
+  }
+  auto it = this->bareBindings.find(name);
+  if (it == this->bareBindings.end() || it->second.empty())
+    return name;
+  const std::string &qualified = it->second.front().qualified;
+  for (const auto &binding : it->second) {
+    if (binding.qualified != qualified) {
+      throw err::Exception(
+          "Line: " + std::to_string(line) + " Type " + name +
+          " is ambiguous: it is defined in both " +
+          it->second.front().readableModule + " and " +
+          binding.readableModule +
+          ". Namespace one of the imports with `under` to disambiguate.");
+    }
+  }
+  return qualified;
+}
+
+void parse::Parser::Impl::checkBareTypeUse(const std::string &name,
+                                           int line) {
+  // Type positions that copy a type-list entry at parse time resolve
+  // eagerly, before the resolution walk can see the name; the lazy
+  // ambiguity rule still applies at those uses. Names that are not
+  // bare class names (variables, keywords, primitives, dotted or
+  // qualified spellings) are not class uses and pass silently.
+  if (name.empty() || name.find_first_of(".<$") != std::string::npos)
+    return;
+  auto it = this->bareBindings.find(name);
+  if (it == this->bareBindings.end() || it->second.size() < 2)
+    return;
+  const std::string &qualified = it->second.front().qualified;
+  for (const auto &binding : it->second) {
+    if (binding.qualified != qualified) {
+      throw err::Exception(
+          "Line: " + std::to_string(line) + " Type " + name +
+          " is ambiguous: it is defined in both " +
+          it->second.front().readableModule + " and " +
+          binding.readableModule +
+          ". Namespace one of the imports with `under` to disambiguate.");
+    }
+  }
+}
+
+std::string
+parse::Parser::Impl::extendDottedName(links::LinkedList<lex::Token *> &tokens,
+                                      const std::string &first) {
+  if (this->importAliases.count(first) == 0 || tokens.count < 2)
+    return first;
+  auto *dot = dynamic_cast<lex::OpSym *>(tokens.get(0));
+  auto *member = dynamic_cast<lex::LObj *>(tokens.get(1));
+  if (dot == nullptr || dot->Sym != '.' || member == nullptr)
+    return first;
+  tokens.pop();
+  tokens.pop();
+  return first + "." + member->meta;
 }
 
 int getOpPriority(ast::Op op) {
@@ -618,6 +773,12 @@ parse::Parser::Impl::parseStmt(links::LinkedList<lex::Token *> &tokens,
       tokens.pop();
     }
 
+    // A namespaced class in type position: `db.Table x;` -- when the
+    // leading identifier is an import alias, fold the dotted name into
+    // obj.meta so every lookup below uses the "alias.Name" key.
+    obj.meta = this->extendDottedName(tokens, obj.meta);
+    this->checkBareTypeUse(obj.meta, obj.lineCount);
+
     // Declare a variable
     static const std::unordered_set<std::string> statementKeywords = {
         "return",   "resolve", "fn",     "match",  "push",      "pull",
@@ -973,11 +1134,14 @@ parse::Parser::Impl::parseStmt(links::LinkedList<lex::Token *> &tokens,
     } else if (obj.meta == "struct") {
       output = new ast::Struct(tokens, parser, uniqueType);
     } else if (obj.meta == "class") {
+      parser.currentDeclGenerated = obj.generated;
       output = new ast::Class(tokens, parser, safeType, dynamicType, pedantic,
                               uniqueType, annotations, typeNames);
     } else if (obj.meta == "union") {
+      parser.currentDeclGenerated = obj.generated;
       output = new ast::Union(tokens, parser, uniqueType, typeNames);
     } else if (obj.meta == "enum") {
+      parser.currentDeclGenerated = obj.generated;
       output = new ast::Enum(tokens, parser);
     } else if (obj.meta == "import") {
       output = new ast::Import(tokens, parser);
@@ -1408,6 +1572,8 @@ ast::Statement *parse::Parser::Impl::parseArgs(
         throw err::Exception("Expected a type after local in parameter list");
       obj = *typeName;
     }
+    obj.meta = this->extendDottedName(tokens, obj.meta);
+    this->checkBareTypeUse(obj.meta, obj.lineCount);
     auto dec = new ast::Declare();
     dec->local = isLocal;
     const auto sym = dynamic_cast<lex::Symbol *>(tokens.peek());
@@ -1626,6 +1792,7 @@ std::vector<std::string> parse::Parser::Impl::parseTemplateTypeList(
         throw err::Exception("Expected type in template list on line " +
                              std::to_string(lineCount));
       auto typeName = *dynamic_cast<lex::LObj *>(tokens.pop());
+      typeName.meta = this->extendDottedName(tokens, typeName.meta);
       const auto nestedTemplate = dynamic_cast<lex::Symbol *>(tokens.peek());
       const bool hasNestedTemplate =
           nestedTemplate != nullptr &&
@@ -2013,9 +2180,12 @@ parse::Parser::Impl::parseExpr(links::LinkedList<lex::Token *> &tokens) {
         throw err::Exception(
             "Line: " + std::to_string(lex::tokenLine(tokens.peek())) +
             " Expected, Ident after new.");
-      auto nType = this->typeList[typeName->meta];
+      const std::string newTypeName =
+          this->extendDottedName(tokens, typeName->meta);
+      this->checkBareTypeUse(newTypeName, obj.lineCount);
+      auto nType = this->typeList[newTypeName];
       if (nType == nullptr)
-        nType = new ast::Type(typeName->meta, asmc::QWord);
+        nType = new ast::Type(newTypeName, asmc::QWord);
       newExpr->type = *nType;
       newExpr->logicalLine = obj.lineCount;
 
@@ -2124,7 +2294,8 @@ parse::Parser::Impl::parseExpr(links::LinkedList<lex::Token *> &tokens) {
         if (typeName == nullptr)
           throw err::Exception("Expected type after -> on line " +
                                std::to_string(obj.lineCount));
-        auto type = this->typeList[typeName->meta];
+        auto type = this->typeList[this->extendDottedName(tokens,
+                                                          typeName->meta)];
         if (type == nullptr)
           throw err::Exception("Unknown type " + typeName->meta);
         lambda->function->type = *type;
@@ -2138,7 +2309,8 @@ parse::Parser::Impl::parseExpr(links::LinkedList<lex::Token *> &tokens) {
         if (typeName == nullptr)
           throw err::Exception("Expected type after -> on line " +
                                std::to_string(obj.lineCount));
-        auto type = this->typeList[typeName->meta];
+        auto type = this->typeList[this->extendDottedName(tokens,
+                                                          typeName->meta)];
         if (type == nullptr)
           throw err::Exception("Unknown type " + typeName->meta);
         lambda->function->type = *type;
@@ -2481,13 +2653,16 @@ parse::Parser::Impl::parseExpr(links::LinkedList<lex::Token *> &tokens) {
       if (typeName == nullptr)
         throw err::Exception("Line: " + std::to_string(asObject.lineCount) +
                              " Expected typename after 'as'");
-      if (this->typeList[typeName->meta] == nullptr)
+      const std::string castTypeName =
+          this->extendDottedName(tokens, typeName->meta);
+      this->checkBareTypeUse(castTypeName, asObject.lineCount);
+      if (this->typeList[castTypeName] == nullptr)
         throw err::Exception("Line: " + std::to_string(asObject.lineCount) +
-                             " Unknown Type " + typeName->meta);
+                             " Unknown Type " + castTypeName);
       auto cast = new ast::ExplicitCast();
       cast->logicalLine = asObject.lineCount;
       cast->expr = output;
-      cast->targetType = typeName->meta;
+      cast->targetType = castTypeName;
       cast->wrap = wrap;
       output = cast;
     }
@@ -2866,3 +3041,68 @@ const ast::Statement &parse::Parser::getOutput() const { return impl->Output; }
 int parse::Parser::getMutability() const { return impl->mutability; }
 
 void parse::Parser::setMutability(int value) { impl->mutability = value; }
+
+void parse::Parser::setModuleInfo(const std::string &moduleId,
+                                  const std::string &fileDir) {
+  impl->moduleId = moduleId;
+  impl->fileDir = fileDir;
+}
+
+const std::string &parse::Parser::moduleId() const { return impl->moduleId; }
+
+std::string parse::Parser::declarationModuleId() const {
+  // Declarations spliced in from a stdlib head file belong to the
+  // shared prelude, not to whichever file included them.
+  if (currentDeclGenerated)
+    return "prelude";
+  return impl->moduleId;
+}
+
+const std::string &parse::Parser::fileDir() const { return impl->fileDir; }
+
+void parse::Parser::addClassBinding(const std::string &writtenKey,
+                                    const std::string &bareName,
+                                    const std::string &qualified,
+                                    const std::string &readableModule) {
+  Impl::ClassBinding binding{qualified, readableModule};
+  const auto dot = writtenKey.find('.');
+  if (dot != std::string::npos) {
+    impl->aliasBindings[writtenKey] = binding;
+    impl->importAliases.insert(writtenKey.substr(0, dot));
+  } else {
+    auto &list = impl->bareBindings[bareName];
+    for (const auto &existing : list)
+      if (existing.qualified == qualified)
+        return;
+    list.push_back(binding);
+  }
+}
+
+bool parse::Parser::isImportAlias(const std::string &name) const {
+  return impl->importAliases.count(name) != 0;
+}
+
+std::string parse::Parser::extendDottedTypeName(
+    links::LinkedList<lex::Token *> &tokens, const std::string &first) {
+  return impl->extendDottedName(tokens, first);
+}
+
+namespace parse {
+// Implemented in TypeResolve.cpp: rewrites every written type name in a
+// parsed file to its qualified class identity via this parser's
+// bindings.
+void resolveFileTypesWalk(Parser &parser, ast::Statement *root);
+} // namespace parse
+
+void parse::Parser::resolveFileTypes(ast::Statement *root) {
+  parse::resolveFileTypesWalk(*this, root);
+}
+
+std::string parse::Parser::resolveWrittenType(const std::string &written,
+                                              int line) {
+  return impl->resolveWrittenType(written, line);
+}
+
+void parse::Parser::checkBareTypeUse(const std::string &name, int line) {
+  impl->checkBareTypeUse(name, line);
+}
