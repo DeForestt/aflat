@@ -20,6 +20,7 @@ struct Config {
   bool compatibility = false;
   bool asm_ = false;
   bool link = true;
+  bool concurrent = false;
 };
 
 Config getConfig(std::string content);

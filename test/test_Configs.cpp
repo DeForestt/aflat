@@ -83,6 +83,12 @@ TEST_CASE("Legacy config can disable linking", "[Configs]") {
   REQUIRE(config.link == false);
 };
 
+TEST_CASE("Concurrent builds default off and can be configured", "[Configs]") {
+  REQUIRE_FALSE(cfg::getConfig("[build]\n").concurrent);
+  REQUIRE(cfg::getConfig("[build]\nconcurrent = true\n").concurrent);
+  REQUIRE_FALSE(cfg::getConfig("[build]\nconcurrent = false\n").concurrent);
+}
+
 TEST_CASE("Ini Dependencies", "[Configs]") {
   std::string content = "[build]\nmain = main\n\n[dependencies]\ncollections = "
                         "\"./src/answer.af\"\n";

@@ -67,6 +67,9 @@ cfg::Config cfg::getConfig(std::string content) {
         } else if (lowerKey == "link") {
           std::transform(value.begin(), value.end(), value.begin(), ::tolower);
           config.link = value == "true" || value == "1";
+        } else if (lowerKey == "concurrent") {
+          std::transform(value.begin(), value.end(), value.begin(), ::tolower);
+          config.concurrent = value == "true" || value == "1";
         } else if (lowerKey == "mutability") {
           std::transform(value.begin(), value.end(), value.begin(), ::tolower);
           if (value == "promiscuous")

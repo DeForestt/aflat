@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -12,7 +13,7 @@ struct CommandLineOptions {
   bool library = false;
   bool cleanCache = false;
   bool noCache = false;
-  bool concurrent = false;
+  std::optional<bool> concurrent;
   bool coverage = false;
   std::string installName;
   std::string outputFile; // set via -o when compiling single files
