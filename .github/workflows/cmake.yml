@@ -56,6 +56,8 @@ jobs:
             python3 test/ci_report.py project-out.txt "build project"
           fi
           exit $status
+      - name: Test when guards in generic code
+        run: python3 test/runtime/when_guards/run.py
       - name: Test raw buffer storage
         run: python3 test/runtime/raw_buffer/run.py
       - name: Test allocator usize interface

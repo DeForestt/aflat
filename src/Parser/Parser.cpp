@@ -1375,8 +1375,12 @@ parse::Parser::Impl::parseStmt(links::LinkedList<lex::Token *> &tokens,
       s->Statement1 = output;
       s->Statement2 = parser.parseStmt(tokens, false);
       this->Output = *s;
+      // The when clause guards the statement it prefixes, not the whole
+      // sequence: attach it to that statement, as every other parse path
+      // does. Attaching it to the Sequence would gate all following
+      // statements on this statement's predicates.
       if (whenClause)
-        s->when = whenClause;
+        output->when = whenClause;
       return s;
     } else if (obj.Sym == '}') {
       this->Output = *output;
@@ -1441,8 +1445,8 @@ parse::Parser::Impl::parseStmt(links::LinkedList<lex::Token *> &tokens,
           s->Statement1 = output;
           s->Statement2 = parser.parseStmt(tokens, false);
           this->Output = *s;
-          if (whenClause)
-            s->when = whenClause;
+          // The statement already carries the when clause (attached
+          // above); do not also gate the sequence tail on it.
           return s;
         }
       }

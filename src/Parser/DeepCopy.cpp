@@ -48,6 +48,7 @@ Statement *deepCopy(const Statement *stmt) {
     auto *copy = new Sequence();
     copy->locked = seq->locked;
     copy->logicalLine = seq->logicalLine;
+    copy->when = seq->when;
     copy->Statement1 = deepCopy(seq->Statement1);
     copy->Statement2 = deepCopy(seq->Statement2);
     return copy;
@@ -72,6 +73,7 @@ Statement *deepCopy(const Statement *stmt) {
     copy->override = assign->override;
     copy->to = assign->to;
     copy->expr = static_cast<Expr *>(deepCopy(assign->expr));
+    copy->when = assign->when;
     copy->modList = copyStringList(assign->modList);
     copy->indices = copyExprList(assign->indices);
     return copy;
@@ -80,6 +82,7 @@ Statement *deepCopy(const Statement *stmt) {
     auto *copy = new PointerAssign();
     copy->locked = assign->locked;
     copy->logicalLine = assign->logicalLine;
+    copy->when = assign->when;
     copy->target = static_cast<Expr *>(deepCopy(assign->target));
     copy->expr = static_cast<Expr *>(deepCopy(assign->expr));
     return copy;
@@ -88,6 +91,7 @@ Statement *deepCopy(const Statement *stmt) {
     auto *copy = new Return();
     copy->locked = ret->locked;
     copy->logicalLine = ret->logicalLine;
+    copy->when = ret->when;
     copy->empty = ret->empty;
     copy->implicit = ret->implicit;
     copy->resolver = ret->resolver;
@@ -105,6 +109,7 @@ Statement *deepCopy(const Statement *stmt) {
     auto *copy = new Pause();
     copy->locked = pause->locked;
     copy->logicalLine = pause->logicalLine;
+    copy->when = pause->when;
     copy->expr = static_cast<Expr *>(deepCopy(pause->expr));
     return copy;
   }
@@ -112,12 +117,14 @@ Statement *deepCopy(const Statement *stmt) {
     auto *copy = new Yield();
     copy->locked = yield->locked;
     copy->logicalLine = yield->logicalLine;
+    copy->when = yield->when;
     return copy;
   }
   if (auto control = dynamic_cast<const TaskControl *>(stmt)) {
     auto *copy = new TaskControl();
     copy->locked = control->locked;
     copy->logicalLine = control->logicalLine;
+    copy->when = control->when;
     copy->kind = control->kind;
     copy->expr = static_cast<Expr *>(deepCopy(control->expr));
     return copy;
@@ -126,6 +133,7 @@ Statement *deepCopy(const Statement *stmt) {
     auto *copy = new While();
     copy->locked = wh->locked;
     copy->logicalLine = wh->logicalLine;
+    copy->when = wh->when;
     copy->expr = static_cast<Expr *>(deepCopy(wh->expr));
     copy->stmt = deepCopy(wh->stmt);
     return copy;
@@ -134,6 +142,7 @@ Statement *deepCopy(const Statement *stmt) {
     auto *copy = new For();
     copy->locked = fr->locked;
     copy->logicalLine = fr->logicalLine;
+    copy->when = fr->when;
     copy->declare = deepCopy(fr->declare);
     copy->expr = static_cast<Expr *>(deepCopy(fr->expr));
     copy->increment = deepCopy(fr->increment);
@@ -144,6 +153,7 @@ Statement *deepCopy(const Statement *stmt) {
     auto *copy = new ForEach();
     copy->locked = foreach->locked;
     copy->logicalLine = foreach->logicalLine;
+    copy->when = foreach->when;
     copy->implementation = deepCopy(foreach->implementation);
     copy->binding_identifier = foreach->binding_identifier;
     copy->iterator = static_cast<Expr *>(deepCopy(foreach->iterator));
@@ -154,6 +164,7 @@ Statement *deepCopy(const Statement *stmt) {
     auto *copy = new If();
     copy->locked = iff->locked;
     copy->logicalLine = iff->logicalLine;
+    copy->when = iff->when;
     copy->expr = static_cast<Expr *>(deepCopy(iff->expr));
     copy->statement = deepCopy(iff->statement);
     copy->elseStatement = deepCopy(iff->elseStatement);
@@ -179,6 +190,7 @@ Statement *deepCopy(const Statement *stmt) {
   }
   if (auto un = dynamic_cast<const Union *>(stmt)) {
     auto *copy = new Union();
+    copy->when = un->when;
     copy->ident = un->ident;
     copy->moduleId = un->moduleId;
     copy->statement = deepCopy(un->statement);
@@ -224,6 +236,7 @@ Statement *deepCopy(const Statement *stmt) {
     auto *copy = new Call();
     copy->locked = call->locked;
     copy->logicalLine = call->logicalLine;
+    copy->when = call->when;
     copy->ident = call->ident;
     copy->imbeddedNamespace = call->imbeddedNamespace;
     copy->Args = copyExprList(call->Args);
@@ -391,16 +404,19 @@ Statement *deepCopy(const Statement *stmt) {
   }
   if (auto push = dynamic_cast<const Push *>(stmt)) {
     auto *copy = new Push();
+    copy->when = push->when;
     copy->expr = static_cast<Expr *>(deepCopy(push->expr));
     return copy;
   }
   if (auto pull = dynamic_cast<const Pull *>(stmt)) {
     auto *copy = new Pull();
+    copy->when = pull->when;
     copy->expr = static_cast<Expr *>(deepCopy(pull->expr));
     return copy;
   }
   if (auto cw = dynamic_cast<const CWrite *>(stmt)) {
     auto *copy = new CWrite();
+    copy->when = cw->when;
     copy->expr = static_cast<Expr *>(deepCopy(cw->expr));
     return copy;
   }
@@ -450,6 +466,7 @@ Statement *deepCopy(const Statement *stmt) {
   }
   if (auto match = dynamic_cast<const Match *>(stmt)) {
     auto *copy = new Match();
+    copy->when = match->when;
     copy->expr = static_cast<Expr *>(deepCopy(match->expr));
     copy->cases = std::vector<Match::Case>();
     copy->returns = match->returns;

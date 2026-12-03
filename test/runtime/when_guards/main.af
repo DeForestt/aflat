@@ -1,0 +1,84 @@
+.needs <std>
+import owned from "Memory";
+import {own} from "Memory" under box;
+import uni_string from "uni_string";
+
+// Finding #22 regression: statement-level `when` guards were lost in
+// generic instantiations, so owned<T>::del emitted both of its mutually
+// exclusive branches for class types -- af_free(value) ran BEFORE
+// `delete value`, and the value was freed a second time afterwards. The
+// destructor therefore read the object's fields from freed memory.
+//
+// This program makes the use-after-free deterministic. Victim is a
+// 24-byte object with three pointer fields. owned<Victim>::del (pre-fix)
+// frees the Victim chunk, then Victim::del runs on it. Field drops run in
+// reverse declaration order, so the Trigger (third field) drops first;
+// its del allocates same-size chunks, which recycle the just-freed
+// Victim chunk, and stamps them with the small integer 80. Victim::del
+// then reads the second field from the recycled chunk and calls del on
+// address 80 -- a segfault before the fix, a clean run after it.
+
+unique class Target {
+    uni_string name = $name;
+
+    fn init(uni_string &&name) {
+        return my;
+    };
+};
+
+unique class Trigger {
+    uni_string name = $name;
+
+    fn init(uni_string &&name) {
+        return my;
+    };
+
+    fn del() {
+        i64 stamp = 80;
+        let p1 = af_malloc(24 as wrap usize);
+        af_memcpy(p1, ?stamp, 8);
+        af_memcpy(p1 + 8, ?stamp, 8);
+        af_memcpy(p1 + 16, ?stamp, 8);
+        let p2 = af_malloc(24 as wrap usize);
+        af_memcpy(p2, ?stamp, 8);
+        af_memcpy(p2 + 8, ?stamp, 8);
+        af_memcpy(p2 + 16, ?stamp, 8);
+        let p3 = af_malloc(24 as wrap usize);
+        af_memcpy(p3, ?stamp, 8);
+        af_memcpy(p3 + 8, ?stamp, 8);
+        af_memcpy(p3 + 16, ?stamp, 8);
+        af_free(p1);
+        af_free(p2);
+        af_free(p3);
+    };
+};
+
+unique class Victim {
+    Target first = $first;
+    Target second = $second;
+    Trigger third = $third;
+
+    fn init(Target &&first, Target &&second, Trigger &&third) {
+        return my;
+    };
+};
+
+fn runCase() -> int {
+    let victim = box.own(new Victim(
+        new Target(new uni_string("first")),
+        new Target(new uni_string("second")),
+        new Trigger(new uni_string("trigger"))));
+    return 0;
+};
+
+fn main() -> int {
+    i32 a = runCase();
+    if a != 0 {
+        return a;
+    };
+    i32 b = runCase();
+    if b != 0 {
+        return b;
+    };
+    return runCase();
+};

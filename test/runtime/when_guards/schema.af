@@ -1,0 +1,81 @@
+.needs <std>
+import owned from "Memory";
+import {own} from "Memory" under box;
+import uni_string from "uni_string";
+import vector from "Collections/Vector";
+
+// The production shape from finding #22: a schema class shaped like
+// aflat_db's TableSchema (a string plus two vectors of unique element
+// classes), held by owned<T> and created/dropped repeatedly, the way
+// the server's API-key table setup decodes catalog entries. Before the
+// fix, owned<TableSchema>::del freed the schema before running its
+// destructor; the destructor's field reads then raced the allocator's
+// reuse of the chunk and crashed aflat.app's key minting in production.
+
+unique class ColumnLike {
+    uni_string name = $name;
+    i32 typeTag = typeTag;
+    bool nullable = nullable;
+
+    fn init(uni_string &&name, i32 typeTag, bool nullable) {
+        return my;
+    };
+};
+
+unique class IndexLike {
+    uni_string name = $name;
+    i32 column = column;
+    bool _unique = _unique;
+
+    fn init(uni_string &&name, i32 column, bool _unique) {
+        return my;
+    };
+};
+
+unique class SchemaLike {
+    uni_string name = $name;
+    vector::<ColumnLike> columns = $columns;
+    vector::<IndexLike> indexes = $indexes;
+
+    fn init(uni_string &&name, vector::<ColumnLike> &&columns,
+            vector::<IndexLike> &&indexes) {
+        return my;
+    };
+};
+
+fn buildAndDrop() -> int {
+    let columns = [
+        new ColumnLike(new uni_string("id"), 4, false),
+        new ColumnLike(new uni_string("keyHash"), 4, false),
+        new ColumnLike(new uni_string("label"), 4, false),
+        new ColumnLike(new uni_string("created"), 2, false),
+        new ColumnLike(new uni_string("expires"), 2, false),
+        new ColumnLike(new uni_string("lastUsed"), 2, false),
+        new ColumnLike(new uni_string("revoked"), 3, false),
+        new ColumnLike(new uni_string("hourWindow"), 2, false),
+        new ColumnLike(new uni_string("hourCount"), 1, false),
+        new ColumnLike(new uni_string("dayWindow"), 2, false),
+        new ColumnLike(new uni_string("dayCount"), 1, false),
+    ];
+    let indexes = new vector::<IndexLike>();
+    indexes.push_back(new IndexLike(new uni_string("by_id"), 0, true));
+    indexes.push_back(new IndexLike(new uni_string("by_hash"), 1, true));
+    let schema = box.own(new SchemaLike(
+        new uni_string("api_keys"), $columns, $indexes));
+    if schema.view().columns.count() != 11 {
+        return 1;
+    };
+    if schema.view().indexes.count() != 2 {
+        return 2;
+    };
+    return 0;
+};
+
+fn main() -> int {
+    mutable i32 total = 0;
+    for mutable i32 i = 0; i < 50; i = i + 1 {
+        i32 rc = buildAndDrop();
+        total = total + rc;
+    };
+    return total;
+};
