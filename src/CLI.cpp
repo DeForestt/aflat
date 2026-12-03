@@ -11,6 +11,7 @@ bool parseCommandLine(int argc, char **argv, CommandLineOptions &opts) {
                                  {"debug", no_argument, nullptr, 'd'},
                                  {"quiet", no_argument, nullptr, 'q'},
                                  {"jobs", no_argument, nullptr, 'j'},
+                                 {"no-jobs", no_argument, nullptr, 1001},
                                  {"trace-alerts", no_argument, nullptr, 't'},
                                  {"config", required_argument, nullptr, 'c'},
                                  {"name", required_argument, nullptr, 'n'},
@@ -37,6 +38,9 @@ bool parseCommandLine(int argc, char **argv, CommandLineOptions &opts) {
       break;
     case 'j':
       opts.concurrent = true;
+      break;
+    case 1001:
+      opts.concurrent = false;
       break;
     case 't':
       opts.traceAlerts = true;
@@ -114,6 +118,7 @@ void printUsage(const char *prog) {
       << "  -C, --clean-cache   Remove build cache\n"
       << "  -N, --no-cache      Disable cache for this run\n"
       << "  -j, --jobs         Enable concurrent module builds\n"
+      << "      --no-jobs      Disable concurrent module builds\n"
       << "  -L, --lib           Create a library project with make\n"
       << "      --coverage      Collect source line coverage when testing\n"
       << "  -h, --help          Display this help message\n";

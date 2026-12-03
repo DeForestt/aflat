@@ -1,4 +1,5 @@
 #include "CLI.hpp"
+#include "Configs.hpp"
 #include "catch.hpp"
 
 #include <cstdlib>
@@ -69,6 +70,27 @@ TEST_CASE("CLI concurrent build flag", "[cli]") {
   REQUIRE(parseCommandLine(3, (char **)argv, opts));
   REQUIRE(opts.concurrent == true);
   REQUIRE(opts.command == "build");
+}
+
+TEST_CASE("CLI concurrency overrides project configuration", "[cli][Configs]") {
+  auto config = cfg::getConfig("[build]\nconcurrent = true\n");
+  const char *argv[] = {"aflat", "--no-jobs", "build"};
+  CommandLineOptions opts;
+  REQUIRE(parseCommandLine(3, (char **)argv, opts));
+  REQUIRE_FALSE(opts.concurrent.value_or(config.concurrent));
+
+  config = cfg::getConfig("[build]\nconcurrent = false\n");
+  const char *enabled[] = {"aflat", "-j", "build"};
+  CommandLineOptions enabledOpts;
+  REQUIRE(parseCommandLine(3, (char **)enabled, enabledOpts));
+  REQUIRE(enabledOpts.concurrent.value_or(config.concurrent));
+
+  const char *defaults[] = {"aflat", "build"};
+  CommandLineOptions defaultOpts;
+  REQUIRE(parseCommandLine(2, (char **)defaults, defaultOpts));
+  REQUIRE_FALSE(defaultOpts.concurrent.value_or(config.concurrent));
+  config.concurrent = true;
+  REQUIRE(defaultOpts.concurrent.value_or(config.concurrent));
 }
 
 TEST_CASE("CLI coverage flag", "[cli][coverage]") {

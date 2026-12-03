@@ -99,6 +99,12 @@ binary as well as an optional `[dependencies]` section for additional modules.
 aflat build
 ```
 
+Module builds run sequentially by default. Set `concurrent = true` in the
+`[build]` section to enable concurrent builds. `aflat -j build` enables them
+for one invocation, while `aflat --no-jobs build` disables them even if the
+config enables them. Concurrent builds currently start all modules at once and
+can require substantially more memory.
+
 ### Including dependencies
 Add modules under `[dependencies]` in `aflat.cfg`. Each entry can be a relative
 path to a `.af` file or a Git repository URL. Use `aflat install <repo>` to clone
