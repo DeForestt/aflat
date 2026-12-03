@@ -26,9 +26,11 @@
 
 #include "CodeGenerator/CodeGenerator.hpp"
 #include "CodeGenerator/Scope/ScopeManager.hpp"
+#include "CodeGenerator/Utils.hpp"
 #include "Configs.hpp"
 #include "ErrorReporter.hpp"
 #include "Exceptions.hpp"
+#include "ModuleId.hpp"
 #include "Parser/AST/Statements/Import.hpp"
 #include "Parser/Lower.hpp"
 #include "Parser/Parser.hpp"
@@ -783,7 +785,11 @@ void collectStatementSymbols(ast::Statement *stmt, SemanticSymbolSets &symbols,
 
 void collectTypeNames(parse::Parser &parser, SemanticSymbolSets &symbols) {
   for (const auto &type : parser.getTypeList()) {
-    auto name = stripGenerics(type.typeName);
+    // Display names stay as written in the file (bare, or "alias.Name"
+    // for a namespaced import); the entry's identity is qualified.
+    auto name = stripGenerics(type.keyName.empty()
+                                  ? moduleid::bareClassName(type.typeName)
+                                  : type.keyName);
     if (!name.empty())
       symbols.types.insert(name);
   }
@@ -973,7 +979,8 @@ JsonValue::Array memberCompletionItems(const DocumentIndex &index,
   std::unordered_set<std::string> seen;
   for (const auto &symbol : index.symbols) {
     if (!symbol.isPublic || symbol.container.empty() ||
-        stripGenerics(symbol.container) != receiverType ||
+        moduleid::bareClassName(stripGenerics(symbol.container)) !=
+            moduleid::bareClassName(receiverType) ||
         (!context.prefix.empty() &&
          symbol.name.rfind(context.prefix, 0) != 0) ||
         !seen.insert(symbol.name + "\n" + symbol.signature).second)
@@ -999,7 +1006,9 @@ TokenSpan defaultSpanForName(const std::string &name) {
 }
 
 std::string typeName(const ast::Type &type) {
-  return type.typeName.empty() ? "void" : type.typeName;
+  // Index details, signatures, and hints display bare type names;
+  // qualified identities are an internal spelling.
+  return type.typeName.empty() ? "void" : moduleid::bareTypeName(type.typeName);
 }
 
 std::string trimSignatureWhitespace(std::string value) {
@@ -1123,13 +1132,14 @@ std::string inferExpressionType(ast::Expr *expr, const DocumentIndex &index,
   if (!expr->typeCast.empty())
     return expr->typeCast;
   if (auto *value = dynamic_cast<ast::NewExpr *>(expr)) {
-    std::string result = value->type.typeName;
+    // Inferred types are display text: strip module qualification.
+    std::string result = moduleid::bareTypeName(value->type.typeName);
     if (!value->templateTypes.empty()) {
       result += "::<";
       for (size_t i = 0; i < value->templateTypes.size(); ++i) {
         if (i != 0)
           result += ", ";
-        result += value->templateTypes[i];
+        result += moduleid::bareTypeName(value->templateTypes[i]);
       }
       result += ">";
     }
@@ -1619,6 +1629,9 @@ void indexFileRecursive(const std::string &uri, const std::string &text,
     auto tokens = scanner.Scan(preprocessed);
     tokens.invert();
     parse::Parser parser;
+    if (moduleid::libSrcRoot().empty())
+      moduleid::configure(gen::utils::getLibPath("src"), currentDir);
+    parser.setModuleInfo(moduleid::moduleIdForFile(path), currentDir);
     auto *stmt = parser.parseStmt(tokens);
     std::vector<ast::Import *> imports;
     collectImports(stmt, imports);
@@ -2237,9 +2250,18 @@ DocumentAnalysis analyzeDocument(const std::string &uri,
     tokens = scanner.Scan(preprocessed);
     tokens.invert();
     parse::Parser parser(cfg::Mutability::Strict);
+    if (moduleid::libSrcRoot().empty())
+      moduleid::configure(gen::utils::getLibPath("src"), currentDir);
+    parser.setModuleInfo(moduleid::moduleIdForFile(path), currentDir);
     auto *stmt = parser.parseStmt(tokens);
     auto lower = parse::lower::Lowerer(stmt);
     stmt = lower.result();
+    try {
+      parser.resolveFileTypes(stmt);
+    } catch (err::Exception &) {
+      // Ambiguity diagnostics surface through code generation below;
+      // keep analysis running on the unresolved tree.
+    }
 
     auto moduleId = std::filesystem::path(path).stem().string();
     gen::CodeGenerator generator(moduleId, parser, text, currentDir, path);
@@ -2250,7 +2272,9 @@ DocumentAnalysis analyzeDocument(const std::string &uri,
                                           int line) {
       if (!reportedFile.empty() && pathFromUri(reportedFile) != path)
         return;
-      const auto inferredName = typeName(inferredType);
+      // Hints and symbol details display bare names; the qualified
+      // identity is internal.
+      const auto inferredName = moduleid::bareTypeName(typeName(inferredType));
       if (identifier.empty() || inferredName.empty() || inferredName == "let")
         return;
       const int sourceLine = std::max(0, line - 1);

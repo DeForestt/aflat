@@ -1,36 +1,36 @@
-.weak	pub_vector__std__generic__start__u32__std__generic__end___set
-.weak	pub_raw_buffer__std__generic__start__u32__std__generic__end___replace
-.weak	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
-.weak	pub_option__std__generic__start__u32__std__generic__end___unwrap
-.weak	pub_vector__std__generic__start__u32__std__generic__end___get
-.weak	pub_raw_buffer__std__generic__start__u32__std__generic__end___read
-.weak	pub_result__std__generic__start__u32__std__generic__end___del
-.weak	pub_option__std__generic__start__u32__std__generic__end___del
-.weak	pub_vector__std__generic__start__u32__std__generic__end___push_back
-.weak	pub_raw_buffer__std__generic__start__u32__std__generic__end___write
-.weak	pub_raw_buffer__std__generic__start__u32__std__generic__end___grow
-.weak	pub_option__std__generic__start__byte__std__generic__end___unwrap
-.weak	pub_vector__std__generic__start__byte__std__generic__end___get
-.weak	pub_raw_buffer__std__generic__start__byte__std__generic__end___read
-.weak	pub_result__std__generic__start__byte__std__generic__end___del
-.weak	pub_option__std__generic__start__byte__std__generic__end___del
-.weak	pub_vector__std__generic__start__u32__std__generic__end___init
-.weak	pub_raw_buffer__std__generic__start__u32__std__generic__end___init
-.weak	pub_vector__std__generic__start__u32__std__generic__end___del
-.weak	pub_raw_buffer__std__generic__start__u32__std__generic__end___del
-.weak	pub_vector__std__generic__start__byte__std__generic__end___count
-.weak	pub_vector__std__generic__start__byte__std__generic__end___push_back
-.weak	pub_result__std__generic__start__bool__std__generic__end___unwrap
-.weak	pub_raw_buffer__std__generic__start__byte__std__generic__end___write
-.weak	pub_result__std__generic__start__adr__std__generic__end___del
-.weak	pub_result__std__generic__start__bool__std__generic__end___expect
-.weak	pub_result__std__generic__start__bool__std__generic__end___isOk
-.weak	pub_raw_buffer__std__generic__start__byte__std__generic__end___grow
-.weak	pub_result__std__generic__start__bool__std__generic__end___del
-.weak	pub_vector__std__generic__start__byte__std__generic__end___init
-.weak	pub_raw_buffer__std__generic__start__byte__std__generic__end___init
-.weak	pub_vector__std__generic__start__byte__std__generic__end___del
-.weak	pub_raw_buffer__std__generic__start__byte__std__generic__end___del
+.weak	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___set
+.weak	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___replace
+.weak	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+.weak	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
+.weak	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
+.weak	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___read
+.weak	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del
+.weak	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del
+.weak	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
+.weak	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___write
+.weak	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___grow
+.weak	pub_Utils$option$option__std__generic__start__byte__std__generic__end___unwrap
+.weak	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___get
+.weak	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___read
+.weak	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del
+.weak	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del
+.weak	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___init
+.weak	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___init
+.weak	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del
+.weak	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___del
+.weak	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___count
+.weak	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___push_back
+.weak	pub_Utils$result$result__std__generic__start__bool__std__generic__end___unwrap
+.weak	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___write
+.weak	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del
+.weak	pub_Utils$result$result__std__generic__start__bool__std__generic__end___expect
+.weak	pub_Utils$result$result__std__generic__start__bool__std__generic__end___isOk
+.weak	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___grow
+.weak	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del
+.weak	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___init
+.weak	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___init
+.weak	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___del
+.weak	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___del
 .global	Crypto.uuid_v4
 .global	Crypto.sha_256
 .global	sha_256_compress
@@ -41,7 +41,7 @@
 
 .text
 
-pub_RefCounted_init:
+pub_Memory$RefCounted_init:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -85,7 +85,7 @@ sha_256_pad:
 	pushq	%rdx
 	movq	%rdi,-32(%rbp)
 	movq	-32(%rbp),%rdi
-	call	pub_uni_string_len
+	call	pub_uni_string$uni_string_len
 	popq	%rdx
 	popq	%rdi
 	salq	$32,%rax
@@ -110,7 +110,7 @@ sha_256_pad:
 	movq	%rdi,-120(%rbp)
 	pushq	%rdx
 	movq	$0,%rsi
-	call	pub_vector__std__generic__start__byte__std__generic__end___init
+	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___init
 	popq	%rdx
 	popq	%rdi
 	movq	-120(%rbp),%rax
@@ -119,7 +119,7 @@ sha_256_pad:
 	movq	%rcx,(%rax)
 	lea	-88(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_vector__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
 	lea	-88(%rbp),%rax
@@ -150,7 +150,7 @@ sha_256_pad:
 	movl	%eax,%esi
 	movl	-168(%rbp),%esi
 	movq	-164(%rbp),%rdi
-	call	pub_uni_string_at
+	call	pub_uni_string$uni_string_at
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -159,7 +159,7 @@ sha_256_pad:
 	movb	%al,%sil
 	movb	-169(%rbp),%sil
 	movq	-156(%rbp),%rdi
-	call	pub_vector__std__generic__start__byte__std__generic__end___push_back
+	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -186,7 +186,7 @@ sha_256_pad:
 	pushq	%rdx
 	movq	%rdi,-148(%rbp)
 	movq	-148(%rbp),%rdi
-	call	pub_uni_string_len
+	call	pub_uni_string$uni_string_len
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,%edx
@@ -211,7 +211,7 @@ sha_256_pad:
 	movb	%al,%sil
 	movb	-137(%rbp),%sil
 	movq	-136(%rbp),%rdi
-	call	pub_vector__std__generic__start__byte__std__generic__end___push_back
+	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -231,7 +231,7 @@ sha_256_pad:
 	movb	%al,%sil
 	movb	-154(%rbp),%sil
 	movq	-153(%rbp),%rdi
-	call	pub_vector__std__generic__start__byte__std__generic__end___push_back
+	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -249,7 +249,7 @@ sha_256_pad:
 	pushq	%rdx
 	movq	%rdi,-185(%rbp)
 	movq	-185(%rbp),%rdi
-	call	pub_vector__std__generic__start__byte__std__generic__end___count
+	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___count
 	popq	%rdx
 	popq	%rdi
 	pushq	%rax
@@ -300,7 +300,7 @@ sha_256_pad:
 	movb	%al,%sil
 	movb	-222(%rbp),%sil
 	movq	-221(%rbp),%rdi
-	call	pub_vector__std__generic__start__byte__std__generic__end___push_back
+	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -476,7 +476,7 @@ sha_256_schedule:
 	movq	%rdi,-104(%rbp)
 	pushq	%rdx
 	movq	$0,%rsi
-	call	pub_vector__std__generic__start__u32__std__generic__end___init
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___init
 	popq	%rdx
 	popq	%rdi
 	movq	-104(%rbp),%rax
@@ -485,7 +485,7 @@ sha_256_schedule:
 	movq	%rcx,(%rax)
 	lea	-72(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_vector__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
 	lea	-72(%rbp),%rax
@@ -531,7 +531,7 @@ sha_256_schedule:
 	movq	%rcx,(%rax)
 	lea	-160(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-136(%rbp)
 	lea	-160(%rbp),%rax
@@ -543,7 +543,7 @@ sha_256_schedule:
 	movq	-200(%rbp),%rdx
 	movq	-152(%rbp),%rsi
 	movq	-192(%rbp),%rdi
-	call	pub_vector__std__generic__start__byte__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -555,7 +555,7 @@ sha_256_schedule:
 	pushq	%rdx
 	movq	%rdi,-216(%rbp)
 	movq	-216(%rbp),%rdi
-	call	pub_option__std__generic__start__byte__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__byte__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movb	%al,-217(%rbp)
@@ -575,7 +575,7 @@ sha_256_schedule:
 	movq	%rcx,(%rax)
 	lea	-234(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-136(%rbp)
 	lea	-234(%rbp),%rax
@@ -595,7 +595,7 @@ sha_256_schedule:
 	movq	-274(%rbp),%rdx
 	movq	-226(%rbp),%rsi
 	movq	-266(%rbp),%rdi
-	call	pub_vector__std__generic__start__byte__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -607,7 +607,7 @@ sha_256_schedule:
 	pushq	%rdx
 	movq	%rdi,-290(%rbp)
 	movq	-290(%rbp),%rdi
-	call	pub_option__std__generic__start__byte__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__byte__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movb	%al,-291(%rbp)
@@ -627,7 +627,7 @@ sha_256_schedule:
 	movq	%rcx,(%rax)
 	lea	-308(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-136(%rbp)
 	lea	-308(%rbp),%rax
@@ -647,7 +647,7 @@ sha_256_schedule:
 	movq	-348(%rbp),%rdx
 	movq	-300(%rbp),%rsi
 	movq	-340(%rbp),%rdi
-	call	pub_vector__std__generic__start__byte__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -659,7 +659,7 @@ sha_256_schedule:
 	pushq	%rdx
 	movq	%rdi,-364(%rbp)
 	movq	-364(%rbp),%rdi
-	call	pub_option__std__generic__start__byte__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__byte__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movb	%al,-365(%rbp)
@@ -679,7 +679,7 @@ sha_256_schedule:
 	movq	%rcx,(%rax)
 	lea	-382(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-136(%rbp)
 	lea	-382(%rbp),%rax
@@ -699,7 +699,7 @@ sha_256_schedule:
 	movq	-422(%rbp),%rdx
 	movq	-374(%rbp),%rsi
 	movq	-414(%rbp),%rdi
-	call	pub_vector__std__generic__start__byte__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -711,7 +711,7 @@ sha_256_schedule:
 	pushq	%rdx
 	movq	%rdi,-438(%rbp)
 	movq	-438(%rbp),%rdi
-	call	pub_option__std__generic__start__byte__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__byte__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movb	%al,-439(%rbp)
@@ -804,7 +804,7 @@ sha_256_schedule:
 	movl	%eax,%esi
 	movl	-468(%rbp),%esi
 	movq	-464(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -867,7 +867,7 @@ sha_256_schedule:
 	movq	%rcx,(%rax)
 	lea	-152(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-136(%rbp)
 	lea	-152(%rbp),%rax
@@ -887,7 +887,7 @@ sha_256_schedule:
 	movq	-192(%rbp),%rdx
 	movq	-144(%rbp),%rsi
 	movq	-184(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -899,7 +899,7 @@ sha_256_schedule:
 	pushq	%rdx
 	movq	%rdi,-208(%rbp)
 	movq	-208(%rbp),%rdi
-	call	pub_option__std__generic__start__u32__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,-212(%rbp)
@@ -919,7 +919,7 @@ sha_256_schedule:
 	movq	%rcx,(%rax)
 	lea	-232(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-136(%rbp)
 	lea	-232(%rbp),%rax
@@ -939,7 +939,7 @@ sha_256_schedule:
 	movq	-272(%rbp),%rdx
 	movq	-224(%rbp),%rsi
 	movq	-264(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -951,7 +951,7 @@ sha_256_schedule:
 	pushq	%rdx
 	movq	%rdi,-288(%rbp)
 	movq	-288(%rbp),%rdi
-	call	pub_option__std__generic__start__u32__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,-292(%rbp)
@@ -1103,7 +1103,7 @@ sha_256_schedule:
 	movq	%rcx,(%rax)
 	lea	-368(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-136(%rbp)
 	lea	-368(%rbp),%rax
@@ -1123,7 +1123,7 @@ sha_256_schedule:
 	movq	-408(%rbp),%rdx
 	movq	-360(%rbp),%rsi
 	movq	-400(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -1135,7 +1135,7 @@ sha_256_schedule:
 	pushq	%rdx
 	movq	%rdi,-424(%rbp)
 	movq	-424(%rbp),%rdi
-	call	pub_option__std__generic__start__u32__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,-428(%rbp)
@@ -1155,7 +1155,7 @@ sha_256_schedule:
 	movq	%rcx,(%rax)
 	lea	-448(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-136(%rbp)
 	lea	-448(%rbp),%rax
@@ -1175,7 +1175,7 @@ sha_256_schedule:
 	movq	-488(%rbp),%rdx
 	movq	-440(%rbp),%rsi
 	movq	-480(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -1187,7 +1187,7 @@ sha_256_schedule:
 	pushq	%rdx
 	movq	%rdi,-504(%rbp)
 	movq	-504(%rbp),%rdi
-	call	pub_option__std__generic__start__u32__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,-508(%rbp)
@@ -1241,7 +1241,7 @@ sha_256_schedule:
 	movl	%eax,%esi
 	movl	-532(%rbp),%esi
 	movq	-528(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1358,7 +1358,7 @@ sha_256_compress:
 	movq	%rax,%rdi
 	pushq	%rdx
 	movq	$0,%rsi
-	call	pub_vector__std__generic__start__u32__std__generic__end___init
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___init
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,-48(%rbp)
@@ -1374,7 +1374,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-60(%rbp),%esi
 	movq	-56(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1391,7 +1391,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-80(%rbp),%esi
 	movq	-76(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1408,7 +1408,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-100(%rbp),%esi
 	movq	-96(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1425,7 +1425,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-120(%rbp),%esi
 	movq	-116(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1442,7 +1442,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-140(%rbp),%esi
 	movq	-136(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1459,7 +1459,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-160(%rbp),%esi
 	movq	-156(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1476,7 +1476,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-180(%rbp),%esi
 	movq	-176(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1493,7 +1493,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-200(%rbp),%esi
 	movq	-196(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1510,7 +1510,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-220(%rbp),%esi
 	movq	-216(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1527,7 +1527,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-240(%rbp),%esi
 	movq	-236(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1544,7 +1544,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-260(%rbp),%esi
 	movq	-256(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1561,7 +1561,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-280(%rbp),%esi
 	movq	-276(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1578,7 +1578,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-300(%rbp),%esi
 	movq	-296(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1595,7 +1595,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-320(%rbp),%esi
 	movq	-316(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1612,7 +1612,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-340(%rbp),%esi
 	movq	-336(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1629,7 +1629,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-360(%rbp),%esi
 	movq	-356(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1646,7 +1646,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-380(%rbp),%esi
 	movq	-376(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1663,7 +1663,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-400(%rbp),%esi
 	movq	-396(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1680,7 +1680,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-420(%rbp),%esi
 	movq	-416(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1697,7 +1697,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-440(%rbp),%esi
 	movq	-436(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1714,7 +1714,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-460(%rbp),%esi
 	movq	-456(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1731,7 +1731,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-480(%rbp),%esi
 	movq	-476(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1748,7 +1748,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-500(%rbp),%esi
 	movq	-496(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1765,7 +1765,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-520(%rbp),%esi
 	movq	-516(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1782,7 +1782,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-540(%rbp),%esi
 	movq	-536(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1799,7 +1799,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-560(%rbp),%esi
 	movq	-556(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1816,7 +1816,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-580(%rbp),%esi
 	movq	-576(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1833,7 +1833,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-600(%rbp),%esi
 	movq	-596(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1850,7 +1850,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-620(%rbp),%esi
 	movq	-616(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1867,7 +1867,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-640(%rbp),%esi
 	movq	-636(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1884,7 +1884,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-660(%rbp),%esi
 	movq	-656(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1901,7 +1901,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-680(%rbp),%esi
 	movq	-676(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1918,7 +1918,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-700(%rbp),%esi
 	movq	-696(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1935,7 +1935,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-720(%rbp),%esi
 	movq	-716(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1952,7 +1952,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-740(%rbp),%esi
 	movq	-736(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1969,7 +1969,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-760(%rbp),%esi
 	movq	-756(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -1986,7 +1986,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-780(%rbp),%esi
 	movq	-776(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2003,7 +2003,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-800(%rbp),%esi
 	movq	-796(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2020,7 +2020,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-820(%rbp),%esi
 	movq	-816(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2037,7 +2037,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-840(%rbp),%esi
 	movq	-836(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2054,7 +2054,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-860(%rbp),%esi
 	movq	-856(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2071,7 +2071,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-880(%rbp),%esi
 	movq	-876(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2088,7 +2088,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-900(%rbp),%esi
 	movq	-896(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2105,7 +2105,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-920(%rbp),%esi
 	movq	-916(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2122,7 +2122,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-940(%rbp),%esi
 	movq	-936(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2139,7 +2139,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-960(%rbp),%esi
 	movq	-956(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2156,7 +2156,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-980(%rbp),%esi
 	movq	-976(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2173,7 +2173,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-1000(%rbp),%esi
 	movq	-996(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2190,7 +2190,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-1020(%rbp),%esi
 	movq	-1016(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2207,7 +2207,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-1040(%rbp),%esi
 	movq	-1036(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2224,7 +2224,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-1060(%rbp),%esi
 	movq	-1056(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2241,7 +2241,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-1080(%rbp),%esi
 	movq	-1076(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2258,7 +2258,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-1100(%rbp),%esi
 	movq	-1096(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2275,7 +2275,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-1120(%rbp),%esi
 	movq	-1116(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2292,7 +2292,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-1140(%rbp),%esi
 	movq	-1136(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2309,7 +2309,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-1160(%rbp),%esi
 	movq	-1156(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2326,7 +2326,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-1180(%rbp),%esi
 	movq	-1176(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2343,7 +2343,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-1200(%rbp),%esi
 	movq	-1196(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2360,7 +2360,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-1220(%rbp),%esi
 	movq	-1216(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2377,7 +2377,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-1240(%rbp),%esi
 	movq	-1236(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2394,7 +2394,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-1260(%rbp),%esi
 	movq	-1256(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2411,7 +2411,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-1280(%rbp),%esi
 	movq	-1276(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2428,7 +2428,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-1300(%rbp),%esi
 	movq	-1296(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2445,7 +2445,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-1320(%rbp),%esi
 	movq	-1316(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -2464,7 +2464,7 @@ sha_256_compress:
 	movq	%rcx,(%rax)
 	lea	-1344(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
 	lea	-1344(%rbp),%rax
@@ -2475,7 +2475,7 @@ sha_256_compress:
 	movq	-1384(%rbp),%rdx
 	movq	-1336(%rbp),%rsi
 	movq	-1376(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -2487,7 +2487,7 @@ sha_256_compress:
 	pushq	%rdx
 	movq	%rdi,-1400(%rbp)
 	movq	-1400(%rbp),%rdi
-	call	pub_option__std__generic__start__u32__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,-1404(%rbp)
@@ -2507,7 +2507,7 @@ sha_256_compress:
 	movq	%rcx,(%rax)
 	lea	-1424(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
 	lea	-1424(%rbp),%rax
@@ -2518,7 +2518,7 @@ sha_256_compress:
 	movq	-1464(%rbp),%rdx
 	movq	-1416(%rbp),%rsi
 	movq	-1456(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -2530,7 +2530,7 @@ sha_256_compress:
 	pushq	%rdx
 	movq	%rdi,-1480(%rbp)
 	movq	-1480(%rbp),%rdi
-	call	pub_option__std__generic__start__u32__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,-1484(%rbp)
@@ -2550,7 +2550,7 @@ sha_256_compress:
 	movq	%rcx,(%rax)
 	lea	-1504(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
 	lea	-1504(%rbp),%rax
@@ -2561,7 +2561,7 @@ sha_256_compress:
 	movq	-1544(%rbp),%rdx
 	movq	-1496(%rbp),%rsi
 	movq	-1536(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -2573,7 +2573,7 @@ sha_256_compress:
 	pushq	%rdx
 	movq	%rdi,-1560(%rbp)
 	movq	-1560(%rbp),%rdi
-	call	pub_option__std__generic__start__u32__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,-1564(%rbp)
@@ -2593,7 +2593,7 @@ sha_256_compress:
 	movq	%rcx,(%rax)
 	lea	-1584(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
 	lea	-1584(%rbp),%rax
@@ -2604,7 +2604,7 @@ sha_256_compress:
 	movq	-1624(%rbp),%rdx
 	movq	-1576(%rbp),%rsi
 	movq	-1616(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -2616,7 +2616,7 @@ sha_256_compress:
 	pushq	%rdx
 	movq	%rdi,-1640(%rbp)
 	movq	-1640(%rbp),%rdi
-	call	pub_option__std__generic__start__u32__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,-1644(%rbp)
@@ -2636,7 +2636,7 @@ sha_256_compress:
 	movq	%rcx,(%rax)
 	lea	-1664(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
 	lea	-1664(%rbp),%rax
@@ -2647,7 +2647,7 @@ sha_256_compress:
 	movq	-1704(%rbp),%rdx
 	movq	-1656(%rbp),%rsi
 	movq	-1696(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -2659,7 +2659,7 @@ sha_256_compress:
 	pushq	%rdx
 	movq	%rdi,-1720(%rbp)
 	movq	-1720(%rbp),%rdi
-	call	pub_option__std__generic__start__u32__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,-1724(%rbp)
@@ -2679,7 +2679,7 @@ sha_256_compress:
 	movq	%rcx,(%rax)
 	lea	-1744(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
 	lea	-1744(%rbp),%rax
@@ -2690,7 +2690,7 @@ sha_256_compress:
 	movq	-1784(%rbp),%rdx
 	movq	-1736(%rbp),%rsi
 	movq	-1776(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -2702,7 +2702,7 @@ sha_256_compress:
 	pushq	%rdx
 	movq	%rdi,-1800(%rbp)
 	movq	-1800(%rbp),%rdi
-	call	pub_option__std__generic__start__u32__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,-1804(%rbp)
@@ -2722,7 +2722,7 @@ sha_256_compress:
 	movq	%rcx,(%rax)
 	lea	-1824(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
 	lea	-1824(%rbp),%rax
@@ -2733,7 +2733,7 @@ sha_256_compress:
 	movq	-1864(%rbp),%rdx
 	movq	-1816(%rbp),%rsi
 	movq	-1856(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -2745,7 +2745,7 @@ sha_256_compress:
 	pushq	%rdx
 	movq	%rdi,-1880(%rbp)
 	movq	-1880(%rbp),%rdi
-	call	pub_option__std__generic__start__u32__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,-1884(%rbp)
@@ -2765,7 +2765,7 @@ sha_256_compress:
 	movq	%rcx,(%rax)
 	lea	-1904(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
 	lea	-1904(%rbp),%rax
@@ -2776,7 +2776,7 @@ sha_256_compress:
 	movq	-1944(%rbp),%rdx
 	movq	-1896(%rbp),%rsi
 	movq	-1936(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -2788,7 +2788,7 @@ sha_256_compress:
 	pushq	%rdx
 	movq	%rdi,-1960(%rbp)
 	movq	-1960(%rbp),%rdi
-	call	pub_option__std__generic__start__u32__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,-1964(%rbp)
@@ -2927,7 +2927,7 @@ sha_256_compress:
 	movq	%rcx,(%rax)
 	lea	-2052(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-1992(%rbp)
 	lea	-2052(%rbp),%rax
@@ -2939,7 +2939,7 @@ sha_256_compress:
 	movq	-2092(%rbp),%rdx
 	movq	-2044(%rbp),%rsi
 	movq	-2084(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -2951,7 +2951,7 @@ sha_256_compress:
 	pushq	%rdx
 	movq	%rdi,-2108(%rbp)
 	movq	-2108(%rbp),%rdi
-	call	pub_option__std__generic__start__u32__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,-2112(%rbp)
@@ -2971,7 +2971,7 @@ sha_256_compress:
 	movq	%rcx,(%rax)
 	lea	-2132(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-1992(%rbp)
 	lea	-2132(%rbp),%rax
@@ -2983,7 +2983,7 @@ sha_256_compress:
 	movq	-2172(%rbp),%rdx
 	movq	-2124(%rbp),%rsi
 	movq	-2164(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -2995,7 +2995,7 @@ sha_256_compress:
 	pushq	%rdx
 	movq	%rdi,-2188(%rbp)
 	movq	-2188(%rbp),%rdi
-	call	pub_option__std__generic__start__u32__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,-2192(%rbp)
@@ -3282,7 +3282,7 @@ sha_256_compress:
 	movq	%rdi,-2040(%rbp)
 	pushq	%rdx
 	movq	$0,%rsi
-	call	pub_vector__std__generic__start__u32__std__generic__end___init
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___init
 	popq	%rdx
 	popq	%rdi
 	movq	-2040(%rbp),%rax
@@ -3291,7 +3291,7 @@ sha_256_compress:
 	movq	%rcx,(%rax)
 	lea	-2008(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_vector__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
 	lea	-2008(%rbp),%rax
@@ -3310,7 +3310,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-2060(%rbp),%esi
 	movq	-2056(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -3328,7 +3328,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-2072(%rbp),%esi
 	movq	-2068(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -3346,7 +3346,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-2084(%rbp),%esi
 	movq	-2080(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -3364,7 +3364,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-2096(%rbp),%esi
 	movq	-2092(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -3382,7 +3382,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-2108(%rbp),%esi
 	movq	-2104(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -3400,7 +3400,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-2120(%rbp),%esi
 	movq	-2116(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -3418,7 +3418,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-2132(%rbp),%esi
 	movq	-2128(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -3436,7 +3436,7 @@ sha_256_compress:
 	movl	%eax,%esi
 	movl	-2144(%rbp),%esi
 	movq	-2140(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -3480,7 +3480,7 @@ L_4797221630215650:
 	pushq	%rdx
 	lea	-1328(%rbp),%rax
 	movq	(%rax),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___del
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del
 	popq	%rdx
 	popq	%rdi
 	popq	%rax
@@ -3513,7 +3513,7 @@ L_4797221630215650:
 	pushq	%rdx
 	lea	-1328(%rbp),%rax
 	movq	(%rax),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___del
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del
 	popq	%rdx
 	popq	%rdi
 	popq	%rax
@@ -3545,7 +3545,7 @@ sha_256:
 	movq	%rcx,(%rax)
 	lea	-64(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_vector__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
 	lea	-64(%rbp),%rax
@@ -3574,7 +3574,7 @@ sha_256:
 	movq	%rax,%rdi
 	pushq	%rdx
 	movq	$0,%rsi
-	call	pub_vector__std__generic__start__u32__std__generic__end___init
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___init
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,-128(%rbp)
@@ -3590,7 +3590,7 @@ sha_256:
 	movl	%eax,%esi
 	movl	-140(%rbp),%esi
 	movq	-136(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -3607,7 +3607,7 @@ sha_256:
 	movl	%eax,%esi
 	movl	-160(%rbp),%esi
 	movq	-156(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -3624,7 +3624,7 @@ sha_256:
 	movl	%eax,%esi
 	movl	-180(%rbp),%esi
 	movq	-176(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -3641,7 +3641,7 @@ sha_256:
 	movl	%eax,%esi
 	movl	-200(%rbp),%esi
 	movq	-196(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -3658,7 +3658,7 @@ sha_256:
 	movl	%eax,%esi
 	movl	-220(%rbp),%esi
 	movq	-216(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -3675,7 +3675,7 @@ sha_256:
 	movl	%eax,%esi
 	movl	-240(%rbp),%esi
 	movq	-236(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -3692,7 +3692,7 @@ sha_256:
 	movl	%eax,%esi
 	movl	-260(%rbp),%esi
 	movq	-256(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -3709,7 +3709,7 @@ sha_256:
 	movl	%eax,%esi
 	movl	-280(%rbp),%esi
 	movq	-276(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -3729,7 +3729,7 @@ sha_256:
 	movq	%rcx,(%rax)
 	lea	-352(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_vector__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-312(%rbp)
 	lea	-352(%rbp),%rax
@@ -3760,7 +3760,7 @@ sha_256:
 	movq	%rcx,(%rax)
 	lea	-448(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_vector__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-312(%rbp)
 	lea	-448(%rbp),%rax
@@ -3802,7 +3802,7 @@ sha_256:
 	movq	%rcx,(%rax)
 	lea	-544(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-528(%rbp)
 	lea	-544(%rbp),%rax
@@ -3814,7 +3814,7 @@ sha_256:
 	movq	-584(%rbp),%rdx
 	movq	-536(%rbp),%rsi
 	movq	-576(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -3826,7 +3826,7 @@ sha_256:
 	pushq	%rdx
 	movq	%rdi,-600(%rbp)
 	movq	-600(%rbp),%rdi
-	call	pub_option__std__generic__start__u32__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,-604(%rbp)
@@ -3846,7 +3846,7 @@ sha_256:
 	movq	%rcx,(%rax)
 	lea	-624(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-528(%rbp)
 	lea	-624(%rbp),%rax
@@ -3858,7 +3858,7 @@ sha_256:
 	movq	-664(%rbp),%rdx
 	movq	-616(%rbp),%rsi
 	movq	-656(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -3870,7 +3870,7 @@ sha_256:
 	pushq	%rdx
 	movq	%rdi,-680(%rbp)
 	movq	-680(%rbp),%rdi
-	call	pub_option__std__generic__start__u32__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,-684(%rbp)
@@ -3910,7 +3910,7 @@ sha_256:
 	movq	-712(%rbp),%rsi
 	movl	-716(%rbp),%edx
 	movq	-704(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___set
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___set
 	popq	%rdx
 	popq	%rsi
 	popq	%rdx
@@ -3923,7 +3923,7 @@ sha_256:
 	pushq	%rdx
 	movq	%rdi,-732(%rbp)
 	movq	-732(%rbp),%rdi
-	call	pub_result__std__generic__start__bool__std__generic__end___unwrap
+	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movb	%al,-733(%rbp)
@@ -3932,7 +3932,7 @@ sha_256:
 	pushq	%rdx
 	lea	-724(%rbp),%rax
 	movq	(%rax),%rdi
-	call	pub_result__std__generic__start__bool__std__generic__end___del
+	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del
 	popq	%rdx
 	popq	%rdi
 	popq	%rax
@@ -4020,7 +4020,7 @@ sha_256:
 	pushq	%rdx
 	movq	%rdi,-312(%rbp)
 	movq	-312(%rbp),%rdi
-	call	pub_vector__std__generic__start__byte__std__generic__end___count
+	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___count
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rdx
@@ -4043,7 +4043,7 @@ sha_256:
 	movq	$.strresult.accept.bool634,%rax
 	movq	%rax,%rsi
 	movq	-348(%rbp),%rsi
-	call	pub_uni_string_init
+	call	pub_uni_string$uni_string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -4053,7 +4053,7 @@ sha_256:
 	movq	%rcx,(%rax)
 	lea	-308(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_uni_string_del(%rip),%rcx
+	lea	pub_uni_string$uni_string_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
 	lea	-308(%rbp),%rax
@@ -4069,7 +4069,7 @@ sha_256:
 	movq	$.strresult.accept.bool635,%rax
 	movq	%rax,%rsi
 	movq	-416(%rbp),%rsi
-	call	pub_uni_string_init
+	call	pub_uni_string$uni_string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -4079,7 +4079,7 @@ sha_256:
 	movq	%rcx,(%rax)
 	lea	-376(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_uni_string_del(%rip),%rcx
+	lea	pub_uni_string$uni_string_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
 	lea	-376(%rbp),%rax
@@ -4104,7 +4104,7 @@ sha_256:
 	movq	%rcx,(%rax)
 	lea	-464(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-448(%rbp)
 	lea	-464(%rbp),%rax
@@ -4116,7 +4116,7 @@ sha_256:
 	movq	-504(%rbp),%rdx
 	movq	-456(%rbp),%rsi
 	movq	-496(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___get
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -4128,7 +4128,7 @@ sha_256:
 	pushq	%rdx
 	movq	%rdi,-520(%rbp)
 	movq	-520(%rbp),%rdi
-	call	pub_option__std__generic__start__u32__std__generic__end___unwrap
+	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,-524(%rbp)
@@ -4181,7 +4181,7 @@ sha_256:
 	movl	%eax,%esi
 	movl	-572(%rbp),%esi
 	movq	-568(%rbp),%rdi
-	call	pub_uni_string_at
+	call	pub_uni_string$uni_string_at
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -4190,7 +4190,7 @@ sha_256:
 	movb	%al,%sil
 	movb	-573(%rbp),%sil
 	movq	-560(%rbp),%rdi
-	call	pub_uni_string_push_in_place
+	call	pub_uni_string$uni_string_push_in_place
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -4297,7 +4297,7 @@ L_7821058550738230:
 	pushq	%rdx
 	lea	-288(%rbp),%rax
 	movq	(%rax),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___del
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del
 	popq	%rdx
 	popq	%rdi
 	popq	%rax
@@ -4330,7 +4330,7 @@ L_7821058550738230:
 	pushq	%rdx
 	lea	-288(%rbp),%rax
 	movq	(%rax),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___del
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del
 	popq	%rdx
 	popq	%rdi
 	popq	%rax
@@ -4412,12 +4412,12 @@ uuid_v4:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strresult.reject_ovl4.uni_string669,-236(%rbp)
+	movq	$.strresult.reject_ovl4.uni_string$uni_string669,-236(%rbp)
 	pushq	%rsi
-	movq	$.strresult.reject_ovl4.uni_string669,%rax
+	movq	$.strresult.reject_ovl4.uni_string$uni_string669,%rax
 	movq	%rax,%rsi
 	movq	-236(%rbp),%rsi
-	call	pub_string_init
+	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -4425,7 +4425,7 @@ uuid_v4:
 	pushq	%rsi
 	movq	%rax,%rsi
 	movq	-244(%rbp),%rsi
-	call	pub_Error_init
+	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -4433,7 +4433,7 @@ uuid_v4:
 	pushq	%rdi
 	movq	%rax,%rdi
 	movq	-252(%rbp),%rdi
-	call	result.reject_ovl4.uni_string
+	call	result.reject_ovl4.uni_string$uni_string
 	popq	%rdi
 	popq	%rdx
 	movq	%rax,-260(%rbp)
@@ -4463,7 +4463,7 @@ uuid_v4:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.reject_ovl4.uni_string670
+	je	.Lresult.reject_ovl4.uni_string$uni_string670
 	pushq	%rdx
 	movl	-36(%rbp),%r15d
 	movl	%r15d,-64(%rbp)
@@ -4499,12 +4499,12 @@ uuid_v4:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strresult.reject_ovl4.uni_string688,-256(%rbp)
+	movq	$.strresult.reject_ovl4.uni_string$uni_string688,-256(%rbp)
 	pushq	%rsi
-	movq	$.strresult.reject_ovl4.uni_string688,%rax
+	movq	$.strresult.reject_ovl4.uni_string$uni_string688,%rax
 	movq	%rax,%rsi
 	movq	-256(%rbp),%rsi
-	call	pub_string_init
+	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -4512,7 +4512,7 @@ uuid_v4:
 	pushq	%rsi
 	movq	%rax,%rsi
 	movq	-264(%rbp),%rsi
-	call	pub_Error_init
+	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -4520,18 +4520,18 @@ uuid_v4:
 	pushq	%rdi
 	movq	%rax,%rdi
 	movq	-272(%rbp),%rdi
-	call	result.reject_ovl4.uni_string
+	call	result.reject_ovl4.uni_string$uni_string
 	popq	%rdi
 	popq	%rdx
 	movq	%rax,-280(%rbp)
 	movq	-280(%rbp),%rax
 	leave
 	ret
-.Lresult.reject_ovl4.uni_string670:
+.Lresult.reject_ovl4.uni_string$uni_string670:
 	movl	$0,%ebx
 	movl	%ebx,-56(%rbp)
-	jmp	.Lresult.reject_ovl4.uni_string690
-.Lresult.reject_ovl4.uni_string689:
+	jmp	.Lresult.reject_ovl4.uni_string$uni_string690
+.Lresult.reject_ovl4.uni_string$uni_string689:
 	movq	$0,-64(%rbp)
 	pushq	%rdi
 	pushq	%rdx
@@ -4591,9 +4591,9 @@ uuid_v4:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.reject_ovl4.uni_string692
-	jmp	.Lresult.reject_ovl4.uni_string693
-.Lresult.reject_ovl4.uni_string692:
+	je	.Lresult.reject_ovl4.uni_string$uni_string692
+	jmp	.Lresult.reject_ovl4.uni_string$uni_string693
+.Lresult.reject_ovl4.uni_string$uni_string692:
 	movq	$0,-100(%rbp)
 	movq	$0,-108(%rbp)
 	pushq	%rdi
@@ -4606,7 +4606,7 @@ uuid_v4:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.reject_ovl4.uni_string694
+	je	.Lresult.reject_ovl4.uni_string$uni_string694
 	pushq	%rdx
 	movl	-36(%rbp),%r15d
 	movl	%r15d,-112(%rbp)
@@ -4652,12 +4652,12 @@ uuid_v4:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strresult.reject_ovl4.uni_string712,-312(%rbp)
+	movq	$.strresult.reject_ovl4.uni_string$uni_string712,-312(%rbp)
 	pushq	%rsi
-	movq	$.strresult.reject_ovl4.uni_string712,%rax
+	movq	$.strresult.reject_ovl4.uni_string$uni_string712,%rax
 	movq	%rax,%rsi
 	movq	-312(%rbp),%rsi
-	call	pub_string_init
+	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -4665,7 +4665,7 @@ uuid_v4:
 	pushq	%rsi
 	movq	%rax,%rsi
 	movq	-320(%rbp),%rsi
-	call	pub_Error_init
+	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -4673,15 +4673,15 @@ uuid_v4:
 	pushq	%rdi
 	movq	%rax,%rdi
 	movq	-328(%rbp),%rdi
-	call	result.reject_ovl4.uni_string
+	call	result.reject_ovl4.uni_string$uni_string
 	popq	%rdi
 	popq	%rdx
 	movq	%rax,-336(%rbp)
 	movq	-336(%rbp),%rax
 	leave
 	ret
-	jmp	.Lresult.reject_ovl4.uni_string713
-.Lresult.reject_ovl4.uni_string694:
+	jmp	.Lresult.reject_ovl4.uni_string$uni_string713
+.Lresult.reject_ovl4.uni_string$uni_string694:
 	movq	$0,-108(%rbp)
 	pushq	%rdi
 	pushq	%rdx
@@ -4695,9 +4695,9 @@ uuid_v4:
 	popq	%rdi
 	movl	%eax,%ebx
 	movl	%ebx,-56(%rbp)
-.Lresult.reject_ovl4.uni_string713:
-.Lresult.reject_ovl4.uni_string693:
-.Lresult.reject_ovl4.uni_string690:
+.Lresult.reject_ovl4.uni_string$uni_string713:
+.Lresult.reject_ovl4.uni_string$uni_string693:
+.Lresult.reject_ovl4.uni_string$uni_string690:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$16,%edx
@@ -4708,8 +4708,8 @@ uuid_v4:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$1,%al
-	je	.Lresult.reject_ovl4.uni_string689
-.Lresult.reject_ovl4.uni_string691:
+	je	.Lresult.reject_ovl4.uni_string$uni_string689
+.Lresult.reject_ovl4.uni_string$uni_string691:
 	pushq	%rdx
 	movl	-36(%rbp),%r15d
 	movl	%r15d,-60(%rbp)
@@ -4725,12 +4725,12 @@ uuid_v4:
 	movq	%rax,%rdi
 	movq	%rdi,-112(%rbp)
 	pushq	%rdx
-	movq	$.strresult.reject_ovl4.uni_string714,-120(%rbp)
+	movq	$.strresult.reject_ovl4.uni_string$uni_string714,-120(%rbp)
 	pushq	%rsi
-	movq	$.strresult.reject_ovl4.uni_string714,%rax
+	movq	$.strresult.reject_ovl4.uni_string$uni_string714,%rax
 	movq	%rax,%rsi
 	movq	-120(%rbp),%rsi
-	call	pub_uni_string_init
+	call	pub_uni_string$uni_string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -4740,7 +4740,7 @@ uuid_v4:
 	movq	%rcx,(%rax)
 	lea	-80(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_uni_string_del(%rip),%rcx
+	lea	pub_uni_string$uni_string_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
 	lea	-80(%rbp),%rax
@@ -4751,12 +4751,12 @@ uuid_v4:
 	movq	%rax,%rdi
 	movq	%rdi,-180(%rbp)
 	pushq	%rdx
-	movq	$.strresult.reject_ovl4.uni_string715,-188(%rbp)
+	movq	$.strresult.reject_ovl4.uni_string$uni_string715,-188(%rbp)
 	pushq	%rsi
-	movq	$.strresult.reject_ovl4.uni_string715,%rax
+	movq	$.strresult.reject_ovl4.uni_string$uni_string715,%rax
 	movq	%rax,%rsi
 	movq	-188(%rbp),%rsi
-	call	pub_uni_string_init
+	call	pub_uni_string$uni_string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -4766,7 +4766,7 @@ uuid_v4:
 	movq	%rcx,(%rax)
 	lea	-148(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_uni_string_del(%rip),%rcx
+	lea	pub_uni_string$uni_string_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
 	lea	-148(%rbp),%rax
@@ -4775,8 +4775,8 @@ uuid_v4:
 	movq	$0,-204(%rbp)
 	movl	$0,%ebx
 	movl	%ebx,-208(%rbp)
-	jmp	.Lresult.reject_ovl4.uni_string717
-.Lresult.reject_ovl4.uni_string716:
+	jmp	.Lresult.reject_ovl4.uni_string$uni_string717
+.Lresult.reject_ovl4.uni_string$uni_string716:
 	movq	$0,-216(%rbp)
 	movq	$0,-224(%rbp)
 	pushq	%rdi
@@ -4840,7 +4840,7 @@ uuid_v4:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.reject_ovl4.uni_string720
+	je	.Lresult.reject_ovl4.uni_string$uni_string720
 	movq	-196(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
@@ -4853,11 +4853,11 @@ uuid_v4:
 	movb	%al,%sil
 	movb	-233(%rbp),%sil
 	movq	-232(%rbp),%rdi
-	call	pub_uni_string_push_in_place
+	call	pub_uni_string$uni_string_push_in_place
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-.Lresult.reject_ovl4.uni_string720:
+.Lresult.reject_ovl4.uni_string$uni_string720:
 	pushq	%rdi
 	pushq	%rdx
 	movl	-208(%rbp),%r15d
@@ -4887,7 +4887,7 @@ uuid_v4:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.reject_ovl4.uni_string721
+	je	.Lresult.reject_ovl4.uni_string$uni_string721
 	pushq	%rdi
 	pushq	%rdx
 	movl	$64,%edx
@@ -4907,8 +4907,8 @@ uuid_v4:
 	popq	%rdi
 	movb	%al,%bl
 	movb	%bl,-225(%rbp)
-	jmp	.Lresult.reject_ovl4.uni_string722
-.Lresult.reject_ovl4.uni_string721:
+	jmp	.Lresult.reject_ovl4.uni_string$uni_string722
+.Lresult.reject_ovl4.uni_string$uni_string721:
 	movq	$0,-233(%rbp)
 	movq	$0,-241(%rbp)
 	pushq	%rdi
@@ -4921,7 +4921,7 @@ uuid_v4:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.reject_ovl4.uni_string723
+	je	.Lresult.reject_ovl4.uni_string$uni_string723
 	pushq	%rdi
 	pushq	%rdx
 	movl	$128,%edx
@@ -4941,8 +4941,8 @@ uuid_v4:
 	popq	%rdi
 	movb	%al,%bl
 	movb	%bl,-225(%rbp)
-.Lresult.reject_ovl4.uni_string723:
-.Lresult.reject_ovl4.uni_string722:
+.Lresult.reject_ovl4.uni_string$uni_string723:
+.Lresult.reject_ovl4.uni_string$uni_string722:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$4,%edx
@@ -4987,7 +4987,7 @@ uuid_v4:
 	movl	%eax,%esi
 	movl	-253(%rbp),%esi
 	movq	-249(%rbp),%rdi
-	call	pub_uni_string_at
+	call	pub_uni_string$uni_string_at
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -4996,7 +4996,7 @@ uuid_v4:
 	movb	%al,%sil
 	movb	-254(%rbp),%sil
 	movq	-241(%rbp),%rdi
-	call	pub_uni_string_push_in_place
+	call	pub_uni_string$uni_string_push_in_place
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -5019,7 +5019,7 @@ uuid_v4:
 	movl	%eax,%esi
 	movl	-274(%rbp),%esi
 	movq	-270(%rbp),%rdi
-	call	pub_uni_string_at
+	call	pub_uni_string$uni_string_at
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -5028,11 +5028,11 @@ uuid_v4:
 	movb	%al,%sil
 	movb	-275(%rbp),%sil
 	movq	-262(%rbp),%rdi
-	call	pub_uni_string_push_in_place
+	call	pub_uni_string$uni_string_push_in_place
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-.Lresult.reject_ovl4.uni_string719:
+.Lresult.reject_ovl4.uni_string$uni_string719:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$1,%edx
@@ -5044,7 +5044,7 @@ uuid_v4:
 	popq	%rdi
 	movl	%eax,%ebx
 	movl	%ebx,-208(%rbp)
-.Lresult.reject_ovl4.uni_string717:
+.Lresult.reject_ovl4.uni_string$uni_string717:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$16,%edx
@@ -5055,8 +5055,8 @@ uuid_v4:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$1,%al
-	je	.Lresult.reject_ovl4.uni_string716
-.Lresult.reject_ovl4.uni_string718:
+	je	.Lresult.reject_ovl4.uni_string$uni_string716
+.Lresult.reject_ovl4.uni_string$uni_string718:
 	pushq	%rdx
 	movq	-52(%rbp),%r15
 	movq	%r15,-204(%rbp)
@@ -5074,7 +5074,7 @@ uuid_v4:
 	movq	%r15,%rax
 	movq	%rax,%rdi
 	movq	-220(%rbp),%rdi
-	call	result.accept_ovl1.uni_string
+	call	result.accept_ovl1.uni_string$uni_string
 	popq	%rdi
 	popq	%rdx
 	movq	%rax,-228(%rbp)
@@ -5107,7 +5107,7 @@ uuid_v4:
 .stack_cleanup_727:
 	leave
 	ret
-pub_raw_buffer__std__generic__start__byte__std__generic__end___del:
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___del:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -5139,7 +5139,7 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___del:
 	pushq	%rdx
 	movq	%rdi,-32(%rbp)
 	movq	-32(%rbp),%rdi
-	call	pub_Lock_del
+	call	pub_concurrency$Lock_del
 	popq	%rdx
 	popq	%rdi
 	pushq	%rdx
@@ -5158,7 +5158,7 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___del:
 	popq	%r14
 	leave
 	ret
-pub_vector__std__generic__start__byte__std__generic__end___del:
+pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___del:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -5177,7 +5177,7 @@ pub_vector__std__generic__start__byte__std__generic__end___del:
 	pushq	%rdx
 	movq	%rdi,-24(%rbp)
 	movq	-24(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__byte__std__generic__end___del
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___del
 	popq	%rdx
 	popq	%rdi
 	pushq	%rdx
@@ -5206,7 +5206,7 @@ pub_vector__std__generic__start__byte__std__generic__end___del:
 	pushq	%rdx
 	movq	%rdi,-40(%rbp)
 	movq	-40(%rbp),%rdi
-	call	pub_Lock_del
+	call	pub_concurrency$Lock_del
 	popq	%rdx
 	popq	%rdi
 	pushq	%rdx
@@ -5225,7 +5225,7 @@ pub_vector__std__generic__start__byte__std__generic__end___del:
 	popq	%r14
 	leave
 	ret
-pub_raw_buffer__std__generic__start__byte__std__generic__end___validate_capacity:
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___validate_capacity:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -5265,7 +5265,7 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___validate_capacity
 	ret
 	leave
 	ret
-pub_raw_buffer__std__generic__start__byte__std__generic__end___init:
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___init:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -5296,7 +5296,7 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___init:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	call	pub_Lock_init
+	call	pub_concurrency$Lock_init
 	popq	%rdx
 	popq	%rdi
 	pushq	%r14
@@ -5342,16 +5342,16 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___init:
 	movq	%rax,%rsi
 	movq	-228(%rbp),%rsi
 	movq	-220(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__byte__std__generic__end___validate_capacity
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___validate_capacity
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
 	movb	%al,-229(%rbp)
 	pushq	%rdi
 	movb	%al,%dil
-	movq	$.strraw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity3,-237(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity3,-237(%rbp)
 	pushq	%rsi
-	movq	$.strraw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity3,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity3,%rax
 	movq	%rax,%rsi
 	movb	-229(%rbp),%dil
 	movq	-237(%rbp),%rsi
@@ -5405,9 +5405,9 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___init:
 	movb	%al,-254(%rbp)
 	pushq	%rdi
 	movb	%al,%dil
-	movq	$.strraw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity4,-262(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity4,-262(%rbp)
 	pushq	%rsi
-	movq	$.strraw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity4,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity4,%rax
 	movq	%rax,%rsi
 	movb	-254(%rbp),%dil
 	movq	-262(%rbp),%rsi
@@ -5428,7 +5428,7 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___init:
 	movq	-220(%rbp),%rax
 	leave
 	ret
-pub_vector__std__generic__start__byte__std__generic__end___init:
+pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___init:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -5463,7 +5463,7 @@ pub_vector__std__generic__start__byte__std__generic__end___init:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	call	pub_Lock_init
+	call	pub_concurrency$Lock_init
 	popq	%rdx
 	popq	%rdi
 	pushq	%r14
@@ -5525,7 +5525,7 @@ pub_vector__std__generic__start__byte__std__generic__end___init:
 	movq	%r15,%rax
 	movq	%rax,%rsi
 	movq	-168(%rbp),%rsi
-	call	pub_raw_buffer__std__generic__start__byte__std__generic__end___init
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -5546,7 +5546,7 @@ pub_vector__std__generic__start__byte__std__generic__end___init:
 	movq	-184(%rbp),%rax
 	leave
 	ret
-pub_result__std__generic__start__bool__std__generic__end___del:
+pub_Utils$result$result__std__generic__start__bool__std__generic__end___del:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -5558,7 +5558,7 @@ pub_result__std__generic__start__bool__std__generic__end___del:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$1,%eax
-	jne	.match_next_f2353a76f74e4ac99368480ed581443c_Err
+	jne	.match_next_35759f9ef9a3468a9840b32dce2c40f3_Err
 	movq	$0,-24(%rbp)
 	movq	%rdx,-32(%rbp)
 	movq	-32(%rbp),%rax
@@ -5568,15 +5568,15 @@ pub_result__std__generic__start__bool__std__generic__end___del:
 	pushq	%rdx
 	movq	%rdi,-40(%rbp)
 	movq	-40(%rbp),%rdi
-	call	pub_Error_del
+	call	pub_Utils$Error$Error_del
 	popq	%rdx
 	popq	%rdi
-	jmp	.match_end_f2353a76f74e4ac99368480ed581443c
-.match_next_f2353a76f74e4ac99368480ed581443c_Err:
+	jmp	.match_end_35759f9ef9a3468a9840b32dce2c40f3
+.match_next_35759f9ef9a3468a9840b32dce2c40f3_Err:
 	movq	$0,-24(%rbp)
-	jmp	.match_end_f2353a76f74e4ac99368480ed581443c
-.match_arm_f2353a76f74e4ac99368480ed581443c_default:
-.match_end_f2353a76f74e4ac99368480ed581443c:
+	jmp	.match_end_35759f9ef9a3468a9840b32dce2c40f3
+.match_arm_35759f9ef9a3468a9840b32dce2c40f3_default:
+.match_end_35759f9ef9a3468a9840b32dce2c40f3:
 	popq	%rdx
 	pushq	%r14
 	movq	-16(%rbp),%r14
@@ -5599,7 +5599,7 @@ result.accept_ovl3.bool:
 	movq	%rcx,(%rax)
 	lea	-572(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-443(%rbp)
 	lea	-572(%rbp),%rax
@@ -5684,7 +5684,7 @@ result.reject_ovl5.bool:
 	movq	%rcx,(%rax)
 	lea	-890(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-746(%rbp)
 	lea	-890(%rbp),%rax
@@ -5696,7 +5696,7 @@ result.reject_ovl5.bool:
 	pushq	%rdx
 	movq	-930(%rbp),%rdi
 	movq	-922(%rbp),%rsi
-	call	pub_Error___transfer_to__
+	call	pub_Utils$Error$Error___transfer_to__
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
@@ -5772,7 +5772,7 @@ result.reject_ovl6.bool:
 	movq	%rcx,(%rax)
 	lea	-998(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-854(%rbp)
 	lea	-998(%rbp),%rax
@@ -5784,7 +5784,7 @@ result.reject_ovl6.bool:
 	pushq	%rdx
 	movq	-1038(%rbp),%rdi
 	movq	-1030(%rbp),%rsi
-	call	pub_Error___transfer_to__
+	call	pub_Utils$Error$Error___transfer_to__
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
@@ -5854,7 +5854,7 @@ L_5036106320615547:
 .stack_cleanup_47:
 	leave
 	ret
-pub_raw_buffer__std__generic__start__byte__std__generic__end___grow:
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___grow:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -5879,13 +5879,13 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___grow:
 	movq	%rcx,(%rax)
 	lea	-742(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_LockGuard_del(%rip),%rcx
+	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-702(%rbp)
 	lea	-742(%rbp),%rax
 	movq	-734(%rbp),%rsi
 	movq	-774(%rbp),%rdi
-	call	pub_Lock_guard_ovl1
+	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
@@ -5914,7 +5914,7 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___grow:
 	movq	%rcx,(%rax)
 	lea	-1294(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-790(%rbp)
 	lea	-1294(%rbp),%rax
@@ -5942,12 +5942,12 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___grow:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strraw_buffer__std__generic__start__byte__std__generic__end__.grow85,-1350(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow85,-1350(%rbp)
 	pushq	%rsi
-	movq	$.strraw_buffer__std__generic__start__byte__std__generic__end__.grow85,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow85,%rax
 	movq	%rax,%rsi
 	movq	-1350(%rbp),%rsi
-	call	pub_string_init
+	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -5955,7 +5955,7 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___grow:
 	pushq	%rsi
 	movq	%rax,%rsi
 	movq	-1358(%rbp),%rsi
-	call	pub_Error_init
+	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -6051,7 +6051,7 @@ L_6649504871727226:
 	movq	%rcx,(%rax)
 	lea	-911(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-790(%rbp)
 	lea	-911(%rbp),%rax
@@ -6138,7 +6138,7 @@ L_1061594909177115:
 	movq	%rax,%rsi
 	movq	-806(%rbp),%rsi
 	movq	-798(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__byte__std__generic__end___validate_capacity
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___validate_capacity
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -6154,7 +6154,7 @@ L_1061594909177115:
 	movq	%rcx,(%rax)
 	lea	-1310(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-790(%rbp)
 	lea	-1310(%rbp),%rax
@@ -6182,12 +6182,12 @@ L_1061594909177115:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strraw_buffer__std__generic__start__byte__std__generic__end__.grow123,-1366(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow123,-1366(%rbp)
 	pushq	%rsi
-	movq	$.strraw_buffer__std__generic__start__byte__std__generic__end__.grow123,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow123,%rax
 	movq	%rax,%rsi
 	movq	-1366(%rbp),%rsi
-	call	pub_string_init
+	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -6195,7 +6195,7 @@ L_1061594909177115:
 	pushq	%rsi
 	movq	%rax,%rsi
 	movq	-1374(%rbp),%rsi
-	call	pub_Error_init
+	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -6314,7 +6314,7 @@ L_9776736563948129:
 	movq	%rcx,(%rax)
 	lea	-1318(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-814(%rbp)
 	lea	-1318(%rbp),%rax
@@ -6342,12 +6342,12 @@ L_9776736563948129:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strraw_buffer__std__generic__start__byte__std__generic__end__.grow154,-1374(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow154,-1374(%rbp)
 	pushq	%rsi
-	movq	$.strraw_buffer__std__generic__start__byte__std__generic__end__.grow154,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow154,%rax
 	movq	%rax,%rsi
 	movq	-1374(%rbp),%rsi
-	call	pub_string_init
+	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -6355,7 +6355,7 @@ L_9776736563948129:
 	pushq	%rsi
 	movq	%rax,%rsi
 	movq	-1382(%rbp),%rsi
-	call	pub_Error_init
+	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -6517,7 +6517,7 @@ L_3908850963856115:
 	movq	%rcx,(%rax)
 	lea	-927(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-702(%rbp)
 	lea	-927(%rbp),%rax
@@ -6579,7 +6579,7 @@ L_9848103044447631:
 .stack_cleanup_165:
 	leave
 	ret
-pub_result__std__generic__start__bool__std__generic__end___isOk:
+pub_Utils$result$result__std__generic__start__bool__std__generic__end___isOk:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -6591,30 +6591,30 @@ pub_result__std__generic__start__bool__std__generic__end___isOk:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_da95ae853fd9420fbd159cd005c96917_Ok
+	jne	.match_next_e3498656c42342de9f3193de5e61f63a_Ok
 	movq	$0,-742(%rbp)
 	movb	$1,%al
 	movb	%al,-743(%rbp)
 	movb	-743(%rbp),%al
 	leave
 	ret
-	jmp	.match_end_da95ae853fd9420fbd159cd005c96917
-.match_next_da95ae853fd9420fbd159cd005c96917_Ok:
+	jmp	.match_end_e3498656c42342de9f3193de5e61f63a
+.match_next_e3498656c42342de9f3193de5e61f63a_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_da95ae853fd9420fbd159cd005c96917_Err
+	jne	.match_next_e3498656c42342de9f3193de5e61f63a_Err
 	movq	$0,-742(%rbp)
 	movb	$0,%al
 	movb	%al,-743(%rbp)
 	movb	-743(%rbp),%al
 	leave
 	ret
-	jmp	.match_end_da95ae853fd9420fbd159cd005c96917
-.match_next_da95ae853fd9420fbd159cd005c96917_Err:
-.match_end_da95ae853fd9420fbd159cd005c96917:
+	jmp	.match_end_e3498656c42342de9f3193de5e61f63a
+.match_next_e3498656c42342de9f3193de5e61f63a_Err:
+.match_end_e3498656c42342de9f3193de5e61f63a:
 	popq	%rdx
 	leave
 	ret
-pub_vector__std__generic__start__byte__std__generic__end___reserve:
+pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___reserve:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -6647,7 +6647,7 @@ pub_vector__std__generic__start__byte__std__generic__end___reserve:
 	movq	%rcx,(%rax)
 	lea	-731(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-610(%rbp)
 	lea	-731(%rbp),%rax
@@ -6724,7 +6724,7 @@ L_7868843149206892:
 	movq	%rcx,(%rax)
 	lea	-654(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-578(%rbp)
 	lea	-654(%rbp),%rax
@@ -6736,7 +6736,7 @@ L_7868843149206892:
 	movq	-694(%rbp),%rdx
 	movq	-610(%rbp),%rsi
 	movq	-686(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__byte__std__generic__end___grow
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___grow
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -6750,7 +6750,7 @@ L_7868843149206892:
 	pushq	%rdx
 	movq	%rdi,-718(%rbp)
 	movq	-718(%rbp),%rdi
-	call	pub_result__std__generic__start__bool__std__generic__end___isOk
+	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___isOk
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
@@ -6813,7 +6813,7 @@ L_7596217857418597:
 .stack_cleanup_170:
 	leave
 	ret
-pub_vector__std__generic__start__byte__std__generic__end___make_room:
+pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___make_room:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -6848,7 +6848,7 @@ pub_vector__std__generic__start__byte__std__generic__end___make_room:
 	movq	%rcx,(%rax)
 	lea	-479(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-358(%rbp)
 	lea	-479(%rbp),%rax
@@ -6957,7 +6957,7 @@ L_0626187920237592:
 	movq	%rcx,(%rax)
 	lea	-890(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-386(%rbp)
 	lea	-890(%rbp),%rax
@@ -6985,12 +6985,12 @@ L_0626187920237592:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strvector__std__generic__start__byte__std__generic__end__.make_room50,-946(%rbp)
+	movq	$.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.make_room50,-946(%rbp)
 	pushq	%rsi
-	movq	$.strvector__std__generic__start__byte__std__generic__end__.make_room50,%rax
+	movq	$.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.make_room50,%rax
 	movq	%rax,%rsi
 	movq	-946(%rbp),%rsi
-	call	pub_string_init
+	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -6998,7 +6998,7 @@ L_0626187920237592:
 	pushq	%rsi
 	movq	%rax,%rsi
 	movq	-954(%rbp),%rsi
-	call	pub_Error_init
+	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -7116,7 +7116,7 @@ L_6569374525474430:
 	movq	%rcx,(%rax)
 	lea	-530(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-334(%rbp)
 	lea	-530(%rbp),%rax
@@ -7128,7 +7128,7 @@ L_6569374525474430:
 	movq	-570(%rbp),%rdx
 	movq	-486(%rbp),%rsi
 	movq	-562(%rbp),%rdi
-	call	pub_vector__std__generic__start__byte__std__generic__end___reserve
+	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___reserve
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -7181,7 +7181,7 @@ L_5388318964333860:
 .stack_cleanup_174:
 	leave
 	ret
-pub_result__std__generic__start__bool__std__generic__end___expect:
+pub_Utils$result$result__std__generic__start__bool__std__generic__end___expect:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -7194,7 +7194,7 @@ pub_result__std__generic__start__bool__std__generic__end___expect:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_14cff9caffb9451dab4cf97bc7c00d91_Ok
+	jne	.match_next_348109f3cb534cb29a9fea3da3393de0_Ok
 	movq	$0,-382(%rbp)
 	movq	(%rdx),%rax
 	movb	%al,-383(%rbp)
@@ -7204,10 +7204,10 @@ pub_result__std__generic__start__bool__std__generic__end___expect:
 	movb	-384(%rbp),%al
 	leave
 	ret
-	jmp	.match_end_14cff9caffb9451dab4cf97bc7c00d91
-.match_next_14cff9caffb9451dab4cf97bc7c00d91_Ok:
+	jmp	.match_end_348109f3cb534cb29a9fea3da3393de0
+.match_next_348109f3cb534cb29a9fea3da3393de0_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_14cff9caffb9451dab4cf97bc7c00d91_Err
+	jne	.match_next_348109f3cb534cb29a9fea3da3393de0_Err
 	movq	$0,-382(%rbp)
 	movq	%rdx,-390(%rbp)
 	pushq	%rdx
@@ -7220,13 +7220,13 @@ pub_result__std__generic__start__bool__std__generic__end___expect:
 	call	panic
 	popq	%rdi
 	popq	%rdx
-	jmp	.match_end_14cff9caffb9451dab4cf97bc7c00d91
-.match_next_14cff9caffb9451dab4cf97bc7c00d91_Err:
-.match_end_14cff9caffb9451dab4cf97bc7c00d91:
+	jmp	.match_end_348109f3cb534cb29a9fea3da3393de0
+.match_next_348109f3cb534cb29a9fea3da3393de0_Err:
+.match_end_348109f3cb534cb29a9fea3da3393de0:
 	popq	%rdx
 	leave
 	ret
-pub_result__std__generic__start__adr__std__generic__end___del:
+pub_Utils$result$result__std__generic__start__adr__std__generic__end___del:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -7238,7 +7238,7 @@ pub_result__std__generic__start__adr__std__generic__end___del:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$1,%eax
-	jne	.match_next_2482edbd0ffc457fb5dc1ebe138d7351_Err
+	jne	.match_next_2952437bb4fe4730997cf0c711ccbbde_Err
 	movq	$0,-24(%rbp)
 	movq	%rdx,-32(%rbp)
 	movq	-32(%rbp),%rax
@@ -7248,15 +7248,15 @@ pub_result__std__generic__start__adr__std__generic__end___del:
 	pushq	%rdx
 	movq	%rdi,-40(%rbp)
 	movq	-40(%rbp),%rdi
-	call	pub_Error_del
+	call	pub_Utils$Error$Error_del
 	popq	%rdx
 	popq	%rdi
-	jmp	.match_end_2482edbd0ffc457fb5dc1ebe138d7351
-.match_next_2482edbd0ffc457fb5dc1ebe138d7351_Err:
+	jmp	.match_end_2952437bb4fe4730997cf0c711ccbbde
+.match_next_2952437bb4fe4730997cf0c711ccbbde_Err:
 	movq	$0,-24(%rbp)
-	jmp	.match_end_2482edbd0ffc457fb5dc1ebe138d7351
-.match_arm_2482edbd0ffc457fb5dc1ebe138d7351_default:
-.match_end_2482edbd0ffc457fb5dc1ebe138d7351:
+	jmp	.match_end_2952437bb4fe4730997cf0c711ccbbde
+.match_arm_2952437bb4fe4730997cf0c711ccbbde_default:
+.match_end_2952437bb4fe4730997cf0c711ccbbde:
 	popq	%rdx
 	pushq	%r14
 	movq	-16(%rbp),%r14
@@ -7279,7 +7279,7 @@ result.reject_ovl5.adr:
 	movq	%rcx,(%rax)
 	lea	-1177(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-1033(%rbp)
 	lea	-1177(%rbp),%rax
@@ -7291,7 +7291,7 @@ result.reject_ovl5.adr:
 	pushq	%rdx
 	movq	-1217(%rbp),%rdi
 	movq	-1209(%rbp),%rsi
-	call	pub_Error___transfer_to__
+	call	pub_Utils$Error$Error___transfer_to__
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
@@ -7367,7 +7367,7 @@ result.reject_ovl6.adr:
 	movq	%rcx,(%rax)
 	lea	-1285(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-1141(%rbp)
 	lea	-1285(%rbp),%rax
@@ -7379,7 +7379,7 @@ result.reject_ovl6.adr:
 	pushq	%rdx
 	movq	-1325(%rbp),%rdi
 	movq	-1317(%rbp),%rsi
-	call	pub_Error___transfer_to__
+	call	pub_Utils$Error$Error___transfer_to__
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
@@ -7463,7 +7463,7 @@ result.accept_ovl3.adr:
 	movq	%rcx,(%rax)
 	lea	-893(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-757(%rbp)
 	lea	-893(%rbp),%rax
@@ -7534,7 +7534,7 @@ L_0646258628472406:
 .stack_cleanup_216:
 	leave
 	ret
-pub_raw_buffer__std__generic__start__byte__std__generic__end___address:
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___address:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -7567,7 +7567,7 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___address:
 	movq	%rcx,(%rax)
 	lea	-1177(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-673(%rbp)
 	lea	-1177(%rbp),%rax
@@ -7595,12 +7595,12 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___address:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strraw_buffer__std__generic__start__byte__std__generic__end__.address208,-1233(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.address208,-1233(%rbp)
 	pushq	%rsi
-	movq	$.strraw_buffer__std__generic__start__byte__std__generic__end__.address208,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.address208,%rax
 	movq	%rax,%rsi
 	movq	-1233(%rbp),%rsi
-	call	pub_string_init
+	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -7608,7 +7608,7 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___address:
 	pushq	%rsi
 	movq	%rax,%rsi
 	movq	-1241(%rbp),%rsi
-	call	pub_Error_init
+	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -7676,7 +7676,7 @@ L_2893680210511085:
 	movq	%rcx,(%rax)
 	lea	-793(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-641(%rbp)
 	lea	-793(%rbp),%rax
@@ -7762,7 +7762,7 @@ L_2990813110340391:
 .stack_cleanup_220:
 	leave
 	ret
-pub_raw_buffer__std__generic__start__byte__std__generic__end___write:
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___write:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -7788,13 +7788,13 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___write:
 	movq	%rcx,(%rax)
 	lea	-493(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_LockGuard_del(%rip),%rcx
+	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-452(%rbp)
 	lea	-493(%rbp),%rax
 	movq	-485(%rbp),%rsi
 	movq	-525(%rbp),%rdi
-	call	pub_Lock_guard_ovl1
+	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
@@ -7814,7 +7814,7 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___write:
 	movq	%rcx,(%rax)
 	lea	-593(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-452(%rbp)
 	lea	-593(%rbp),%rax
@@ -7826,7 +7826,7 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___write:
 	movq	-633(%rbp),%rdx
 	movq	-549(%rbp),%rsi
 	movq	-625(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__byte__std__generic__end___address
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___address
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -7837,17 +7837,17 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___write:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_10b5feee30dd4c21a47b4741df9c1d79_Ok
+	jne	.match_next_a7ba6311e2b9440aa95005af19ff3fbb_Ok
 	movq	$0,-649(%rbp)
 	movq	(%rdx),%rax
 	movq	%rax,-657(%rbp)
 	movq	-657(%rbp),%r15
 	movq	%r15,%rbx
 	movq	%rbx,-541(%rbp)
-	jmp	.match_end_10b5feee30dd4c21a47b4741df9c1d79
-.match_next_10b5feee30dd4c21a47b4741df9c1d79_Ok:
+	jmp	.match_end_a7ba6311e2b9440aa95005af19ff3fbb
+.match_next_a7ba6311e2b9440aa95005af19ff3fbb_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_10b5feee30dd4c21a47b4741df9c1d79_Err
+	jne	.match_next_a7ba6311e2b9440aa95005af19ff3fbb_Err
 	movq	$0,-649(%rbp)
 	movq	%rdx,-657(%rbp)
 	movq	-641(%rbp),%rax
@@ -7860,7 +7860,7 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___write:
 	movq	%rcx,(%rax)
 	lea	-937(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-649(%rbp)
 	lea	-937(%rbp),%rax
@@ -7933,9 +7933,9 @@ L_9693380566400462:
 	call	*16(%rax)
 	jmp	.stack_cleanup_225
 .stack_cleanup_226:
-	jmp	.match_end_10b5feee30dd4c21a47b4741df9c1d79
-.match_next_10b5feee30dd4c21a47b4741df9c1d79_Err:
-.match_end_10b5feee30dd4c21a47b4741df9c1d79:
+	jmp	.match_end_a7ba6311e2b9440aa95005af19ff3fbb
+.match_next_a7ba6311e2b9440aa95005af19ff3fbb_Err:
+.match_end_a7ba6311e2b9440aa95005af19ff3fbb:
 	popq	%rdx
 	pushq	%rdx
 	movq	-541(%rbp),%r15
@@ -7971,7 +7971,7 @@ L_9693380566400462:
 	movq	%rcx,(%rax)
 	lea	-786(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-452(%rbp)
 	lea	-786(%rbp),%rax
@@ -8033,7 +8033,7 @@ L_6756987282996027:
 .stack_cleanup_230:
 	leave
 	ret
-pub_result__std__generic__start__bool__std__generic__end___unwrap:
+pub_Utils$result$result__std__generic__start__bool__std__generic__end___unwrap:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -8045,7 +8045,7 @@ pub_result__std__generic__start__bool__std__generic__end___unwrap:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_68f4395b3c544cc888ca4db6380a6c35_Ok
+	jne	.match_next_d4c3bcdc073240cb89983254ff8e0ca4_Ok
 	movq	$0,-484(%rbp)
 	movq	(%rdx),%rax
 	movb	%al,-485(%rbp)
@@ -8055,28 +8055,28 @@ pub_result__std__generic__start__bool__std__generic__end___unwrap:
 	movb	-486(%rbp),%al
 	leave
 	ret
-	jmp	.match_end_68f4395b3c544cc888ca4db6380a6c35
-.match_next_68f4395b3c544cc888ca4db6380a6c35_Ok:
+	jmp	.match_end_d4c3bcdc073240cb89983254ff8e0ca4
+.match_next_d4c3bcdc073240cb89983254ff8e0ca4_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_68f4395b3c544cc888ca4db6380a6c35_Err
+	jne	.match_next_d4c3bcdc073240cb89983254ff8e0ca4_Err
 	movq	$0,-484(%rbp)
 	movq	%rdx,-492(%rbp)
 	pushq	%rdx
-	movq	$.strresult__std__generic__start__bool__std__generic__end__.unwrap231,-500(%rbp)
+	movq	$.strUtils$result$result__std__generic__start__bool__std__generic__end__.unwrap231,-500(%rbp)
 	pushq	%rdi
-	movq	$.strresult__std__generic__start__bool__std__generic__end__.unwrap231,%rax
+	movq	$.strUtils$result$result__std__generic__start__bool__std__generic__end__.unwrap231,%rax
 	movq	%rax,%rdi
 	movq	-500(%rbp),%rdi
 	call	panic
 	popq	%rdi
 	popq	%rdx
-	jmp	.match_end_68f4395b3c544cc888ca4db6380a6c35
-.match_next_68f4395b3c544cc888ca4db6380a6c35_Err:
-.match_end_68f4395b3c544cc888ca4db6380a6c35:
+	jmp	.match_end_d4c3bcdc073240cb89983254ff8e0ca4
+.match_next_d4c3bcdc073240cb89983254ff8e0ca4_Err:
+.match_end_d4c3bcdc073240cb89983254ff8e0ca4:
 	popq	%rdx
 	leave
 	ret
-pub_vector__std__generic__start__byte__std__generic__end___push_back:
+pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___push_back:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -8100,13 +8100,13 @@ pub_vector__std__generic__start__byte__std__generic__end___push_back:
 	movq	%rcx,(%rax)
 	lea	-202(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_LockGuard_del(%rip),%rcx
+	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-177(%rbp)
 	lea	-202(%rbp),%rax
 	movq	-194(%rbp),%rsi
 	movq	-234(%rbp),%rdi
-	call	pub_Lock_guard_ovl1
+	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
@@ -8124,13 +8124,13 @@ pub_vector__std__generic__start__byte__std__generic__end___push_back:
 	movq	%rcx,(%rax)
 	lea	-294(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-177(%rbp)
 	lea	-294(%rbp),%rax
 	movq	-250(%rbp),%rsi
 	movq	-326(%rbp),%rdi
-	call	pub_vector__std__generic__start__byte__std__generic__end___make_room
+	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___make_room
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,-334(%rbp)
@@ -8140,13 +8140,13 @@ pub_vector__std__generic__start__byte__std__generic__end___push_back:
 	movq	%rax,%rdi
 	pushq	%rdx
 	movq	%rdi,-342(%rbp)
-	movq	$.strvector__std__generic__start__byte__std__generic__end__.reserve175,-350(%rbp)
+	movq	$.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.reserve175,-350(%rbp)
 	pushq	%rsi
-	movq	$.strvector__std__generic__start__byte__std__generic__end__.reserve175,%rax
+	movq	$.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.reserve175,%rax
 	movq	%rax,%rsi
 	movq	-350(%rbp),%rsi
 	movq	-342(%rbp),%rdi
-	call	pub_result__std__generic__start__bool__std__generic__end___expect
+	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___expect
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -8168,7 +8168,7 @@ pub_vector__std__generic__start__byte__std__generic__end___push_back:
 	movq	%rcx,(%rax)
 	lea	-403(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-177(%rbp)
 	lea	-403(%rbp),%rax
@@ -8189,7 +8189,7 @@ pub_vector__std__generic__start__byte__std__generic__end___push_back:
 	movb	-444(%rbp),%cl
 	movq	-359(%rbp),%rsi
 	movq	-435(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__byte__std__generic__end___write
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___write
 	popq	%rcx
 	popq	%rdx
 	popq	%rdx
@@ -8202,7 +8202,7 @@ pub_vector__std__generic__start__byte__std__generic__end___push_back:
 	pushq	%rdx
 	movq	%rdi,-460(%rbp)
 	movq	-460(%rbp),%rdi
-	call	pub_result__std__generic__start__bool__std__generic__end___unwrap
+	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movb	%al,-461(%rbp)
@@ -8257,7 +8257,7 @@ pub_vector__std__generic__start__byte__std__generic__end___push_back:
 .stack_cleanup_235:
 	leave
 	ret
-pub_vector__std__generic__start__byte__std__generic__end___count:
+pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___count:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -8280,13 +8280,13 @@ pub_vector__std__generic__start__byte__std__generic__end___count:
 	movq	%rcx,(%rax)
 	lea	-217(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_LockGuard_del(%rip),%rcx
+	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-193(%rbp)
 	lea	-217(%rbp),%rax
 	movq	-209(%rbp),%rsi
 	movq	-249(%rbp),%rdi
-	call	pub_Lock_guard_ovl1
+	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
@@ -8326,7 +8326,7 @@ pub_vector__std__generic__start__byte__std__generic__end___count:
 .stack_cleanup_242:
 	leave
 	ret
-pub_raw_buffer__std__generic__start__u32__std__generic__end___del:
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___del:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -8358,7 +8358,7 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___del:
 	pushq	%rdx
 	movq	%rdi,-32(%rbp)
 	movq	-32(%rbp),%rdi
-	call	pub_Lock_del
+	call	pub_concurrency$Lock_del
 	popq	%rdx
 	popq	%rdi
 	pushq	%rdx
@@ -8377,7 +8377,7 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___del:
 	popq	%r14
 	leave
 	ret
-pub_vector__std__generic__start__u32__std__generic__end___del:
+pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -8396,7 +8396,7 @@ pub_vector__std__generic__start__u32__std__generic__end___del:
 	pushq	%rdx
 	movq	%rdi,-24(%rbp)
 	movq	-24(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__u32__std__generic__end___del
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___del
 	popq	%rdx
 	popq	%rdi
 	pushq	%rdx
@@ -8425,7 +8425,7 @@ pub_vector__std__generic__start__u32__std__generic__end___del:
 	pushq	%rdx
 	movq	%rdi,-40(%rbp)
 	movq	-40(%rbp),%rdi
-	call	pub_Lock_del
+	call	pub_concurrency$Lock_del
 	popq	%rdx
 	popq	%rdi
 	pushq	%rdx
@@ -8444,7 +8444,7 @@ pub_vector__std__generic__start__u32__std__generic__end___del:
 	popq	%r14
 	leave
 	ret
-pub_raw_buffer__std__generic__start__u32__std__generic__end___validate_capacity:
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___validate_capacity:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -8484,7 +8484,7 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___validate_capacity:
 	ret
 	leave
 	ret
-pub_raw_buffer__std__generic__start__u32__std__generic__end___init:
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___init:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -8515,7 +8515,7 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___init:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	call	pub_Lock_init
+	call	pub_concurrency$Lock_init
 	popq	%rdx
 	popq	%rdi
 	pushq	%r14
@@ -8561,16 +8561,16 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___init:
 	movq	%rax,%rsi
 	movq	-212(%rbp),%rsi
 	movq	-204(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__u32__std__generic__end___validate_capacity
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___validate_capacity
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
 	movb	%al,-213(%rbp)
 	pushq	%rdi
 	movb	%al,%dil
-	movq	$.strraw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity254,-221(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity254,-221(%rbp)
 	pushq	%rsi
-	movq	$.strraw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity254,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity254,%rax
 	movq	%rax,%rsi
 	movb	-213(%rbp),%dil
 	movq	-221(%rbp),%rsi
@@ -8624,9 +8624,9 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___init:
 	movb	%al,-238(%rbp)
 	pushq	%rdi
 	movb	%al,%dil
-	movq	$.strraw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity255,-246(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity255,-246(%rbp)
 	pushq	%rsi
-	movq	$.strraw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity255,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity255,%rax
 	movq	%rax,%rsi
 	movb	-238(%rbp),%dil
 	movq	-246(%rbp),%rsi
@@ -8647,7 +8647,7 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___init:
 	movq	-204(%rbp),%rax
 	leave
 	ret
-pub_vector__std__generic__start__u32__std__generic__end___init:
+pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___init:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -8682,7 +8682,7 @@ pub_vector__std__generic__start__u32__std__generic__end___init:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	call	pub_Lock_init
+	call	pub_concurrency$Lock_init
 	popq	%rdx
 	popq	%rdi
 	pushq	%r14
@@ -8744,7 +8744,7 @@ pub_vector__std__generic__start__u32__std__generic__end___init:
 	movq	%r15,%rax
 	movq	%rax,%rsi
 	movq	-152(%rbp),%rsi
-	call	pub_raw_buffer__std__generic__start__u32__std__generic__end___init
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -8765,7 +8765,7 @@ pub_vector__std__generic__start__u32__std__generic__end___init:
 	movq	-168(%rbp),%rax
 	leave
 	ret
-pub_option__std__generic__start__byte__std__generic__end___del:
+pub_Utils$option$option__std__generic__start__byte__std__generic__end___del:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -8777,9 +8777,9 @@ pub_option__std__generic__start__byte__std__generic__end___del:
 	movq	%r15,%rdx
 	movl	4(%rdx),%eax
 	movq	$0,-24(%rbp)
-	jmp	.match_end_528cbe2bdc064eff9b934527b892b001
-.match_arm_528cbe2bdc064eff9b934527b892b001_default:
-.match_end_528cbe2bdc064eff9b934527b892b001:
+	jmp	.match_end_8984f58031f14fe0a4325810284ab584
+.match_arm_8984f58031f14fe0a4325810284ab584_default:
+.match_end_8984f58031f14fe0a4325810284ab584:
 	popq	%rdx
 	pushq	%r14
 	movq	-16(%rbp),%r14
@@ -8801,7 +8801,7 @@ option.None_ovl1.byte:
 	movq	%rcx,(%rax)
 	lea	-400(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-344(%rbp)
 	lea	-400(%rbp),%rax
@@ -8871,7 +8871,7 @@ L_7048042961042220:
 .stack_cleanup_264:
 	leave
 	ret
-pub_result__std__generic__start__byte__std__generic__end___del:
+pub_Utils$result$result__std__generic__start__byte__std__generic__end___del:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -8883,7 +8883,7 @@ pub_result__std__generic__start__byte__std__generic__end___del:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$1,%eax
-	jne	.match_next_e21aec2844864be7b60462a599c6c0fe_Err
+	jne	.match_next_99302c9f07cb45c8bae14de2404f0606_Err
 	movq	$0,-24(%rbp)
 	movq	%rdx,-32(%rbp)
 	movq	-32(%rbp),%rax
@@ -8893,15 +8893,15 @@ pub_result__std__generic__start__byte__std__generic__end___del:
 	pushq	%rdx
 	movq	%rdi,-40(%rbp)
 	movq	-40(%rbp),%rdi
-	call	pub_Error_del
+	call	pub_Utils$Error$Error_del
 	popq	%rdx
 	popq	%rdi
-	jmp	.match_end_e21aec2844864be7b60462a599c6c0fe
-.match_next_e21aec2844864be7b60462a599c6c0fe_Err:
+	jmp	.match_end_99302c9f07cb45c8bae14de2404f0606
+.match_next_99302c9f07cb45c8bae14de2404f0606_Err:
 	movq	$0,-24(%rbp)
-	jmp	.match_end_e21aec2844864be7b60462a599c6c0fe
-.match_arm_e21aec2844864be7b60462a599c6c0fe_default:
-.match_end_e21aec2844864be7b60462a599c6c0fe:
+	jmp	.match_end_99302c9f07cb45c8bae14de2404f0606
+.match_arm_99302c9f07cb45c8bae14de2404f0606_default:
+.match_end_99302c9f07cb45c8bae14de2404f0606:
 	popq	%rdx
 	pushq	%r14
 	movq	-16(%rbp),%r14
@@ -8924,7 +8924,7 @@ result.reject_ovl5.byte:
 	movq	%rcx,(%rax)
 	lea	-904(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-760(%rbp)
 	lea	-904(%rbp),%rax
@@ -8936,7 +8936,7 @@ result.reject_ovl5.byte:
 	pushq	%rdx
 	movq	-944(%rbp),%rdi
 	movq	-936(%rbp),%rsi
-	call	pub_Error___transfer_to__
+	call	pub_Utils$Error$Error___transfer_to__
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
@@ -9012,7 +9012,7 @@ result.reject_ovl6.byte:
 	movq	%rcx,(%rax)
 	lea	-980(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-836(%rbp)
 	lea	-980(%rbp),%rax
@@ -9024,7 +9024,7 @@ result.reject_ovl6.byte:
 	pushq	%rdx
 	movq	-1020(%rbp),%rdi
 	movq	-1012(%rbp),%rsi
-	call	pub_Error___transfer_to__
+	call	pub_Utils$Error$Error___transfer_to__
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
@@ -9108,7 +9108,7 @@ result.accept_ovl3.byte:
 	movq	%rcx,(%rax)
 	lea	-790(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-661(%rbp)
 	lea	-790(%rbp),%rax
@@ -9179,7 +9179,7 @@ L_7689068790333732:
 .stack_cleanup_288:
 	leave
 	ret
-pub_raw_buffer__std__generic__start__byte__std__generic__end___read:
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___read:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -9204,13 +9204,13 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___read:
 	movq	%rcx,(%rax)
 	lea	-428(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_LockGuard_del(%rip),%rcx
+	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-388(%rbp)
 	lea	-428(%rbp),%rax
 	movq	-420(%rbp),%rsi
 	movq	-460(%rbp),%rdi
-	call	pub_Lock_guard_ovl1
+	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
@@ -9230,7 +9230,7 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___read:
 	movq	%rcx,(%rax)
 	lea	-528(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-388(%rbp)
 	lea	-528(%rbp),%rax
@@ -9242,7 +9242,7 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___read:
 	movq	-568(%rbp),%rdx
 	movq	-484(%rbp),%rsi
 	movq	-560(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__byte__std__generic__end___address
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___address
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -9253,17 +9253,17 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___read:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_c45363375c2749549c58ca7e5ecc4842_Ok
+	jne	.match_next_f40435210d6e4e70b9e50caa940dbfd9_Ok
 	movq	$0,-584(%rbp)
 	movq	(%rdx),%rax
 	movq	%rax,-592(%rbp)
 	movq	-592(%rbp),%r15
 	movq	%r15,%rbx
 	movq	%rbx,-476(%rbp)
-	jmp	.match_end_c45363375c2749549c58ca7e5ecc4842
-.match_next_c45363375c2749549c58ca7e5ecc4842_Ok:
+	jmp	.match_end_f40435210d6e4e70b9e50caa940dbfd9
+.match_next_f40435210d6e4e70b9e50caa940dbfd9_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_c45363375c2749549c58ca7e5ecc4842_Err
+	jne	.match_next_f40435210d6e4e70b9e50caa940dbfd9_Err
 	movq	$0,-584(%rbp)
 	movq	%rdx,-592(%rbp)
 	movq	-576(%rbp),%rax
@@ -9276,7 +9276,7 @@ pub_raw_buffer__std__generic__start__byte__std__generic__end___read:
 	movq	%rcx,(%rax)
 	lea	-872(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-584(%rbp)
 	lea	-872(%rbp),%rax
@@ -9349,9 +9349,9 @@ L_8928886838333804:
 	call	*16(%rax)
 	jmp	.stack_cleanup_283
 .stack_cleanup_284:
-	jmp	.match_end_c45363375c2749549c58ca7e5ecc4842
-.match_next_c45363375c2749549c58ca7e5ecc4842_Err:
-.match_end_c45363375c2749549c58ca7e5ecc4842:
+	jmp	.match_end_f40435210d6e4e70b9e50caa940dbfd9
+.match_next_f40435210d6e4e70b9e50caa940dbfd9_Err:
+.match_end_f40435210d6e4e70b9e50caa940dbfd9:
 	popq	%rdx
 	pushq	%rdx
 	lea	-697(%rbp),%rax
@@ -9361,7 +9361,7 @@ L_8928886838333804:
 	movq	%rcx,(%rax)
 	lea	-697(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-388(%rbp)
 	lea	-697(%rbp),%rax
@@ -9438,7 +9438,7 @@ option.Some_ovl3.byte:
 	movq	%rcx,(%rax)
 	lea	-503(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-446(%rbp)
 	lea	-503(%rbp),%rax
@@ -9509,7 +9509,7 @@ L_0862479392830178:
 .stack_cleanup_296:
 	leave
 	ret
-pub_vector__std__generic__start__byte__std__generic__end___get:
+pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___get:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -9534,13 +9534,13 @@ pub_vector__std__generic__start__byte__std__generic__end___get:
 	movq	%rcx,(%rax)
 	lea	-248(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_LockGuard_del(%rip),%rcx
+	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-208(%rbp)
 	lea	-248(%rbp),%rax
 	movq	-240(%rbp),%rsi
 	movq	-280(%rbp),%rdi
-	call	pub_Lock_guard_ovl1
+	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
@@ -9569,7 +9569,7 @@ pub_vector__std__generic__start__byte__std__generic__end___get:
 	movq	%rcx,(%rax)
 	lea	-344(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-296(%rbp)
 	lea	-344(%rbp),%rax
@@ -9652,7 +9652,7 @@ L_5529028380409196:
 	movq	%rcx,(%rax)
 	lea	-340(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-208(%rbp)
 	lea	-340(%rbp),%rax
@@ -9664,7 +9664,7 @@ L_5529028380409196:
 	movq	-380(%rbp),%rdx
 	movq	-296(%rbp),%rsi
 	movq	-372(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__byte__std__generic__end___read
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___read
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -9675,7 +9675,7 @@ L_5529028380409196:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_b2b05bee0568435091c58de098208e71_Ok
+	jne	.match_next_a1e9d22766ea4589b5400d6299045435_Ok
 	movq	$0,-396(%rbp)
 	movq	(%rdx),%rax
 	movb	%al,-397(%rbp)
@@ -9687,7 +9687,7 @@ L_5529028380409196:
 	movq	%rcx,(%rax)
 	lea	-446(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-396(%rbp)
 	lea	-446(%rbp),%rax
@@ -9760,10 +9760,10 @@ L_9154925749945935:
 	call	*16(%rax)
 	jmp	.stack_cleanup_301
 .stack_cleanup_302:
-	jmp	.match_end_b2b05bee0568435091c58de098208e71
-.match_next_b2b05bee0568435091c58de098208e71_Ok:
+	jmp	.match_end_a1e9d22766ea4589b5400d6299045435
+.match_next_a1e9d22766ea4589b5400d6299045435_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_b2b05bee0568435091c58de098208e71_Err
+	jne	.match_next_a1e9d22766ea4589b5400d6299045435_Err
 	movq	$0,-396(%rbp)
 	movq	%rdx,-404(%rbp)
 	pushq	%rdx
@@ -9774,7 +9774,7 @@ L_9154925749945935:
 	movq	%rcx,(%rax)
 	lea	-452(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-396(%rbp)
 	lea	-452(%rbp),%rax
@@ -9840,9 +9840,9 @@ L_7081997825349020:
 	call	*16(%rax)
 	jmp	.stack_cleanup_307
 .stack_cleanup_308:
-	jmp	.match_end_b2b05bee0568435091c58de098208e71
-.match_next_b2b05bee0568435091c58de098208e71_Err:
-.match_end_b2b05bee0568435091c58de098208e71:
+	jmp	.match_end_a1e9d22766ea4589b5400d6299045435
+.match_next_a1e9d22766ea4589b5400d6299045435_Err:
+.match_end_a1e9d22766ea4589b5400d6299045435:
 	popq	%rdx
 .stack_cleanup_309:
 	movq	-208(%rbp),%rax
@@ -9858,7 +9858,7 @@ L_7081997825349020:
 .stack_cleanup_310:
 	leave
 	ret
-pub_option__std__generic__start__byte__std__generic__end___unwrap:
+pub_Utils$option$option__std__generic__start__byte__std__generic__end___unwrap:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -9870,7 +9870,7 @@ pub_option__std__generic__start__byte__std__generic__end___unwrap:
 	movq	%r15,%rdx
 	movl	4(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_112eb925050a4a5ea7ccdec30c07f65e_Some
+	jne	.match_next_772bb4dfd67243f59478b7ba52247972_Some
 	movq	$0,-240(%rbp)
 	movq	(%rdx),%rax
 	movb	%al,-241(%rbp)
@@ -9880,27 +9880,27 @@ pub_option__std__generic__start__byte__std__generic__end___unwrap:
 	movb	-242(%rbp),%al
 	leave
 	ret
-	jmp	.match_end_112eb925050a4a5ea7ccdec30c07f65e
-.match_next_112eb925050a4a5ea7ccdec30c07f65e_Some:
+	jmp	.match_end_772bb4dfd67243f59478b7ba52247972
+.match_next_772bb4dfd67243f59478b7ba52247972_Some:
 	cmpl	$1,%eax
-	jne	.match_next_112eb925050a4a5ea7ccdec30c07f65e_None
+	jne	.match_next_772bb4dfd67243f59478b7ba52247972_None
 	movq	$0,-240(%rbp)
 	pushq	%rdx
-	movq	$.stroption__std__generic__start__byte__std__generic__end__.unwrap311,-248(%rbp)
+	movq	$.strUtils$option$option__std__generic__start__byte__std__generic__end__.unwrap311,-248(%rbp)
 	pushq	%rdi
-	movq	$.stroption__std__generic__start__byte__std__generic__end__.unwrap311,%rax
+	movq	$.strUtils$option$option__std__generic__start__byte__std__generic__end__.unwrap311,%rax
 	movq	%rax,%rdi
 	movq	-248(%rbp),%rdi
 	call	panic
 	popq	%rdi
 	popq	%rdx
-	jmp	.match_end_112eb925050a4a5ea7ccdec30c07f65e
-.match_next_112eb925050a4a5ea7ccdec30c07f65e_None:
-.match_end_112eb925050a4a5ea7ccdec30c07f65e:
+	jmp	.match_end_772bb4dfd67243f59478b7ba52247972
+.match_next_772bb4dfd67243f59478b7ba52247972_None:
+.match_end_772bb4dfd67243f59478b7ba52247972:
 	popq	%rdx
 	leave
 	ret
-pub_raw_buffer__std__generic__start__u32__std__generic__end___grow:
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___grow:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -9925,13 +9925,13 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___grow:
 	movq	%rcx,(%rax)
 	lea	-1044(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_LockGuard_del(%rip),%rcx
+	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-1004(%rbp)
 	lea	-1044(%rbp),%rax
 	movq	-1036(%rbp),%rsi
 	movq	-1076(%rbp),%rdi
-	call	pub_Lock_guard_ovl1
+	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
@@ -9960,7 +9960,7 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___grow:
 	movq	%rcx,(%rax)
 	lea	-1596(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-1092(%rbp)
 	lea	-1596(%rbp),%rax
@@ -9988,12 +9988,12 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___grow:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strraw_buffer__std__generic__start__u32__std__generic__end__.grow376,-1652(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow376,-1652(%rbp)
 	pushq	%rsi
-	movq	$.strraw_buffer__std__generic__start__u32__std__generic__end__.grow376,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow376,%rax
 	movq	%rax,%rsi
 	movq	-1652(%rbp),%rsi
-	call	pub_string_init
+	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -10001,7 +10001,7 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___grow:
 	pushq	%rsi
 	movq	%rax,%rsi
 	movq	-1660(%rbp),%rsi
-	call	pub_Error_init
+	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -10097,7 +10097,7 @@ L_4520290994510378:
 	movq	%rcx,(%rax)
 	lea	-1213(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-1092(%rbp)
 	lea	-1213(%rbp),%rax
@@ -10184,7 +10184,7 @@ L_8604676097597853:
 	movq	%rax,%rsi
 	movq	-1108(%rbp),%rsi
 	movq	-1100(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__u32__std__generic__end___validate_capacity
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___validate_capacity
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -10200,7 +10200,7 @@ L_8604676097597853:
 	movq	%rcx,(%rax)
 	lea	-1612(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-1092(%rbp)
 	lea	-1612(%rbp),%rax
@@ -10228,12 +10228,12 @@ L_8604676097597853:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strraw_buffer__std__generic__start__u32__std__generic__end__.grow414,-1668(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow414,-1668(%rbp)
 	pushq	%rsi
-	movq	$.strraw_buffer__std__generic__start__u32__std__generic__end__.grow414,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow414,%rax
 	movq	%rax,%rsi
 	movq	-1668(%rbp),%rsi
-	call	pub_string_init
+	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -10241,7 +10241,7 @@ L_8604676097597853:
 	pushq	%rsi
 	movq	%rax,%rsi
 	movq	-1676(%rbp),%rsi
-	call	pub_Error_init
+	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -10360,7 +10360,7 @@ L_3837937874190988:
 	movq	%rcx,(%rax)
 	lea	-1620(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-1116(%rbp)
 	lea	-1620(%rbp),%rax
@@ -10388,12 +10388,12 @@ L_3837937874190988:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strraw_buffer__std__generic__start__u32__std__generic__end__.grow445,-1676(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow445,-1676(%rbp)
 	pushq	%rsi
-	movq	$.strraw_buffer__std__generic__start__u32__std__generic__end__.grow445,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow445,%rax
 	movq	%rax,%rsi
 	movq	-1676(%rbp),%rsi
-	call	pub_string_init
+	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -10401,7 +10401,7 @@ L_3837937874190988:
 	pushq	%rsi
 	movq	%rax,%rsi
 	movq	-1684(%rbp),%rsi
-	call	pub_Error_init
+	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -10563,7 +10563,7 @@ L_5843713809799324:
 	movq	%rcx,(%rax)
 	lea	-1229(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-1004(%rbp)
 	lea	-1229(%rbp),%rax
@@ -10625,7 +10625,7 @@ L_3712202175174171:
 .stack_cleanup_456:
 	leave
 	ret
-pub_vector__std__generic__start__u32__std__generic__end___reserve:
+pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___reserve:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -10658,7 +10658,7 @@ pub_vector__std__generic__start__u32__std__generic__end___reserve:
 	movq	%rcx,(%rax)
 	lea	-1033(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-912(%rbp)
 	lea	-1033(%rbp),%rax
@@ -10735,7 +10735,7 @@ L_6289607010137726:
 	movq	%rcx,(%rax)
 	lea	-956(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-880(%rbp)
 	lea	-956(%rbp),%rax
@@ -10747,7 +10747,7 @@ L_6289607010137726:
 	movq	-996(%rbp),%rdx
 	movq	-912(%rbp),%rsi
 	movq	-988(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__u32__std__generic__end___grow
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___grow
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -10761,7 +10761,7 @@ L_6289607010137726:
 	pushq	%rdx
 	movq	%rdi,-1020(%rbp)
 	movq	-1020(%rbp),%rdi
-	call	pub_result__std__generic__start__bool__std__generic__end___isOk
+	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___isOk
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
@@ -10824,7 +10824,7 @@ L_1170408516621964:
 .stack_cleanup_461:
 	leave
 	ret
-pub_vector__std__generic__start__u32__std__generic__end___make_room:
+pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___make_room:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -10859,7 +10859,7 @@ pub_vector__std__generic__start__u32__std__generic__end___make_room:
 	movq	%rcx,(%rax)
 	lea	-781(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-660(%rbp)
 	lea	-781(%rbp),%rax
@@ -10968,7 +10968,7 @@ L_1962120731190567:
 	movq	%rcx,(%rax)
 	lea	-1192(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-688(%rbp)
 	lea	-1192(%rbp),%rax
@@ -10996,12 +10996,12 @@ L_1962120731190567:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strvector__std__generic__start__u32__std__generic__end__.make_room341,-1248(%rbp)
+	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.make_room341,-1248(%rbp)
 	pushq	%rsi
-	movq	$.strvector__std__generic__start__u32__std__generic__end__.make_room341,%rax
+	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.make_room341,%rax
 	movq	%rax,%rsi
 	movq	-1248(%rbp),%rsi
-	call	pub_string_init
+	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -11009,7 +11009,7 @@ L_1962120731190567:
 	pushq	%rsi
 	movq	%rax,%rsi
 	movq	-1256(%rbp),%rsi
-	call	pub_Error_init
+	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -11127,7 +11127,7 @@ L_7406474858260664:
 	movq	%rcx,(%rax)
 	lea	-832(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-636(%rbp)
 	lea	-832(%rbp),%rax
@@ -11139,7 +11139,7 @@ L_7406474858260664:
 	movq	-872(%rbp),%rdx
 	movq	-788(%rbp),%rsi
 	movq	-864(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___reserve
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___reserve
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -11192,7 +11192,7 @@ L_8081022975646379:
 .stack_cleanup_465:
 	leave
 	ret
-pub_raw_buffer__std__generic__start__u32__std__generic__end___address:
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___address:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -11225,7 +11225,7 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___address:
 	movq	%rcx,(%rax)
 	lea	-1485(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-981(%rbp)
 	lea	-1485(%rbp),%rax
@@ -11253,12 +11253,12 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___address:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strraw_buffer__std__generic__start__u32__std__generic__end__.address491,-1541(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.address491,-1541(%rbp)
 	pushq	%rsi
-	movq	$.strraw_buffer__std__generic__start__u32__std__generic__end__.address491,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.address491,%rax
 	movq	%rax,%rsi
 	movq	-1541(%rbp),%rsi
-	call	pub_string_init
+	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -11266,7 +11266,7 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___address:
 	pushq	%rsi
 	movq	%rax,%rsi
 	movq	-1549(%rbp),%rsi
-	call	pub_Error_init
+	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -11334,7 +11334,7 @@ L_7491706085394154:
 	movq	%rcx,(%rax)
 	lea	-1101(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-949(%rbp)
 	lea	-1101(%rbp),%rax
@@ -11420,7 +11420,7 @@ L_1554983852227034:
 .stack_cleanup_499:
 	leave
 	ret
-pub_raw_buffer__std__generic__start__u32__std__generic__end___write:
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___write:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -11446,13 +11446,13 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___write:
 	movq	%rcx,(%rax)
 	lea	-801(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_LockGuard_del(%rip),%rcx
+	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-757(%rbp)
 	lea	-801(%rbp),%rax
 	movq	-793(%rbp),%rsi
 	movq	-833(%rbp),%rdi
-	call	pub_Lock_guard_ovl1
+	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
@@ -11472,7 +11472,7 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___write:
 	movq	%rcx,(%rax)
 	lea	-901(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-757(%rbp)
 	lea	-901(%rbp),%rax
@@ -11484,7 +11484,7 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___write:
 	movq	-941(%rbp),%rdx
 	movq	-857(%rbp),%rsi
 	movq	-933(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__u32__std__generic__end___address
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___address
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -11495,17 +11495,17 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___write:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_6b4705b67d134b578626e6ad6fca443d_Ok
+	jne	.match_next_20e92d0c76b145f9b37dfe39b1f79931_Ok
 	movq	$0,-957(%rbp)
 	movq	(%rdx),%rax
 	movq	%rax,-965(%rbp)
 	movq	-965(%rbp),%r15
 	movq	%r15,%rbx
 	movq	%rbx,-849(%rbp)
-	jmp	.match_end_6b4705b67d134b578626e6ad6fca443d
-.match_next_6b4705b67d134b578626e6ad6fca443d_Ok:
+	jmp	.match_end_20e92d0c76b145f9b37dfe39b1f79931
+.match_next_20e92d0c76b145f9b37dfe39b1f79931_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_6b4705b67d134b578626e6ad6fca443d_Err
+	jne	.match_next_20e92d0c76b145f9b37dfe39b1f79931_Err
 	movq	$0,-957(%rbp)
 	movq	%rdx,-965(%rbp)
 	movq	-949(%rbp),%rax
@@ -11518,7 +11518,7 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___write:
 	movq	%rcx,(%rax)
 	lea	-1245(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-957(%rbp)
 	lea	-1245(%rbp),%rax
@@ -11591,9 +11591,9 @@ L_6363344397258902:
 	call	*16(%rax)
 	jmp	.stack_cleanup_504
 .stack_cleanup_505:
-	jmp	.match_end_6b4705b67d134b578626e6ad6fca443d
-.match_next_6b4705b67d134b578626e6ad6fca443d_Err:
-.match_end_6b4705b67d134b578626e6ad6fca443d:
+	jmp	.match_end_20e92d0c76b145f9b37dfe39b1f79931
+.match_next_20e92d0c76b145f9b37dfe39b1f79931_Err:
+.match_end_20e92d0c76b145f9b37dfe39b1f79931:
 	popq	%rdx
 	pushq	%rdx
 	movq	-849(%rbp),%r15
@@ -11629,7 +11629,7 @@ L_6363344397258902:
 	movq	%rcx,(%rax)
 	lea	-1094(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-757(%rbp)
 	lea	-1094(%rbp),%rax
@@ -11691,7 +11691,7 @@ L_4765713338510876:
 .stack_cleanup_509:
 	leave
 	ret
-pub_vector__std__generic__start__u32__std__generic__end___push_back:
+pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -11715,13 +11715,13 @@ pub_vector__std__generic__start__u32__std__generic__end___push_back:
 	movq	%rcx,(%rax)
 	lea	-504(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_LockGuard_del(%rip),%rcx
+	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-476(%rbp)
 	lea	-504(%rbp),%rax
 	movq	-496(%rbp),%rsi
 	movq	-536(%rbp),%rdi
-	call	pub_Lock_guard_ovl1
+	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
@@ -11739,13 +11739,13 @@ pub_vector__std__generic__start__u32__std__generic__end___push_back:
 	movq	%rcx,(%rax)
 	lea	-596(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-476(%rbp)
 	lea	-596(%rbp),%rax
 	movq	-552(%rbp),%rsi
 	movq	-628(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___make_room
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___make_room
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,-636(%rbp)
@@ -11755,13 +11755,13 @@ pub_vector__std__generic__start__u32__std__generic__end___push_back:
 	movq	%rax,%rdi
 	pushq	%rdx
 	movq	%rdi,-644(%rbp)
-	movq	$.strvector__std__generic__start__u32__std__generic__end__.reserve466,-652(%rbp)
+	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.reserve466,-652(%rbp)
 	pushq	%rsi
-	movq	$.strvector__std__generic__start__u32__std__generic__end__.reserve466,%rax
+	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.reserve466,%rax
 	movq	%rax,%rsi
 	movq	-652(%rbp),%rsi
 	movq	-644(%rbp),%rdi
-	call	pub_result__std__generic__start__bool__std__generic__end___expect
+	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___expect
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -11783,7 +11783,7 @@ pub_vector__std__generic__start__u32__std__generic__end___push_back:
 	movq	%rcx,(%rax)
 	lea	-705(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-476(%rbp)
 	lea	-705(%rbp),%rax
@@ -11804,7 +11804,7 @@ pub_vector__std__generic__start__u32__std__generic__end___push_back:
 	movl	-749(%rbp),%ecx
 	movq	-661(%rbp),%rsi
 	movq	-737(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__u32__std__generic__end___write
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___write
 	popq	%rcx
 	popq	%rdx
 	popq	%rdx
@@ -11817,7 +11817,7 @@ pub_vector__std__generic__start__u32__std__generic__end___push_back:
 	pushq	%rdx
 	movq	%rdi,-765(%rbp)
 	movq	-765(%rbp),%rdi
-	call	pub_result__std__generic__start__bool__std__generic__end___unwrap
+	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movb	%al,-766(%rbp)
@@ -11872,7 +11872,7 @@ pub_vector__std__generic__start__u32__std__generic__end___push_back:
 .stack_cleanup_513:
 	leave
 	ret
-pub_option__std__generic__start__u32__std__generic__end___del:
+pub_Utils$option$option__std__generic__start__u32__std__generic__end___del:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -11884,9 +11884,9 @@ pub_option__std__generic__start__u32__std__generic__end___del:
 	movq	%r15,%rdx
 	movl	4(%rdx),%eax
 	movq	$0,-24(%rbp)
-	jmp	.match_end_777b832d41fd41f78d3a8be72b3a5ca9
-.match_arm_777b832d41fd41f78d3a8be72b3a5ca9_default:
-.match_end_777b832d41fd41f78d3a8be72b3a5ca9:
+	jmp	.match_end_68a27ab585f04f5ba82ec6bf4a8bb8ca
+.match_arm_68a27ab585f04f5ba82ec6bf4a8bb8ca_default:
+.match_end_68a27ab585f04f5ba82ec6bf4a8bb8ca:
 	popq	%rdx
 	pushq	%r14
 	movq	-16(%rbp),%r14
@@ -11908,7 +11908,7 @@ option.None_ovl1.u32:
 	movq	%rcx,(%rax)
 	lea	-392(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-336(%rbp)
 	lea	-392(%rbp),%rax
@@ -11978,7 +11978,7 @@ L_3508041135934150:
 .stack_cleanup_524:
 	leave
 	ret
-pub_result__std__generic__start__u32__std__generic__end___del:
+pub_Utils$result$result__std__generic__start__u32__std__generic__end___del:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -11990,7 +11990,7 @@ pub_result__std__generic__start__u32__std__generic__end___del:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$1,%eax
-	jne	.match_next_4b7d8be42bd1434d8d1ca977bf7e03be_Err
+	jne	.match_next_c83b6d3f48854defbe1ba96161849bd9_Err
 	movq	$0,-24(%rbp)
 	movq	%rdx,-32(%rbp)
 	movq	-32(%rbp),%rax
@@ -12000,15 +12000,15 @@ pub_result__std__generic__start__u32__std__generic__end___del:
 	pushq	%rdx
 	movq	%rdi,-40(%rbp)
 	movq	-40(%rbp),%rdi
-	call	pub_Error_del
+	call	pub_Utils$Error$Error_del
 	popq	%rdx
 	popq	%rdi
-	jmp	.match_end_4b7d8be42bd1434d8d1ca977bf7e03be
-.match_next_4b7d8be42bd1434d8d1ca977bf7e03be_Err:
+	jmp	.match_end_c83b6d3f48854defbe1ba96161849bd9
+.match_next_c83b6d3f48854defbe1ba96161849bd9_Err:
 	movq	$0,-24(%rbp)
-	jmp	.match_end_4b7d8be42bd1434d8d1ca977bf7e03be
-.match_arm_4b7d8be42bd1434d8d1ca977bf7e03be_default:
-.match_end_4b7d8be42bd1434d8d1ca977bf7e03be:
+	jmp	.match_end_c83b6d3f48854defbe1ba96161849bd9
+.match_arm_c83b6d3f48854defbe1ba96161849bd9_default:
+.match_end_c83b6d3f48854defbe1ba96161849bd9:
 	popq	%rdx
 	pushq	%r14
 	movq	-16(%rbp),%r14
@@ -12031,7 +12031,7 @@ result.reject_ovl5.u32:
 	movq	%rcx,(%rax)
 	lea	-896(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-752(%rbp)
 	lea	-896(%rbp),%rax
@@ -12043,7 +12043,7 @@ result.reject_ovl5.u32:
 	pushq	%rdx
 	movq	-936(%rbp),%rdi
 	movq	-928(%rbp),%rsi
-	call	pub_Error___transfer_to__
+	call	pub_Utils$Error$Error___transfer_to__
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
@@ -12119,7 +12119,7 @@ result.reject_ovl6.u32:
 	movq	%rcx,(%rax)
 	lea	-972(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-828(%rbp)
 	lea	-972(%rbp),%rax
@@ -12131,7 +12131,7 @@ result.reject_ovl6.u32:
 	pushq	%rdx
 	movq	-1012(%rbp),%rdi
 	movq	-1004(%rbp),%rsi
-	call	pub_Error___transfer_to__
+	call	pub_Utils$Error$Error___transfer_to__
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
@@ -12215,7 +12215,7 @@ result.accept_ovl3.u32:
 	movq	%rcx,(%rax)
 	lea	-788(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-656(%rbp)
 	lea	-788(%rbp),%rax
@@ -12286,7 +12286,7 @@ L_2245175716981333:
 .stack_cleanup_548:
 	leave
 	ret
-pub_raw_buffer__std__generic__start__u32__std__generic__end___read:
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___read:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -12311,13 +12311,13 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___read:
 	movq	%rcx,(%rax)
 	lea	-420(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_LockGuard_del(%rip),%rcx
+	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-380(%rbp)
 	lea	-420(%rbp),%rax
 	movq	-412(%rbp),%rsi
 	movq	-452(%rbp),%rdi
-	call	pub_Lock_guard_ovl1
+	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
@@ -12337,7 +12337,7 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___read:
 	movq	%rcx,(%rax)
 	lea	-520(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-380(%rbp)
 	lea	-520(%rbp),%rax
@@ -12349,7 +12349,7 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___read:
 	movq	-560(%rbp),%rdx
 	movq	-476(%rbp),%rsi
 	movq	-552(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__u32__std__generic__end___address
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___address
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -12360,17 +12360,17 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___read:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_ec550ed0cac84da79d97ab678a585974_Ok
+	jne	.match_next_46dee4b14ac04297988b2da0a095b892_Ok
 	movq	$0,-576(%rbp)
 	movq	(%rdx),%rax
 	movq	%rax,-584(%rbp)
 	movq	-584(%rbp),%r15
 	movq	%r15,%rbx
 	movq	%rbx,-468(%rbp)
-	jmp	.match_end_ec550ed0cac84da79d97ab678a585974
-.match_next_ec550ed0cac84da79d97ab678a585974_Ok:
+	jmp	.match_end_46dee4b14ac04297988b2da0a095b892
+.match_next_46dee4b14ac04297988b2da0a095b892_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_ec550ed0cac84da79d97ab678a585974_Err
+	jne	.match_next_46dee4b14ac04297988b2da0a095b892_Err
 	movq	$0,-576(%rbp)
 	movq	%rdx,-584(%rbp)
 	movq	-568(%rbp),%rax
@@ -12383,7 +12383,7 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___read:
 	movq	%rcx,(%rax)
 	lea	-864(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-576(%rbp)
 	lea	-864(%rbp),%rax
@@ -12456,9 +12456,9 @@ L_2443860892231834:
 	call	*16(%rax)
 	jmp	.stack_cleanup_543
 .stack_cleanup_544:
-	jmp	.match_end_ec550ed0cac84da79d97ab678a585974
-.match_next_ec550ed0cac84da79d97ab678a585974_Err:
-.match_end_ec550ed0cac84da79d97ab678a585974:
+	jmp	.match_end_46dee4b14ac04297988b2da0a095b892
+.match_next_46dee4b14ac04297988b2da0a095b892_Err:
+.match_end_46dee4b14ac04297988b2da0a095b892:
 	popq	%rdx
 	pushq	%rdx
 	lea	-692(%rbp),%rax
@@ -12468,7 +12468,7 @@ L_2443860892231834:
 	movq	%rcx,(%rax)
 	lea	-692(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-380(%rbp)
 	lea	-692(%rbp),%rax
@@ -12545,7 +12545,7 @@ option.Some_ovl3.u32:
 	movq	%rcx,(%rax)
 	lea	-504(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-444(%rbp)
 	lea	-504(%rbp),%rax
@@ -12616,7 +12616,7 @@ L_9960649908931489:
 .stack_cleanup_556:
 	leave
 	ret
-pub_vector__std__generic__start__u32__std__generic__end___get:
+pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -12641,13 +12641,13 @@ pub_vector__std__generic__start__u32__std__generic__end___get:
 	movq	%rcx,(%rax)
 	lea	-240(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_LockGuard_del(%rip),%rcx
+	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-200(%rbp)
 	lea	-240(%rbp),%rax
 	movq	-232(%rbp),%rsi
 	movq	-272(%rbp),%rdi
-	call	pub_Lock_guard_ovl1
+	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
@@ -12676,7 +12676,7 @@ pub_vector__std__generic__start__u32__std__generic__end___get:
 	movq	%rcx,(%rax)
 	lea	-336(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-288(%rbp)
 	lea	-336(%rbp),%rax
@@ -12759,7 +12759,7 @@ L_8356599076376150:
 	movq	%rcx,(%rax)
 	lea	-332(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-200(%rbp)
 	lea	-332(%rbp),%rax
@@ -12771,7 +12771,7 @@ L_8356599076376150:
 	movq	-372(%rbp),%rdx
 	movq	-288(%rbp),%rsi
 	movq	-364(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__u32__std__generic__end___read
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___read
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -12782,7 +12782,7 @@ L_8356599076376150:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_5c2436a05ff8428d8477db866052c7be_Ok
+	jne	.match_next_25c31f5fef9a4b4eb8346e2504ce346f_Ok
 	movq	$0,-388(%rbp)
 	movq	(%rdx),%rax
 	movl	%eax,-392(%rbp)
@@ -12794,7 +12794,7 @@ L_8356599076376150:
 	movq	%rcx,(%rax)
 	lea	-444(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-388(%rbp)
 	lea	-444(%rbp),%rax
@@ -12867,10 +12867,10 @@ L_6773712215090401:
 	call	*16(%rax)
 	jmp	.stack_cleanup_561
 .stack_cleanup_562:
-	jmp	.match_end_5c2436a05ff8428d8477db866052c7be
-.match_next_5c2436a05ff8428d8477db866052c7be_Ok:
+	jmp	.match_end_25c31f5fef9a4b4eb8346e2504ce346f
+.match_next_25c31f5fef9a4b4eb8346e2504ce346f_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_5c2436a05ff8428d8477db866052c7be_Err
+	jne	.match_next_25c31f5fef9a4b4eb8346e2504ce346f_Err
 	movq	$0,-388(%rbp)
 	movq	%rdx,-396(%rbp)
 	pushq	%rdx
@@ -12881,7 +12881,7 @@ L_6773712215090401:
 	movq	%rcx,(%rax)
 	lea	-444(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-388(%rbp)
 	lea	-444(%rbp),%rax
@@ -12947,9 +12947,9 @@ L_3741130321756542:
 	call	*16(%rax)
 	jmp	.stack_cleanup_567
 .stack_cleanup_568:
-	jmp	.match_end_5c2436a05ff8428d8477db866052c7be
-.match_next_5c2436a05ff8428d8477db866052c7be_Err:
-.match_end_5c2436a05ff8428d8477db866052c7be:
+	jmp	.match_end_25c31f5fef9a4b4eb8346e2504ce346f
+.match_next_25c31f5fef9a4b4eb8346e2504ce346f_Err:
+.match_end_25c31f5fef9a4b4eb8346e2504ce346f:
 	popq	%rdx
 .stack_cleanup_569:
 	movq	-200(%rbp),%rax
@@ -12965,7 +12965,7 @@ L_3741130321756542:
 .stack_cleanup_570:
 	leave
 	ret
-pub_option__std__generic__start__u32__std__generic__end___unwrap:
+pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -12977,7 +12977,7 @@ pub_option__std__generic__start__u32__std__generic__end___unwrap:
 	movq	%r15,%rdx
 	movl	4(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_83749273b8c44ac980685de3a45c0234_Some
+	jne	.match_next_699978282fca476798c47e17cec14a5e_Some
 	movq	$0,-232(%rbp)
 	movq	(%rdx),%rax
 	movl	%eax,-236(%rbp)
@@ -12987,27 +12987,27 @@ pub_option__std__generic__start__u32__std__generic__end___unwrap:
 	movl	-240(%rbp),%eax
 	leave
 	ret
-	jmp	.match_end_83749273b8c44ac980685de3a45c0234
-.match_next_83749273b8c44ac980685de3a45c0234_Some:
+	jmp	.match_end_699978282fca476798c47e17cec14a5e
+.match_next_699978282fca476798c47e17cec14a5e_Some:
 	cmpl	$1,%eax
-	jne	.match_next_83749273b8c44ac980685de3a45c0234_None
+	jne	.match_next_699978282fca476798c47e17cec14a5e_None
 	movq	$0,-232(%rbp)
 	pushq	%rdx
-	movq	$.stroption__std__generic__start__u32__std__generic__end__.unwrap571,-240(%rbp)
+	movq	$.strUtils$option$option__std__generic__start__u32__std__generic__end__.unwrap571,-240(%rbp)
 	pushq	%rdi
-	movq	$.stroption__std__generic__start__u32__std__generic__end__.unwrap571,%rax
+	movq	$.strUtils$option$option__std__generic__start__u32__std__generic__end__.unwrap571,%rax
 	movq	%rax,%rdi
 	movq	-240(%rbp),%rdi
 	call	panic
 	popq	%rdi
 	popq	%rdx
-	jmp	.match_end_83749273b8c44ac980685de3a45c0234
-.match_next_83749273b8c44ac980685de3a45c0234_None:
-.match_end_83749273b8c44ac980685de3a45c0234:
+	jmp	.match_end_699978282fca476798c47e17cec14a5e
+.match_next_699978282fca476798c47e17cec14a5e_None:
+.match_end_699978282fca476798c47e17cec14a5e:
 	popq	%rdx
 	leave
 	ret
-pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1:
+pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -13031,13 +13031,13 @@ pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1:
 	movq	%rcx,(%rax)
 	lea	-96(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_LockGuard_del(%rip),%rcx
+	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-68(%rbp)
 	lea	-96(%rbp),%rax
 	movq	-88(%rbp),%rsi
 	movq	-128(%rbp),%rdi
-	call	pub_Lock_guard_ovl1
+	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
@@ -13055,13 +13055,13 @@ pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1:
 	movq	%rcx,(%rax)
 	lea	-188(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-68(%rbp)
 	lea	-188(%rbp),%rax
 	movq	-144(%rbp),%rsi
 	movq	-220(%rbp),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___make_room
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___make_room
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,-228(%rbp)
@@ -13071,13 +13071,13 @@ pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1:
 	movq	%rax,%rdi
 	pushq	%rdx
 	movq	%rdi,-236(%rbp)
-	movq	$.strvector__std__generic__start__u32__std__generic__end__.push_back_ovl1578,-244(%rbp)
+	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.push_back_ovl1578,-244(%rbp)
 	pushq	%rsi
-	movq	$.strvector__std__generic__start__u32__std__generic__end__.push_back_ovl1578,%rax
+	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.push_back_ovl1578,%rax
 	movq	%rax,%rsi
 	movq	-244(%rbp),%rsi
 	movq	-236(%rbp),%rdi
-	call	pub_result__std__generic__start__bool__std__generic__end___expect
+	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___expect
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -13099,7 +13099,7 @@ pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1:
 	movq	%rcx,(%rax)
 	lea	-297(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-68(%rbp)
 	lea	-297(%rbp),%rax
@@ -13120,7 +13120,7 @@ pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1:
 	movl	-341(%rbp),%ecx
 	movq	-253(%rbp),%rsi
 	movq	-329(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__u32__std__generic__end___write
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___write
 	popq	%rcx
 	popq	%rdx
 	popq	%rdx
@@ -13133,7 +13133,7 @@ pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1:
 	pushq	%rdx
 	movq	%rdi,-357(%rbp)
 	movq	-357(%rbp),%rdi
-	call	pub_result__std__generic__start__bool__std__generic__end___unwrap
+	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movb	%al,-358(%rbp)
@@ -13191,7 +13191,7 @@ pub_vector__std__generic__start__u32__std__generic__end___push_back_ovl1:
 	pushq	%rdx
 	lea	-76(%rbp),%rax
 	movq	(%rax),%rdi
-	call	pub_vector__std__generic__start__u32__std__generic__end___del
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del
 	popq	%rdx
 	popq	%rdi
 	popq	%rax
@@ -13230,7 +13230,7 @@ result.reject_ovl4.bool:
 	pushq	%rdx
 	movq	-1040(%rbp),%rdi
 	movq	-1032(%rbp),%rsi
-	call	pub_Error___transfer_to__
+	call	pub_Utils$Error$Error___transfer_to__
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
@@ -13257,7 +13257,7 @@ result.reject_ovl4.bool:
 	ret
 	leave
 	ret
-pub_raw_buffer__std__generic__start__u32__std__generic__end___replace:
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___replace:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -13280,7 +13280,7 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___replace:
 	movq	%rcx,(%rax)
 	lea	-1080(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-904(%rbp)
 	lea	-1080(%rbp),%rax
@@ -13298,7 +13298,7 @@ pub_raw_buffer__std__generic__start__u32__std__generic__end___replace:
 	movl	-1124(%rbp),%ecx
 	movq	-1036(%rbp),%rsi
 	movq	-1112(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__u32__std__generic__end___write
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___write
 	popq	%rcx
 	popq	%rdx
 	popq	%rdx
@@ -13392,7 +13392,7 @@ result.accept.bool:
 	ret
 	leave
 	ret
-pub_vector__std__generic__start__u32__std__generic__end___set:
+pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___set:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -13417,13 +13417,13 @@ pub_vector__std__generic__start__u32__std__generic__end___set:
 	movq	%rcx,(%rax)
 	lea	-760(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_LockGuard_del(%rip),%rcx
+	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-724(%rbp)
 	lea	-760(%rbp),%rax
 	movq	-752(%rbp),%rsi
 	movq	-792(%rbp),%rdi
-	call	pub_Lock_guard_ovl1
+	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
@@ -13469,12 +13469,12 @@ pub_vector__std__generic__start__u32__std__generic__end___set:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strvector__std__generic__start__u32__std__generic__end__.set619,-1000(%rbp)
+	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.set619,-1000(%rbp)
 	pushq	%rsi
-	movq	$.strvector__std__generic__start__u32__std__generic__end__.set619,%rax
+	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.set619,%rax
 	movq	%rax,%rsi
 	movq	-1000(%rbp),%rsi
-	call	pub_string_init
+	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -13482,7 +13482,7 @@ pub_vector__std__generic__start__u32__std__generic__end___set:
 	pushq	%rsi
 	movq	%rax,%rsi
 	movq	-1008(%rbp),%rsi
-	call	pub_Error_init
+	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
@@ -13526,7 +13526,7 @@ pub_vector__std__generic__start__u32__std__generic__end___set:
 	movq	%rcx,(%rax)
 	lea	-852(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-724(%rbp)
 	lea	-852(%rbp),%rax
@@ -13544,7 +13544,7 @@ pub_vector__std__generic__start__u32__std__generic__end___set:
 	movl	-896(%rbp),%ecx
 	movq	-808(%rbp),%rsi
 	movq	-884(%rbp),%rdi
-	call	pub_raw_buffer__std__generic__start__u32__std__generic__end___replace
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___replace
 	popq	%rcx
 	popq	%rdx
 	popq	%rdx
@@ -13557,7 +13557,7 @@ pub_vector__std__generic__start__u32__std__generic__end___set:
 	pushq	%rdx
 	movq	%rdi,-912(%rbp)
 	movq	-912(%rbp),%rdi
-	call	pub_result__std__generic__start__bool__std__generic__end___unwrap
+	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
 	movb	%al,-913(%rbp)
@@ -13601,7 +13601,7 @@ pub_vector__std__generic__start__u32__std__generic__end___set:
 .stack_cleanup_629:
 	leave
 	ret
-result.reject_ovl4.uni_string:
+result.reject_ovl4.uni_string$uni_string:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -13625,7 +13625,7 @@ result.reject_ovl4.uni_string:
 	pushq	%rdx
 	movq	-276(%rbp),%rdi
 	movq	-268(%rbp),%rsi
-	call	pub_Error___transfer_to__
+	call	pub_Utils$Error$Error___transfer_to__
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
@@ -13652,7 +13652,7 @@ result.reject_ovl4.uni_string:
 	ret
 	leave
 	ret
-result.accept_ovl1.uni_string:
+result.accept_ovl1.uni_string$uni_string:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -13676,9 +13676,8 @@ result.accept_ovl1.uni_string:
 	pushq	%rdi
 	movq	%r15,%rax
 	movq	%rax,%rdi
-	movq	$0,%rsi
 	movq	-284(%rbp),%rdi
-	call	pub_uni_string___copy__
+	call	pub_uni_string$uni_string___copy__
 	popq	%rdi
 	popq	%rdx
 	movq	%rax,-292(%rbp)
@@ -13687,7 +13686,7 @@ result.accept_ovl1.uni_string:
 	pushq	%rdx
 	movq	-292(%rbp),%rdi
 	movq	-276(%rbp),%rsi
-	call	pub_uni_string___transfer_to__
+	call	pub_uni_string$uni_string___transfer_to__
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
@@ -13718,85 +13717,85 @@ result.accept_ovl1.uni_string:
 
 .data
 
-.strvector__std__generic__start__u32__std__generic__end__.set619:
+.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.set619:
 	.asciz	"Index out of bounds"
-.strvector__std__generic__start__u32__std__generic__end__.set617:
+.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.set617:
 	.asciz	"Index out of bounds"
-.strvector__std__generic__start__u32__std__generic__end__.push_back_ovl1578:
+.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.push_back_ovl1578:
 	.asciz	"Failed to grow vector"
-.stroption__std__generic__start__u32__std__generic__end__.unwrap571:
+.strUtils$option$option__std__generic__start__u32__std__generic__end__.unwrap571:
 	.asciz	"unwrapped bad value"
-.strvector__std__generic__start__u32__std__generic__end__.reserve466:
+.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.reserve466:
 	.asciz	"Failed to grow vector"
-.strraw_buffer__std__generic__start__u32__std__generic__end__.address491:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.address491:
 	.asciz	"Buffer index out of bounds"
-.strraw_buffer__std__generic__start__u32__std__generic__end__.address489:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.address489:
 	.asciz	"Buffer index out of bounds"
-.strvector__std__generic__start__u32__std__generic__end__.make_room341:
+.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.make_room341:
 	.asciz	"Vector capacity exceeds byte-size limit"
-.strvector__std__generic__start__u32__std__generic__end__.make_room339:
+.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.make_room339:
 	.asciz	"Vector capacity exceeds byte-size limit"
-.strraw_buffer__std__generic__start__u32__std__generic__end__.grow445:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow445:
 	.asciz	"Failed to grow buffer"
-.strraw_buffer__std__generic__start__u32__std__generic__end__.grow443:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow443:
 	.asciz	"Failed to grow buffer"
-.strraw_buffer__std__generic__start__u32__std__generic__end__.grow414:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow414:
 	.asciz	"Buffer capacity exceeds byte-size limit"
-.strraw_buffer__std__generic__start__u32__std__generic__end__.grow412:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow412:
 	.asciz	"Buffer capacity exceeds byte-size limit"
-.strraw_buffer__std__generic__start__u32__std__generic__end__.grow376:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow376:
 	.asciz	"Cannot reduce buffer capacity"
-.strraw_buffer__std__generic__start__u32__std__generic__end__.grow374:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow374:
 	.asciz	"Cannot reduce buffer capacity"
-.stroption__std__generic__start__byte__std__generic__end__.unwrap311:
+.strUtils$option$option__std__generic__start__byte__std__generic__end__.unwrap311:
 	.asciz	"unwrapped bad value"
-.strraw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity255:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity255:
 	.asciz	"Failed to allocate buffer"
-.strraw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity254:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity254:
 	.asciz	"Buffer capacity exceeds byte-size limit"
-.strvector__std__generic__start__byte__std__generic__end__.reserve175:
+.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.reserve175:
 	.asciz	"Failed to grow vector"
-.strresult__std__generic__start__bool__std__generic__end__.unwrap231:
+.strUtils$result$result__std__generic__start__bool__std__generic__end__.unwrap231:
 	.asciz	"Failed to unwrap value"
-.strraw_buffer__std__generic__start__byte__std__generic__end__.address208:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.address208:
 	.asciz	"Buffer index out of bounds"
-.strraw_buffer__std__generic__start__byte__std__generic__end__.address206:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.address206:
 	.asciz	"Buffer index out of bounds"
-.strvector__std__generic__start__byte__std__generic__end__.make_room50:
+.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.make_room50:
 	.asciz	"Vector capacity exceeds byte-size limit"
-.strvector__std__generic__start__byte__std__generic__end__.make_room48:
+.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.make_room48:
 	.asciz	"Vector capacity exceeds byte-size limit"
-.strraw_buffer__std__generic__start__byte__std__generic__end__.grow154:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow154:
 	.asciz	"Failed to grow buffer"
-.strraw_buffer__std__generic__start__byte__std__generic__end__.grow152:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow152:
 	.asciz	"Failed to grow buffer"
-.strraw_buffer__std__generic__start__byte__std__generic__end__.grow123:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow123:
 	.asciz	"Buffer capacity exceeds byte-size limit"
-.strraw_buffer__std__generic__start__byte__std__generic__end__.grow121:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow121:
 	.asciz	"Buffer capacity exceeds byte-size limit"
-.strraw_buffer__std__generic__start__byte__std__generic__end__.grow85:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow85:
 	.asciz	"Cannot reduce buffer capacity"
-.strraw_buffer__std__generic__start__byte__std__generic__end__.grow83:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow83:
 	.asciz	"Cannot reduce buffer capacity"
-.strraw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity4:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity4:
 	.asciz	"Failed to allocate buffer"
-.strraw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity3:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity3:
 	.asciz	"Buffer capacity exceeds byte-size limit"
-.strresult.reject_ovl4.uni_string715:
+.strresult.reject_ovl4.uni_string$uni_string715:
 	.asciz	""
-.strresult.reject_ovl4.uni_string714:
+.strresult.reject_ovl4.uni_string$uni_string714:
 	.asciz	"0123456789abcdef"
-.strresult.reject_ovl4.uni_string712:
+.strresult.reject_ovl4.uni_string$uni_string712:
 	.asciz	"Unable to read OS random source"
-.strresult.reject_ovl4.uni_string710:
+.strresult.reject_ovl4.uni_string$uni_string710:
 	.asciz	"Unable to read OS random source"
-.strresult.reject_ovl4.uni_string688:
+.strresult.reject_ovl4.uni_string$uni_string688:
 	.asciz	"Unable to allocate random byte buffer"
-.strresult.reject_ovl4.uni_string686:
+.strresult.reject_ovl4.uni_string$uni_string686:
 	.asciz	"Unable to allocate random byte buffer"
-.strresult.reject_ovl4.uni_string669:
+.strresult.reject_ovl4.uni_string$uni_string669:
 	.asciz	"Unable to open OS random source"
-.strresult.reject_ovl4.uni_string667:
+.strresult.reject_ovl4.uni_string$uni_string667:
 	.asciz	"Unable to open OS random source"
 .struuid_v4650:
 	.asciz	"/dev/urandom"

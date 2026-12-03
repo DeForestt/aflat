@@ -8,6 +8,7 @@
 #include "CodeGenerator/CodeGenerator.hpp"
 #include "CodeGenerator/Scope/ScopeManager.hpp"
 #include "Exceptions.hpp"
+#include "ModuleId.hpp"
 #include "Parser/AST.hpp"
 #include "Parser/AST/Statements/Break.hpp"
 #include "Parser/AST/Statements/DecAssign.hpp"
@@ -103,7 +104,7 @@ gen::GenerationResult const ForEach::generate(gen::CodeGenerator &generator) {
   const bool asyncIterator = nextMethod != nullptr && nextMethod->isAsync;
   if (asyncIterator && !this->cooperative && !inAsyncContext) {
     generator.alert("`foreach` cannot consume async iterator type `" +
-                        iteratorTypeName +
+                        moduleid::bareTypeName(iteratorTypeName) +
                         "` from a synchronous function because its `next()` "
                         "method starts a "
                         "task. Write `async foreach " +

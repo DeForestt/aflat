@@ -2,6 +2,7 @@
 
 #include "CodeGenerator/CodeGenerator.hpp"
 #include "CodeGenerator/Utils.hpp"
+#include "ModuleId.hpp"
 #include "Parser/AST.hpp"
 #include "Parser/Parser.hpp"
 
@@ -279,6 +280,32 @@ ast::Function *buildAutomaticTransfer(gen::CodeGenerator &generator,
       gen::Class *nested = nullptr;
       if (field.local) {
         auto *nestedEntry = generator.typeList()[field.type.typeName];
+        if (nestedEntry == nullptr &&
+            field.type.typeName.find('<') == std::string::npos &&
+            field.type.typeName.find('$') == std::string::npos)
+          nestedEntry = generator.findTypeByBareName(field.type.typeName);
+        if (nestedEntry == nullptr &&
+            field.type.typeName.find('<') != std::string::npos) {
+          // A generic field type spelled bare/semi-qualified (the
+          // decorator lowering composes "Wrapper<int>"): match the
+          // registered instantiation by bare-normalized name.
+          const std::string wanted =
+              moduleid::bareTypeName(field.type.typeName);
+          gen::Type **found = nullptr;
+          std::string foundIdent;
+          int matches = 0;
+          for (auto *entry : generator.typeList()) {
+            if (entry != nullptr &&
+                moduleid::bareTypeName(entry->Ident) == wanted &&
+                entry->Ident != foundIdent) {
+              found = generator.typeList()[entry->Ident];
+              foundIdent = entry->Ident;
+              matches++;
+            }
+          }
+          if (matches == 1)
+            nestedEntry = found;
+        }
         nested = nestedEntry == nullptr
                      ? nullptr
                      : dynamic_cast<gen::Class *>(*nestedEntry);
@@ -396,10 +423,12 @@ Class::Class(links::LinkedList<lex::Token *> &tokens, parse::Parser &parser,
     if (sig.meta == "signs") {
       auto *ident = dynamic_cast<lex::LObj *>(tokens.pop());
       if (ident != nullptr) {
-        if (parser.getTypeList()[ident->meta] == nullptr)
+        const std::string baseName =
+            parser.extendDottedTypeName(tokens, ident->meta);
+        if (parser.getTypeList()[baseName] == nullptr)
           throw err::Exception("Line: " + std::to_string(declarationLine) +
-                               " Type " + ident->meta + " not found");
-        this->base = ident->meta;
+                               " Type " + baseName + " not found");
+        this->base = baseName;
       } else
         throw err::Exception("Line: " + std::to_string(declarationLine) +
                              " signs needs Ident");
@@ -417,15 +446,37 @@ Class::Class(links::LinkedList<lex::Token *> &tokens, parse::Parser &parser,
     throw err::Exception("Line: " + std::to_string(declarationLine) +
                          " Unopened UDeffType");
 
+  this->moduleId = parser.declarationModuleId();
+  const std::string qualified =
+      moduleid::qualifiedClassName(this->moduleId, this->ident.ident);
   auto t = ast::Type();
   t.size = asmc::QWord;
-  t.typeName = this->ident.ident;
-  // Check if the class is in the typeList
-  if (parser.getTypeList()[this->ident.ident] != nullptr)
+  t.typeName = qualified;
+  t.keyName = this->ident.ident;
+  // A class identity is (module, name): a duplicate exists only when
+  // this module already defined this name (or the name is a primitive).
+  // A same-named class imported from another module registers under a
+  // different qualified identity and coexists with this one.
+  bool duplicate = parse::PRIMITIVE_TYPES.find(this->ident.ident) !=
+                   parse::PRIMITIVE_TYPES.end();
+  if (!duplicate) {
+    for (const auto &existing : parser.getTypeList()) {
+      // Placeholder entries (keyName empty) are forward references the
+      // declaration funnel registered for a not-yet-known name; they do
+      // not make this definition a duplicate.
+      if (existing.typeName == qualified && !existing.keyName.empty()) {
+        duplicate = true;
+        break;
+      }
+    }
+  }
+  if (duplicate)
     throw err::Exception("Line: " + std::to_string(declarationLine) +
                          " Class " + this->ident.ident + " already exists");
   t.uniqueType = unique;
   parser.getTypeList() << t;
+  parser.addClassBinding(this->ident.ident, this->ident.ident, qualified,
+                         this->moduleId);
   // check if there is a contract
   if (dynamic_cast<lex::LObj *>(tokens.peek()) != nullptr) {
     auto contract = *dynamic_cast<lex::LObj *>(tokens.peek());
@@ -455,10 +506,12 @@ gen::GenerationResult const Class::generate(gen::CodeGenerator &generator) {
   // generated when it is instantiated with specific types.
   if (this->genericTypes.size() > 0) {
     auto &templates = generator.genericTypes();
-    auto existing = templates.find(this->ident.ident);
+    const std::string qualified =
+        moduleid::qualifiedClassName(this->moduleId, this->ident.ident);
+    auto existing = templates.find(qualified);
     if (existing == templates.end() || existing->second == nullptr ||
         existing->second->templateModuleRoot == nullptr)
-      templates[this->ident.ident] = this; // add the class to the generic types
+      templates[qualified] = this; // add the class to the generic types
     return {asmc::File(), std::nullopt};
   }
 
@@ -493,7 +546,7 @@ gen::GenerationResult const Class::generate(gen::CodeGenerator &generator) {
   bool saveGlobalScope = generator.globalScope();
   auto saveScope = generator.scope();
   generator.globalScope() = false;
-  type->Ident = this->ident.ident;
+  type->Ident = moduleid::qualifiedClassName(this->moduleId, this->ident.ident);
   type->nameTable.foo = gen::utils::compareFunc;
   type->publicNameTable.foo = gen::utils::compareFunc;
   type->safeType = this->safeType;
@@ -512,7 +565,7 @@ gen::GenerationResult const Class::generate(gen::CodeGenerator &generator) {
   generator.typeList().push(type);
   // write any signed contracts
   if (this->base != "") {
-    gen::Type **T = generator.typeList()[this->base];
+    gen::Type **T = generator.findType(this->base, OutputFile);
     if (T != nullptr) {
       gen::Class *base = dynamic_cast<gen::Class *>(*T);
       asmc::File contractFile;

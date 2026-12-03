@@ -716,7 +716,7 @@ fn main() -> int {
   fs::remove_all(dir);
 
   REQUIRE(built);
-  REQUIRE(text.find("lea\tpub_StackBuffer_del(%rip)") != std::string::npos);
+  REQUIRE(text.find("lea\tpub_main$StackBuffer_del(%rip)") != std::string::npos);
   REQUIRE(text.find("call\t*16(%rax)") != std::string::npos);
   CHECK(text.find("call\taf_free") == std::string::npos);
 }
@@ -754,7 +754,7 @@ fn main() -> int {
   fs::remove_all(dir);
 
   REQUIRE(built);
-  const auto initStart = text.find("pub_Outer_init:");
+  const auto initStart = text.find("pub_main$Outer_init:");
   REQUIRE(initStart != std::string::npos);
   const auto initEnd = text.find("\npub_", initStart + 1);
   const auto body = text.substr(
@@ -763,8 +763,8 @@ fn main() -> int {
 
   // The bare constructor value is a registered stack temporary whose state
   // is transferred into the inline field.
-  const auto registered = body.find("lea\tpub_Inner_del(%rip)");
-  const auto transfer = body.find("call\tpub_Inner___transfer_to__");
+  const auto registered = body.find("lea\tpub_main$Inner_del(%rip)");
+  const auto transfer = body.find("call\tpub_main$Inner___transfer_to__");
   REQUIRE(registered != std::string::npos);
   REQUIRE(transfer != std::string::npos);
   REQUIRE(registered < transfer);
@@ -833,14 +833,14 @@ fn main() -> int {
   CHECK(freeBody.find("movq\t-16(%rbp),%rdi") != std::string::npos);
   CHECK(freeBody.find("movq\t$0,-") != std::string::npos);
 
-  const auto methodReturn = text.find("pub_Factory_give:");
+  const auto methodReturn = text.find("pub_main$Factory_give:");
   REQUIRE(methodReturn != std::string::npos);
   const auto methodEnd = text.find("\tleave", methodReturn);
   const auto methodBody = text.substr(methodReturn, methodEnd - methodReturn);
   CHECK(methodBody.find("movq\t%rdi,-") != std::string::npos);
   CHECK(methodBody.find("movq\t%rsi,-") != std::string::npos);
 
-  const auto addCall = text.rfind("call\tpub_Thing_add");
+  const auto addCall = text.rfind("call\tpub_main$Thing_add");
   REQUIRE(addCall != std::string::npos);
   const auto addSetup = text.substr(addCall - 800, 800);
   const auto explicitArg = addSetup.rfind(",%rdx");
@@ -929,7 +929,7 @@ fn main() -> int {
   fs::remove_all(dir);
 
   REQUIRE(built);
-  CHECK(text.find("call\tpub_HeapBuffer_del") != std::string::npos);
+  CHECK(text.find("call\tpub_main$HeapBuffer_del") != std::string::npos);
   CHECK(text.find("call\taf_free") != std::string::npos);
 }
 
@@ -961,7 +961,7 @@ fn main() -> int {
   fs::remove_all(dir);
 
   REQUIRE(built);
-  CHECK(text.find("lea\tpub_StackBuffer_del(%rip)") != std::string::npos);
+  CHECK(text.find("lea\tpub_main$StackBuffer_del(%rip)") != std::string::npos);
   CHECK(text.find("call\t*16(%rax)") != std::string::npos);
 }
 
@@ -1032,9 +1032,9 @@ fn main() -> int {
   fs::remove_all(dir);
 
   REQUIRE(built);
-  CHECK(text.find("pub_Parent___transfer_to__:") != std::string::npos);
-  CHECK(text.find("call\tpub_Child___transfer_to__") != std::string::npos);
-  CHECK(text.find("call\tpub_Child_del") != std::string::npos);
+  CHECK(text.find("pub_main$Parent___transfer_to__:") != std::string::npos);
+  CHECK(text.find("call\tpub_main$Child___transfer_to__") != std::string::npos);
+  CHECK(text.find("call\tpub_main$Child_del") != std::string::npos);
 }
 
 TEST_CASE("assignment into unique local fields transfers the source object",
@@ -1068,9 +1068,9 @@ fn main() -> int {
   fs::remove_all(dir);
 
   REQUIRE(built);
-  const auto firstTransfer = text.find("call\tpub_Child___transfer_to__");
+  const auto firstTransfer = text.find("call\tpub_main$Child___transfer_to__");
   REQUIRE(firstTransfer != std::string::npos);
-  CHECK(text.find("call\tpub_Child___transfer_to__", firstTransfer + 1) !=
+  CHECK(text.find("call\tpub_main$Child___transfer_to__", firstTransfer + 1) !=
         std::string::npos);
 }
 
@@ -1104,7 +1104,7 @@ fn main() -> int {
   fs::remove_all(dir);
 
   REQUIRE(built);
-  CHECK(text.find("call\tpub_Child___transfer_to__") != std::string::npos);
+  CHECK(text.find("call\tpub_main$Child___transfer_to__") != std::string::npos);
   CHECK(text.find("call\taf_free") != std::string::npos);
 }
 
@@ -1530,8 +1530,8 @@ fn main() -> int {
 
   fs::remove_all(dir);
   REQUIRE(built);
-  CHECK(text.find("pub_Vec3_del:") != std::string::npos);
-  CHECK(text.find("call\tpub_Vec3_del") != std::string::npos);
+  CHECK(text.find("pub_main$Vec3_del:") != std::string::npos);
+  CHECK(text.find("call\tpub_main$Vec3_del") != std::string::npos);
   CHECK(assembled == 0);
 }
 
@@ -1596,8 +1596,8 @@ fn main() -> int {
   fs::remove_all(dir);
 
   REQUIRE(built);
-  CHECK(text.find("call\tpub_Vec3_toString") != std::string::npos);
-  CHECK(text.find("call\tpub_uni_string_cstr") != std::string::npos);
+  CHECK(text.find("call\tpub_main$Vec3_toString") != std::string::npos);
+  CHECK(text.find("call\tpub_uni_string$uni_string_cstr") != std::string::npos);
   CHECK(assembled == 0);
 }
 
@@ -1765,9 +1765,9 @@ fn main() -> int {
   const auto text = built ? readFile(assembly) : std::string();
   fs::remove_all(dir);
   REQUIRE(built);
-  CHECK(text.find("pub_Value_del:") != std::string::npos);
-  CHECK(text.find("call\tpub_uni_string_del") != std::string::npos);
-  CHECK(text.find("call\tpub_uni_string___transfer_to__") != std::string::npos);
+  CHECK(text.find("pub_main$Value_del:") != std::string::npos);
+  CHECK(text.find("call\tpub_uni_string$uni_string_del") != std::string::npos);
+  CHECK(text.find("call\tpub_uni_string$uni_string___transfer_to__") != std::string::npos);
   CHECK(text.find("call\taf_free") != std::string::npos);
 }
 
@@ -1801,9 +1801,9 @@ fn main() -> int {
   fs::remove_all(dir);
 
   REQUIRE(built);
-  CHECK(text.find("pub_Value_del:") != std::string::npos);
-  CHECK(text.find("call\tpub_Payload_endScope") != std::string::npos);
-  CHECK(text.find("pub_Payload___transfer_to__") == std::string::npos);
+  CHECK(text.find("pub_main$Value_del:") != std::string::npos);
+  CHECK(text.find("call\tpub_main$Payload_endScope") != std::string::npos);
+  CHECK(text.find("pub_main$Payload___transfer_to__") == std::string::npos);
   CHECK(text.find("call\taf_free") != std::string::npos);
 }
 
@@ -1834,7 +1834,7 @@ fn main() -> int {
   fs::remove_all(dir);
 
   REQUIRE(built);
-  const auto transferStart = text.find("pub_Payload___transfer_to__:");
+  const auto transferStart = text.find("pub_main$Payload___transfer_to__:");
   REQUIRE(transferStart != std::string::npos);
   const auto copyCall = text.find("call\taf_memcpy", transferStart);
   REQUIRE(copyCall != std::string::npos);
@@ -1912,7 +1912,7 @@ fn main() -> int { return 0; };
   // af_malloc takes a usize size, so the size is materialized with a
   // 64-bit move.
   CHECK(text.find("movq\t$40,%rax") != std::string::npos);
-  CHECK(text.find("call\tpub_Error_init") != std::string::npos);
+  CHECK(text.find("call\tpub_Utils$Error$Error_init") != std::string::npos);
 }
 
 TEST_CASE("nested new uses finalized class layouts", "[codegen][new]") {
@@ -2249,7 +2249,7 @@ fn main() -> int {
   CHECK(text.find("option.Some") != std::string::npos);
   CHECK(
       text.find(
-          "pub_option__std__generic__start__Value__std__generic__end___del:") !=
+          "pub_Utils$option$option__std__generic__start__main$Value__std__generic__end___del:") !=
       std::string::npos);
 }
 
@@ -2283,9 +2283,9 @@ fn main() -> int {
   fs::remove_all(dir);
 
   REQUIRE(built);
-  CHECK(text.find("call\tpub_Resource_del") != std::string::npos);
-  CHECK(text.find("pub_Choice_del:") != std::string::npos);
-  CHECK(text.find("call\tpub_SharedResource_endScope") != std::string::npos);
+  CHECK(text.find("call\tpub_main$Resource_del") != std::string::npos);
+  CHECK(text.find("pub_main$Choice_del:") != std::string::npos);
+  CHECK(text.find("call\tpub_main$SharedResource_endScope") != std::string::npos);
 }
 
 TEST_CASE("union lifecycle dispatch covers scope delete and nested payloads",
@@ -2381,13 +2381,13 @@ int checkCleanup(void) {
   REQUIRE(built);
   REQUIRE(linked == 0);
   CHECK(ran == 0);
-  CHECK(text.find("pub_Inner_del:") != std::string::npos);
-  CHECK(text.find("pub_Outer_del:") != std::string::npos);
-  CHECK(text.find("call\tpub_Payload_del") != std::string::npos);
-  CHECK(text.find("call\tpub_Inner_del") != std::string::npos);
+  CHECK(text.find("pub_main$Inner_del:") != std::string::npos);
+  CHECK(text.find("pub_main$Outer_del:") != std::string::npos);
+  CHECK(text.find("call\tpub_main$Payload_del") != std::string::npos);
+  CHECK(text.find("call\tpub_main$Inner_del") != std::string::npos);
   // An explicit return and the fallthrough epilogue can each contain cleanup
   // instructions. The runtime checks above verify only one path executes.
-  CHECK(text.find("call\tpub_Outer_del") != std::string::npos);
+  CHECK(text.find("call\tpub_main$Outer_del") != std::string::npos);
   CHECK(text.find("call\taf_free") != std::string::npos);
 }
 
@@ -2427,9 +2427,9 @@ fn main() -> int {
   fs::remove_all(dir);
 
   REQUIRE(built);
-  const auto destructor = text.find("pub_Owner_del:");
+  const auto destructor = text.find("pub_main$Owner_del:");
   REQUIRE(destructor != std::string::npos);
-  const auto resourceDelete = text.find("call\tpub_Resource_del", destructor);
+  const auto resourceDelete = text.find("call\tpub_main$Resource_del", destructor);
   REQUIRE(resourceDelete != std::string::npos);
   const auto freeShell = text.find("call\taf_free", resourceDelete);
   REQUIRE(freeShell != std::string::npos);
@@ -2475,9 +2475,9 @@ fn main() -> int {
   REQUIRE(built);
   const auto mainStart = text.find("main:");
   REQUIRE(mainStart != std::string::npos);
-  const auto readCall = text.find("call\tpub_Mixed_read", mainStart);
+  const auto readCall = text.find("call\tpub_main$Mixed_read", mainStart);
   REQUIRE(readCall != std::string::npos);
-  const auto delCall = text.find("call\tpub_Mixed_del", readCall);
+  const auto delCall = text.find("call\tpub_main$Mixed_del", readCall);
   REQUIRE(delCall != std::string::npos);
   const auto freeCall = text.find("call\taf_free", delCall);
   CHECK(freeCall != std::string::npos);
@@ -2521,65 +2521,65 @@ fn main() -> int {
   fs::remove_all(dir);
 
   REQUIRE(built);
-  const auto itemDel = text.find("pub_Item_del:");
-  const auto itemInvalidate = text.find("pub_Item___invalidate__:", itemDel);
+  const auto itemDel = text.find("pub_main$Item_del:");
+  const auto itemInvalidate = text.find("pub_main$Item___invalidate__:", itemDel);
   REQUIRE(itemDel != std::string::npos);
   REQUIRE(itemInvalidate != std::string::npos);
   const auto itemDelBody = text.substr(itemDel, itemInvalidate - itemDel);
   const auto firstFieldLoad = itemDelBody.find("movq\t0(%r14),%r15");
   REQUIRE(firstFieldLoad != std::string::npos);
-  CHECK(itemDelBody.find("call\tpub_Child_del") != std::string::npos);
+  CHECK(itemDelBody.find("call\tpub_main$Child_del") != std::string::npos);
   CHECK(itemDelBody.find("call\taf_free") != std::string::npos);
 
   // Element moves are delegated to raw_buffer: the transfer and the
   // source-shell free live in the raw_buffer operation's body, wherever it
   // was emitted, not in the vector method that delegates to it.
   const auto bufferWrite = text.find(
-      "pub_raw_buffer__std__generic__start__Item__std__generic__end___write:");
+      "pub_Collections$raw_buffer$raw_buffer__std__generic__start__main$Item__std__generic__end___write:");
   REQUIRE(bufferWrite != std::string::npos);
   const auto bufferWriteBody = text.substr(
       bufferWrite, text.find("\npub_", bufferWrite + 1) - bufferWrite);
   const auto writeTransfer =
-      bufferWriteBody.find("call\tpub_Item___transfer_to__");
+      bufferWriteBody.find("call\tpub_main$Item___transfer_to__");
   REQUIRE(writeTransfer != std::string::npos);
   CHECK(bufferWriteBody.find("call\taf_free", writeTransfer) !=
         std::string::npos);
   const auto bufferReplace = text.find(
-      "pub_raw_buffer__std__generic__start__Item__std__generic__end___"
+      "pub_Collections$raw_buffer$raw_buffer__std__generic__start__main$Item__std__generic__end___"
       "replace:");
   REQUIRE(bufferReplace != std::string::npos);
   const auto bufferReplaceBody = text.substr(
       bufferReplace, text.find("\npub_", bufferReplace + 1) - bufferReplace);
   const auto replaceTransfer =
-      bufferReplaceBody.find("call\tpub_Item___transfer_to__");
+      bufferReplaceBody.find("call\tpub_main$Item___transfer_to__");
   REQUIRE(replaceTransfer != std::string::npos);
   CHECK(bufferReplaceBody.find("call\taf_free", replaceTransfer) !=
         std::string::npos);
 
   const auto push = text.find(
-      "pub_vector__std__generic__start__Item__std__generic__end___push_back:");
+      "pub_Collections$Vector$vector__std__generic__start__main$Item__std__generic__end___push_back:");
   REQUIRE(push != std::string::npos);
   const auto pushBody =
       text.substr(push, text.find("\npub_", push + 1) - push);
-  CHECK(pushBody.find("call\tpub_raw_buffer__std__generic__start__Item__std__"
+  CHECK(pushBody.find("call\tpub_Collections$raw_buffer$raw_buffer__std__generic__start__main$Item__std__"
                       "generic__end___write") != std::string::npos);
   const auto set = text.find(
-      "pub_vector__std__generic__start__Item__std__generic__end___set:");
+      "pub_Collections$Vector$vector__std__generic__start__main$Item__std__generic__end___set:");
   REQUIRE(set != std::string::npos);
   const auto setBody = text.substr(set, text.find("\npub_", set + 1) - set);
-  CHECK(setBody.find("call\tpub_raw_buffer__std__generic__start__Item__std__"
+  CHECK(setBody.find("call\tpub_Collections$raw_buffer$raw_buffer__std__generic__start__main$Item__std__"
                      "generic__end___replace") != std::string::npos);
   const auto insert = text.find(
-      "pub_vector__std__generic__start__Item__std__generic__end___insert:");
+      "pub_Collections$Vector$vector__std__generic__start__main$Item__std__generic__end___insert:");
   REQUIRE(insert != std::string::npos);
   const auto insertBody =
       text.substr(insert, text.find("\npub_", insert + 1) - insert);
-  CHECK(insertBody.find("call\tpub_raw_buffer__std__generic__start__Item__"
+  CHECK(insertBody.find("call\tpub_Collections$raw_buffer$raw_buffer__std__generic__start__main$Item__"
                         "std__generic__end___write") != std::string::npos);
   const auto vectorDel = text.find(
-      "pub_vector__std__generic__start__Item__std__generic__end___del:");
+      "pub_Collections$Vector$vector__std__generic__start__main$Item__std__generic__end___del:");
   REQUIRE(vectorDel != std::string::npos);
-  CHECK(text.find("call\tpub_Item_del", vectorDel) != std::string::npos);
+  CHECK(text.find("call\tpub_main$Item_del", vectorDel) != std::string::npos);
 }
 
 TEST_CASE("async arguments survive dispatch and suspension",
@@ -2691,8 +2691,8 @@ fn main() -> int {
   REQUIRE(runConfig(config, "libraries/std/", 'e'));
   const auto assembly = readFile(dir / "main.s");
   const std::string handle =
-      "AsyncResult__std__generic__start__adr__std__generic__end__";
-  const auto getStart = assembly.find("pub_vector__std__generic__start__" +
+      "concurrency$AsyncResult__std__generic__start__adr__std__generic__end__";
+  const auto getStart = assembly.find("pub_Collections$Vector$vector__std__generic__start__" +
                                       handle + "__std__generic__end___get:");
   REQUIRE(getStart != std::string::npos);
   const auto getEnd = assembly.find("\npub_", getStart + 1);

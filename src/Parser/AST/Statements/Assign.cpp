@@ -142,7 +142,10 @@ gen::GenerationResult const Assign::generate(gen::CodeGenerator &generator) {
       return {file, std::nullopt};
     }
 
-    auto *fieldEntry = generator.typeList()[symbol->type.typeName];
+    // The field's type may be spelled bare (a contract type named in
+    // an annotation, resolved in another module); go through getType
+    // so it resolves to the qualified identity.
+    auto *fieldEntry = generator.getType(symbol->type.typeName, file);
     auto *fieldClass = fieldEntry == nullptr
                            ? nullptr
                            : dynamic_cast<gen::Class *>(*fieldEntry);

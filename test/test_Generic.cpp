@@ -548,10 +548,10 @@ TEST_CASE("lazy concrete generic methods are emitted from probes",
   fs::remove_all(dir);
 
   REQUIRE(result);
-  REQUIRE(asmText.find("pub_Box__std__generic__start__int__std__generic__end___"
+  REQUIRE(asmText.find("pub_lazy_generic_methods$Box__std__generic__start__int__std__generic__end___"
                        "toString:") != std::string::npos);
   REQUIRE(asmText.find(
-              "pub_vector__std__generic__start__string__std__generic__end___"
+              "pub_Collections$Vector$vector__std__generic__start__String$string__std__generic__end___"
               "count:") != std::string::npos);
 }
 
@@ -588,22 +588,22 @@ TEST_CASE("nested unordered_map methods keep their emitted bodies",
   fs::remove_all(dir);
 
   const std::string vectorGet =
-      "pub_vector__std__generic__start__u_map_bucket__std__generic__start__"
+      "pub_Collections$Vector$vector__std__generic__start__Collections$unordered_map$u_map_bucket__std__generic__start__"
       "adr__std__generic__separator__int__std__generic__end____std__generic__"
       "end___get:";
   const std::string optionNone =
-      "call\toption.None_ovl1.__std__loan__u_map_bucket";
+      "call\toption.None_ovl1.__std__loan__Collections$unordered_map$u_map_bucket";
   const std::string optionSome =
-      "call\toption.Some_ovl3.__std__loan__u_map_bucket";
+      "call\toption.Some_ovl3.__std__loan__Collections$unordered_map$u_map_bucket";
   const std::string mapCall =
-      "pub_unordered_map__std__generic__start__adr__std__generic__separator__"
+      "pub_Collections$unordered_map$unordered_map__std__generic__start__adr__std__generic__separator__"
       "int__std__generic__end____call:";
   const std::string entryVectorGet =
-      "pub_vector__std__generic__start__u_map_entry__std__generic__start__"
+      "pub_Collections$Vector$vector__std__generic__start__Collections$unordered_map$u_map_entry__std__generic__start__"
       "adr__std__generic__separator__int__std__generic__end____std__generic__"
       "end___get_unlocked:";
   const std::string entryOptionSome =
-      "call\toption.Some_ovl3.__std__loan__u_map_entry";
+      "call\toption.Some_ovl3.__std__loan__Collections$unordered_map$u_map_entry";
 
   REQUIRE(result);
   const auto vectorGetPos = asmText.find(vectorGet);
@@ -658,15 +658,15 @@ fn main() -> int {
 
   REQUIRE(result);
   const std::string entryVectorGet =
-      "pub_vector__std__generic__start__u_map_entry__std__generic__start__"
-      "adr__std__generic__separator__Payload__std__generic__end____std__"
+      "pub_Collections$Vector$vector__std__generic__start__Collections$unordered_map$u_map_entry__std__generic__start__"
+      "adr__std__generic__separator__main$Payload__std__generic__end____std__"
       "generic__"
       "end___get_unlocked:";
   const auto entryVectorGetPos = asmText.find(entryVectorGet);
   REQUIRE(entryVectorGetPos != std::string::npos);
   const auto afterEntryVectorGet =
       asmText.find("\npub_", entryVectorGetPos + 1);
-  REQUIRE(asmText.find("call\toption.Some_ovl3.__std__loan__u_map_entry",
+  REQUIRE(asmText.find("call\toption.Some_ovl3.__std__loan__Collections$unordered_map$u_map_entry",
                        entryVectorGetPos) < afterEntryVectorGet);
 }
 
@@ -704,19 +704,19 @@ fn main() -> int {
 
   REQUIRE(result);
   const std::string entryVectorGet =
-      "pub_vector__std__generic__start__u_map_entry__std__generic__start__"
-      "adr__std__generic__separator__Box__std__generic__start__JSON__std__"
+      "pub_Collections$Vector$vector__std__generic__start__Collections$unordered_map$u_map_entry__std__generic__start__"
+      "adr__std__generic__separator__Memory$Box__std__generic__start__JSON$JSON__std__"
       "generic__"
       "end____std__generic__end____std__generic__end___get_unlocked:";
   const auto entryVectorGetPos = asmText.find(entryVectorGet);
   REQUIRE(entryVectorGetPos != std::string::npos);
   const auto afterEntryVectorGet =
       asmText.find("\npub_", entryVectorGetPos + 1);
-  REQUIRE(asmText.find("call\toption.Some_ovl3.__std__loan__u_map_entry",
+  REQUIRE(asmText.find("call\toption.Some_ovl3.__std__loan__Collections$unordered_map$u_map_entry",
                        entryVectorGetPos) < afterEntryVectorGet);
   REQUIRE(asmText.find(
-              "call\toption.Some.u_map_entry__std__generic__start__adr__std__"
-              "generic__separator__Box__std__generic__start__JSON") ==
+              "call\toption.Some.Collections$unordered_map$u_map_entry__std__generic__start__adr__std__"
+              "generic__separator__Memory$Box__std__generic__start__JSON$JSON") ==
           std::string::npos);
 }
 
@@ -796,7 +796,7 @@ TEST_CASE("generic dynamic classes emit lifecycle cleanup methods",
 
   REQUIRE(result);
   REQUIRE(
-      asmText.find("pub_Managed__std__generic__start__int__std__generic__end___"
+      asmText.find("pub_generic_lifecycle_methods$Managed__std__generic__start__int__std__generic__end___"
                    "endScope:") != std::string::npos);
 }
 

@@ -49,16 +49,22 @@ gen::GenerationResult const Declare::generate(gen::CodeGenerator &generator) {
 
   int offset = gen::utils::sizeToInt(this->type.size);
 
+  // The recorded name may be bare while the class is registered under
+  // its qualified identity; keep getType's result for the lookups
+  // below instead of re-looking-up by the recorded name.
+  gen::Type **resolvedEntry = nullptr;
   if (parse::PRIMITIVE_TYPES.find(this->type.typeName) ==
           parse::PRIMITIVE_TYPES.end() &&
       this->type.typeName != "any" && this->type.typeName != "let" &&
       !(this->type.typeName.find("~") != std::string::npos &&
         this->type.typeName.find("<") == std::string::npos)) {
-    generator.getType(this->type.typeName, file);
+    resolvedEntry = generator.getType(this->type.typeName, file);
   }
 
   if (this->local) {
-    auto typeEntry = generator.typeList()[this->type.typeName];
+    auto typeEntry = resolvedEntry != nullptr
+                         ? resolvedEntry
+                         : generator.typeList()[this->type.typeName];
     auto nested =
         typeEntry == nullptr ? nullptr : dynamic_cast<gen::Class *>(*typeEntry);
     if (nested == nullptr)
@@ -73,7 +79,9 @@ gen::GenerationResult const Declare::generate(gen::CodeGenerator &generator) {
     if (generator.scope() == nullptr || generator.inFunction()) {
       ast::Type storageType = this->type;
       bool directStackAggregate = false;
-      if (auto **entry = generator.typeList()[this->type.typeName]) {
+      if (auto **entry = resolvedEntry != nullptr
+                             ? resolvedEntry
+                             : generator.typeList()[this->type.typeName]) {
         auto *objectType = *entry;
         directStackAggregate =
             dynamic_cast<gen::Class *>(objectType) == nullptr &&

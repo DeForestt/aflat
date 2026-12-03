@@ -1,5 +1,7 @@
 #include "CodeGenerator/CodeGenerator.hpp"
 
+#include "ModuleId.hpp"
+
 #include <execinfo.h>
 #include <string>
 #include <unistd.h>
@@ -377,6 +379,24 @@ bool gen::CodeGenerator::canAssign(ast::Type type, std::string typeName,
 
   if (type.typeName == typeName)
     return true;
+  // A class spelled bare (or with a bare base) on one side and by
+  // its qualified identity on the other is the same class (wrapper
+  // spellings like option<mod$T> from toExpr, contract types, and
+  // other compiler-synthesized references keep the written base).
+  // Two differently-qualified names are different classes even when
+  // their bare forms agree.
+  if (moduleid::bareTypeName(type.typeName) ==
+      moduleid::bareTypeName(typeName)) {
+    auto baseQualified = [](const std::string &n) {
+      const auto angle = n.find('<');
+      const std::string base =
+          angle == std::string::npos ? n : n.substr(0, angle);
+      return base.find('$') != std::string::npos;
+    };
+    if (!(baseQualified(type.typeName) && baseQualified(typeName) &&
+          type.typeName != typeName))
+      return true;
+  }
   if (type.fPointerArgs.returnType != nullptr && typeName == "adr")
     return true;
   if (type.typeName == "adr" && isEncodedFunctionPointerTypeName(typeName))
@@ -664,7 +684,7 @@ gen::CodeGenerator::emitStackCleanupRegistration(const StackCleanup &cleanup,
   asmc::File file;
   if (cleanup.nodeOffset == 0 || impl->stackCleanupFrames.empty())
     return file;
-  auto **entry = impl->typeList[typeName];
+  auto **entry = findType(typeName, file);
   auto *cls = entry == nullptr ? nullptr : dynamic_cast<gen::Class *>(*entry);
   if (cls == nullptr || cls->nameTable["del"] == nullptr)
     return file;
@@ -1197,6 +1217,73 @@ std::vector<std::string> splitTypeName(const std::string &typeName) {
   return parts;
 }
 
+// Allocation-free check: does `ident`'s bare class name (module
+// prefix and any template arguments removed) equal `bare`?
+static bool bareNameEquals(const std::string &ident, const std::string &bare) {
+  const auto angle = ident.find('<');
+  const std::string_view head(
+      ident.data(), angle == std::string::npos ? ident.size() : angle);
+  const auto pos = head.find_last_of('$');
+  const std::string_view segment =
+      pos == std::string_view::npos ? head : head.substr(pos + 1);
+  return segment == bare;
+}
+
+gen::Type **
+gen::CodeGenerator::findTypeByBareName(const std::string &bareName) {
+  gen::Type **found = nullptr;
+  std::string foundIdent;
+  int matches = 0;
+  for (auto *entry : impl->typeList) {
+    if (entry == nullptr)
+      continue;
+    if (bareNameEquals(entry->Ident, bareName) && entry->Ident != foundIdent) {
+      // The same identity may be registered more than once (a
+      // declaration shell plus the full class); that is one match.
+      found = impl->typeList[entry->Ident];
+      foundIdent = entry->Ident;
+      matches++;
+    }
+  }
+  return matches == 1 ? found : nullptr;
+}
+
+gen::Type **gen::CodeGenerator::findType(const std::string &typeName,
+                                         asmc::File &file) {
+  if (auto *entry = impl->typeList[typeName])
+    return entry;
+  const auto angle = typeName.find('<');
+  if (angle == std::string::npos) {
+    if (typeName.find('$') == std::string::npos)
+      return findTypeByBareName(typeName);
+    return nullptr;
+  }
+  // Generic spelling: only resolve when a matching template is
+  // registered (wrapper bases that are not classes -- task<...> --
+  // stay unresolved rather than instantiating or alerting).
+  const std::string base = typeName.substr(0, angle);
+  bool hasTemplate = false;
+  if (auto it = impl->genericTypes.find(base);
+      it != impl->genericTypes.end() && it->second != nullptr) {
+    hasTemplate = true;
+  } else {
+    ast::Class *foundClass = nullptr;
+    int matches = 0;
+    for (const auto &[key, value] : impl->genericTypes) {
+      if (value == nullptr)
+        continue;
+      if (bareNameEquals(key, base) && value != foundClass) {
+        foundClass = value;
+        matches++;
+      }
+    }
+    hasTemplate = matches == 1;
+  }
+  if (!hasTemplate)
+    return nullptr;
+  return getType(typeName, file);
+}
+
 gen::Type **gen::CodeGenerator::getType(std::string typeName,
                                         asmc::File &OutputFile) {
   gen::Type **type = impl->typeList[typeName];
@@ -1208,12 +1295,22 @@ gen::Type **gen::CodeGenerator::getType(std::string typeName,
         return type;
     }
 
+    // A still-bare name resolves when exactly one registered class
+    // carries it (expression positions that never passed through a
+    // parsed type reference).
+    if (typeName.find('<') == std::string::npos &&
+        typeName.find('$') == std::string::npos) {
+      if (auto *byBare = findTypeByBareName(typeName))
+        return byBare;
+    }
+
     // find . in the type name
-    if (typeName.find('<') == std::string::npos)
+    if (typeName.find('<') == std::string::npos) {
       this->alert("Type " + typeName +
                       " not found in type list, did you forget to "
                       "include the file that defines it?",
                   true, __FILE__, __LINE__);
+    }
 
     auto parsedTemplate = gen::utils::parseGenericName(typeName, *this);
 
@@ -1221,6 +1318,26 @@ gen::Type **gen::CodeGenerator::getType(std::string typeName,
     auto templates = std::get<1>(parsedTemplate);
     // find the class of this type...
     auto cl = impl->genericTypes[typeNamePart];
+
+    if (cl == nullptr) {
+      // The template may be registered under its qualified name while
+      // this use spelled the base bare; retry with a unique match.
+      // Null entries are probe artifacts (operator[] inserts on a
+      // missed lookup) and the same class may sit under two keys;
+      // count distinct classes.
+      ast::Class *foundClass = nullptr;
+      int matches = 0;
+      for (const auto &[key, value] : impl->genericTypes) {
+        if (value == nullptr)
+          continue;
+        if (bareNameEquals(key, typeNamePart) && value != foundClass) {
+          foundClass = value;
+          matches++;
+        }
+      }
+      if (matches == 1)
+        cl = foundClass;
+    }
 
     if (cl == nullptr) {
       this->alert("Type " + typeNamePart +
@@ -1483,7 +1600,12 @@ bool gen::CodeGenerator::whenSatisfied(const ast::When &when) {
     } else if (pred.op == ast::WhenOperator::IS) {
       // usize is the sized alias of adr, so the two names satisfy each
       // other's type predicates just as they are mutually assignable.
+      // The bare comparison covers constraint idents that kept their
+      // written spelling (synthesized functions the resolution walk
+      // never visited).
       auto equal = pred.typeName == pred.ident ||
+                   moduleid::bareTypeName(pred.typeName) ==
+                       moduleid::bareTypeName(pred.ident) ||
                    (pred.ident == "adr" && pred.typeName == "usize") ||
                    (pred.ident == "usize" && pred.typeName == "adr");
       if (!pred.negated && !equal)

@@ -1,6 +1,7 @@
 #include "CodeGenerator/CodeGenerator.hpp"
 #include "CodeGenerator/Scope/ScopeManager.hpp"
 #include "CodeGenerator/Utils.hpp"
+#include "ModuleId.hpp"
 
 using namespace gen::utils;
 
@@ -22,6 +23,25 @@ asmc::File *CodeGenerator::deScope(gen::Symbol &sym) {
     return nullptr;
 
   auto type = typeList()[sym.type.typeName];
+  if (type == nullptr) {
+    // The symbol's type may be spelled bare or semi-qualified
+    // ("option<main$Value>" from a function's toExpr); match the
+    // registered instantiation by bare-normalized name. Pure lookup:
+    // cleanup never instantiates.
+    const std::string wanted = moduleid::bareTypeName(sym.type.typeName);
+    std::string foundIdent;
+    int matches = 0;
+    for (auto *entry : typeList()) {
+      if (entry != nullptr && moduleid::bareTypeName(entry->Ident) == wanted &&
+          entry->Ident != foundIdent) {
+        type = typeList()[entry->Ident];
+        foundIdent = entry->Ident;
+        matches++;
+      }
+    }
+    if (matches != 1)
+      type = nullptr;
+  }
   if (type == nullptr)
     return nullptr;
 

@@ -178,7 +178,7 @@ fn main() -> int { const let owner = new Owner(); return 0; };
 )");
   INFO(diagnosticsText(result));
   REQUIRE(result.success);
-  CHECK(result.assembly.find("call\tpub_Item_get") == std::string::npos);
+  CHECK(result.assembly.find("call\tpub_main$Item_get") == std::string::npos);
 }
 
 TEST_CASE("assignment operators returning loans retain receiver cleanup",
@@ -198,7 +198,7 @@ fn main() -> int {
 )");
   INFO(diagnosticsText(result));
   REQUIRE(result.success);
-  CHECK(result.assembly.find("call\tpub_Value_del") != std::string::npos);
+  CHECK(result.assembly.find("call\tpub_main$Value_del") != std::string::npos);
 }
 
 TEST_CASE("owned temporaries may fall back to borrowing overloads",
@@ -319,7 +319,7 @@ fn main() -> int {
 
   INFO(diagnosticsText(borrowed));
   CHECK(borrowed.success);
-  CHECK(borrowed.assembly.find("option.Some.__std__loan__Payload") !=
+  CHECK(borrowed.assembly.find("option.Some.__std__loan__main$Payload") !=
         std::string::npos);
 }
 
@@ -383,9 +383,9 @@ fn main() -> int {
 
   INFO(diagnosticsText(result));
   CHECK(result.success);
-  CHECK(result.assembly.find("option.optionWrapper.__std__loan__Value") !=
+  CHECK(result.assembly.find("option.optionWrapper.__std__loan__main$Value") !=
         std::string::npos);
-  CHECK(result.assembly.find("result.resultWrapper.__std__loan__Value") !=
+  CHECK(result.assembly.find("result.resultWrapper.__std__loan__main$Value") !=
         std::string::npos);
 }
 
@@ -702,10 +702,10 @@ fn main() -> int {
 
   INFO(diagnosticsText(result));
   CHECK(result.success);
-  CHECK(result.assembly.find("call\tpub_Box_cpy") != std::string::npos);
-  CHECK(result.assembly.find("call\tpub_Box_cpy_ovl1") != std::string::npos);
-  CHECK(result.assembly.find("call\tpub_Box_compare") != std::string::npos);
-  CHECK(result.assembly.find("call\tpub_Box_compare_ovl1") !=
+  CHECK(result.assembly.find("call\tpub_main$Box_cpy") != std::string::npos);
+  CHECK(result.assembly.find("call\tpub_main$Box_cpy_ovl1") != std::string::npos);
+  CHECK(result.assembly.find("call\tpub_main$Box_compare") != std::string::npos);
+  CHECK(result.assembly.find("call\tpub_main$Box_compare_ovl1") !=
         std::string::npos);
 }
 
@@ -725,7 +725,7 @@ fn main() -> int { return 0; };
 
   INFO(diagnosticsText(result));
   CHECK(result.success);
-  CHECK(result.assembly.find("call\tresult.resultWrapper_ovl2.string") !=
+  CHECK(result.assembly.find("call\tresult.resultWrapper_ovl2.String$string") !=
         std::string::npos);
 }
 
@@ -753,7 +753,7 @@ fn main() -> int {
 
   INFO(diagnosticsText(result));
   CHECK(result.success);
-  CHECK(result.assembly.find("pub_Value_init_ovl1:") != std::string::npos);
+  CHECK(result.assembly.find("pub_main$Value_init_ovl1:") != std::string::npos);
 }
 
 TEST_CASE("return conversion evaluates a sold sink receiver once",

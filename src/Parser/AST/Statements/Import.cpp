@@ -11,6 +11,7 @@
 #include "CodeGenerator/Scope/ScopeManager.hpp"
 #include "CodeGenerator/Utils.hpp"
 #include "ErrorReporter.hpp"
+#include "ModuleId.hpp"
 #include "Parser/Lower.hpp"
 #include "Parser/Parser.hpp"
 #include "PreProcessor.hpp"
@@ -30,6 +31,20 @@ private:
   gen::CodeGenerator &generator;
   HashMap<std::string> snapshot;
 };
+
+// The namespace stem of an import path: the file's stem, except that
+// a directory import's "mod.af" takes the directory's name. Import
+// paths are mutated by the mod.af fallback during generation, so
+// deriving the stem from whichever spelling is current would mint
+// "mod" for one pass and the directory name for another; the stem
+// must be the same for every pass over the same import.
+static std::string importStemForPath(const std::string &path) {
+  std::filesystem::path p(path);
+  std::string stem = p.stem().string();
+  if (stem == "mod" && p.has_parent_path())
+    return p.parent_path().filename().string();
+  return stem;
+}
 
 class CwdGuard {
 public:
@@ -77,12 +92,7 @@ collectImportNamespacesImpl(ast::Statement *stmt,
     collectImportNamespacesImpl(seq->Statement1, map);
     collectImportNamespacesImpl(seq->Statement2, map);
   } else if (auto imp = dynamic_cast<ast::Import *>(stmt)) {
-    std::string id = imp->path;
-    if (id.find_last_of('/') != std::string::npos)
-      id = id.substr(id.find_last_of('/') + 1);
-    if (id.find_last_of('.') != std::string::npos)
-      id = id.substr(0, id.find_last_of('.'));
-    map[imp->nameSpace] = id;
+    map[imp->nameSpace] = importStemForPath(imp->path);
   }
 }
 
@@ -123,7 +133,9 @@ static void registerClassShells(ast::Statement *stmt,
       continue;
 
     gen::Class *type = nullptr;
-    auto existing = generator.typeList()[cls->ident.ident];
+    const std::string qualified =
+        moduleid::qualifiedClassName(cls->moduleId, cls->ident.ident);
+    auto existing = generator.typeList()[qualified];
     if (existing != nullptr) {
       auto *existingClass = dynamic_cast<gen::Class *>(*existing);
       if (existingClass == nullptr || !existingClass->declarationOnly)
@@ -133,7 +145,7 @@ static void registerClassShells(ast::Statement *stmt,
       type = new gen::Class();
       generator.typeList().push(type);
     }
-    type->Ident = cls->ident.ident;
+    type->Ident = qualified;
     type->hidden = cls->hidden;
     type->safeType = cls->safeType;
     type->dynamic = cls->dynamic;
@@ -267,12 +279,14 @@ static void predeclareImportTypes(ast::Statement *stmt,
     }
 
     if (auto cls = dynamic_cast<ast::Class *>(node)) {
+      const std::string qualified =
+          moduleid::qualifiedClassName(cls->moduleId, cls->ident.ident);
       if (!cls->genericTypes.empty() ||
-          generator.typeList()[cls->ident.ident] != nullptr)
+          generator.typeList()[qualified] != nullptr)
         continue;
 
       auto *type = new gen::Class();
-      type->Ident = cls->ident.ident;
+      type->Ident = qualified;
       type->hidden = cls->hidden;
       type->safeType = cls->safeType;
       type->dynamic = cls->dynamic;
@@ -288,10 +302,12 @@ static void predeclareImportTypes(ast::Statement *stmt,
       type->templateNamespaceMap = cls->templateNamespaceMap;
       generator.typeList().push(type);
     } else if (auto enm = dynamic_cast<ast::Enum *>(node)) {
-      if (generator.typeList()[enm->Ident] != nullptr)
+      const std::string qualified =
+          moduleid::qualifiedClassName(enm->moduleId, enm->Ident);
+      if (generator.typeList()[qualified] != nullptr)
         continue;
       auto *type = new gen::Enum();
-      type->Ident = enm->Ident;
+      type->Ident = qualified;
       type->hidden = false;
       type->size = 4;
       generator.typeList().push(type);
@@ -379,17 +395,20 @@ emitTypeShells(ast::Statement *added, gen::CodeGenerator &generator,
                ast::Statement *templateRoot, const std::string &sourceFile,
                const std::string &sourceText) {
   asmc::File output;
+  const std::string sourceModule = moduleid::moduleIdForFile(sourceFile);
   std::vector<std::string> typeIdents;
   collectTypeImportIdents(added, typeIdents);
   for (const auto &ident : typeIdents) {
+    const std::string qualified =
+        moduleid::qualifiedClassName(sourceModule, ident);
     // Repeated dependency imports usually find complete types. Check before
     // extractAll clones a class body that generation would immediately ignore.
-    auto generic = generator.genericTypes().find(ident);
+    auto generic = generator.genericTypes().find(qualified);
     if (generic != generator.genericTypes().end() &&
         generic->second != nullptr &&
         generic->second->templateModuleRoot != nullptr)
       continue;
-    auto existing = generator.typeList()[ident];
+    auto existing = generator.typeList()[qualified];
     auto existingClass =
         existing == nullptr ? nullptr : dynamic_cast<gen::Class *>(*existing);
     if (existingClass != nullptr && !existingClass->declarationOnly)
@@ -405,7 +424,8 @@ emitTypeShells(ast::Statement *added, gen::CodeGenerator &generator,
       if (auto cls = dynamic_cast<ast::Class *>(stmt)) {
         genericTemplate = !cls->genericTypes.empty();
         if (!genericTemplate) {
-          auto existing = generator.typeList()[cls->ident.ident];
+          auto existing = generator.typeList()[moduleid::qualifiedClassName(
+              cls->moduleId, cls->ident.ident)];
           auto existingClass = existing == nullptr
                                    ? nullptr
                                    : dynamic_cast<gen::Class *>(*existing);
@@ -420,9 +440,22 @@ emitTypeShells(ast::Statement *added, gen::CodeGenerator &generator,
           cls->templateModuleSource = sourceText;
         cls->templateNamespaceMap = nsMap;
       }
-      if (generator.includedClasses().contains(id + "::" + ident) &&
-          !genericTemplate)
+      // Classes and enums are deduplicated by qualified identity: two
+      // modules in different directories can share a file stem, so the
+      // legacy stem key would conflate them. The stem key is still
+      // recorded alongside for compatibility.
+      std::string qualifiedKey;
+      if (auto clsKey = dynamic_cast<ast::Class *>(stmt))
+        qualifiedKey =
+            moduleid::qualifiedClassName(clsKey->moduleId, clsKey->ident.ident);
+      else if (auto enmKey = dynamic_cast<ast::Enum *>(stmt))
+        qualifiedKey =
+            moduleid::qualifiedClassName(enmKey->moduleId, enmKey->Ident);
+      const std::string dedupeKey =
+          qualifiedKey.empty() ? id + "::" + ident : qualifiedKey;
+      if (generator.includedClasses().contains(dedupeKey) && !genericTemplate)
         continue;
+      generator.includedClasses().insert(dedupeKey, nullptr);
       generator.includedClasses().insert(id + "::" + ident, nullptr);
       stmt->namespaceSwap(nsMap);
       output << generator.GenSTMT(stmt);
@@ -432,6 +465,7 @@ emitTypeShells(ast::Statement *added, gen::CodeGenerator &generator,
 }
 Import::Import(links::LinkedList<lex::Token *> &tokens, parse::Parser &parser) {
   this->logicalLine = lex::tokenLine(tokens.peek());
+  std::vector<std::string> classImports;
   while (true) {
     auto sym = dynamic_cast<lex::OpSym *>(tokens.peek());
     if (sym != nullptr && sym->Sym == '{') {
@@ -465,11 +499,7 @@ Import::Import(links::LinkedList<lex::Token *> &tokens, parse::Parser &parser) {
       if (nt != nullptr) {
         this->hasClasses = true;
         this->imports.push_back(nt->meta);
-        auto t = ast::Type();
-        t.size = asmc::QWord;
-        t.typeName = nt->meta;
-        t.opType = asmc::Hard;
-        parser.getTypeList() << t;
+        classImports.push_back(nt->meta);
         tokens.pop();
       } else {
         break;
@@ -503,6 +533,7 @@ Import::Import(links::LinkedList<lex::Token *> &tokens, parse::Parser &parser) {
   }
 
   // check for under keyword
+  bool hasUnder = false;
   auto under = dynamic_cast<lex::LObj *>(tokens.peek());
   if (under != nullptr) {
     if (under->meta == "under") {
@@ -510,6 +541,7 @@ Import::Import(links::LinkedList<lex::Token *> &tokens, parse::Parser &parser) {
       auto ident = dynamic_cast<lex::LObj *>(tokens.peek());
       if (ident != nullptr) {
         this->nameSpace = ident->meta;
+        hasUnder = true;
         tokens.pop();
       } else {
         throw err::Exception(
@@ -521,6 +553,42 @@ Import::Import(links::LinkedList<lex::Token *> &tokens, parse::Parser &parser) {
     std::string id = this->path.substr(this->path.find_last_of('/') + 1,
                                        this->path.find_last_of('.'));
     this->nameSpace = id;
+  }
+
+  // Register the imported classes under their qualified identities.
+  // Without `under` they are visible by their bare name; with it, as
+  // "alias.Name" in this file. The alias is a per-file resolution
+  // device only -- it never becomes part of the class's identity.
+  // Exception: when the alias IS the class's own name (`import string
+  // from "String" under string;` in std-cmp), the namespace and the
+  // class share a name, so the bare name stays bound as well -- that
+  // is how the existing stdlib writes it.
+  if (!classImports.empty()) {
+    const auto targetFile =
+        moduleid::resolveImportFile(this->path, parser.fileDir());
+    const std::string targetModule = moduleid::moduleIdForFile(targetFile);
+    for (const auto &name : classImports) {
+      const std::string qualified =
+          moduleid::qualifiedClassName(targetModule, name);
+      const std::string writtenKey =
+          hasUnder ? this->nameSpace + "." + name : name;
+      auto t = ast::Type();
+      t.size = asmc::QWord;
+      t.typeName = qualified;
+      t.keyName = writtenKey;
+      t.opType = asmc::Hard;
+      parser.getTypeList() << t;
+      parser.addClassBinding(writtenKey, name, qualified, targetModule);
+      if (hasUnder && this->nameSpace == name) {
+        auto bare = ast::Type();
+        bare.size = asmc::QWord;
+        bare.typeName = qualified;
+        bare.keyName = name;
+        bare.opType = asmc::Hard;
+        parser.getTypeList() << bare;
+        parser.addClassBinding(name, name, qualified, targetModule);
+      }
+    }
   }
 }
 
@@ -540,9 +608,7 @@ gen::GenerationResult const Import::generate(gen::CodeGenerator &generator) {
   this->path = importPath.string();
   this->cwd = importPath.parent_path().string();
 
-  std::string id = this->path.substr(this->path.find_last_of("/") + 1);
-  // remove the .af extension
-  id = id.substr(0, id.find_last_of("."));
+  std::string id = importStemForPath(this->path);
   ast::Statement *added;
   std::ifstream file(this->path);
   if (!file.is_open()) {
@@ -579,10 +645,16 @@ gen::GenerationResult const Import::generate(gen::CodeGenerator &generator) {
     tokens.invert();
     // parse the file
     parse::Parser p = parse::Parser();
+    p.setModuleInfo(moduleid::moduleIdForFile(this->path),
+                    std::filesystem::path(this->path)
+                        .parent_path()
+                        .lexically_normal()
+                        .string());
     try {
       ast::Statement *statement = p.parseStmt(tokens);
       auto Lowerer = parse::lower::Lowerer(statement);
       added = Lowerer.result();
+      p.resolveFileTypes(added);
     } catch (err::Exception &e) {
       int line = error::extractLine(e.errorMsg);
       error::report(this->path, line, e.errorMsg, text);
@@ -650,7 +722,8 @@ gen::GenerationResult const Import::generate(gen::CodeGenerator &generator) {
         if (auto cls = dynamic_cast<ast::Class *>(stmt)) {
           genericTemplate = !cls->genericTypes.empty();
           if (!genericTemplate) {
-            auto existing = generator.typeList()[cls->ident.ident];
+            auto existing = generator.typeList()[moduleid::qualifiedClassName(
+                cls->moduleId, cls->ident.ident)];
             auto existingClass = existing == nullptr
                                      ? nullptr
                                      : dynamic_cast<gen::Class *>(*existing);
@@ -666,14 +739,31 @@ gen::GenerationResult const Import::generate(gen::CodeGenerator &generator) {
         }
         const bool functionImport =
             dynamic_cast<ast::Function *>(stmt) != nullptr;
+        // Classes and enums dedupe by qualified identity, not the
+        // file-stem key: same-stem modules in different directories
+        // (alpha/thing, beta/thing) must each generate.
+        std::string qualifiedKey;
+        if (auto clsKey = dynamic_cast<ast::Class *>(stmt))
+          qualifiedKey = moduleid::qualifiedClassName(clsKey->moduleId,
+                                                      clsKey->ident.ident);
+        else if (auto enmKey = dynamic_cast<ast::Enum *>(stmt))
+          qualifiedKey =
+              moduleid::qualifiedClassName(enmKey->moduleId, enmKey->Ident);
+        const bool alreadyIncluded =
+            qualifiedKey.empty()
+                ? importSetAlreadyIncluded
+                : generator.includedClasses().contains(qualifiedKey);
         if (functionImport && importSetAlreadyIncluded)
           continue;
-        if (!functionImport && importSetAlreadyIncluded && !genericTemplate)
+        if (!functionImport && alreadyIncluded && !genericTemplate)
           continue;
         if (functionImport)
           importedFunction = true;
-        else
+        else {
           generator.includedClasses().insert(includedKey, nullptr);
+          if (!qualifiedKey.empty())
+            generator.includedClasses().insert(qualifiedKey, nullptr);
+        }
         if (!genericTemplate)
           stmt->namespaceSwap(nsMap);
         OutputFile << generator.GenSTMT(stmt);
@@ -704,8 +794,7 @@ Import::generateClasses(gen::CodeGenerator &generator) {
   this->path = importPath.string();
   this->cwd = importPath.parent_path().string();
 
-  std::string id = this->path.substr(this->path.find_last_of("/") + 1);
-  id = id.substr(0, id.find_last_of("."));
+  std::string id = importStemForPath(this->path);
   ast::Statement *added;
   std::ifstream file(this->path);
   if (!file.is_open()) {
@@ -744,12 +833,18 @@ Import::generateClasses(gen::CodeGenerator &generator) {
                                        generator.cwd().string()));
     tokens.invert();
     parse::Parser p = parse::Parser();
+    p.setModuleInfo(moduleid::moduleIdForFile(this->path),
+                    std::filesystem::path(this->path)
+                        .parent_path()
+                        .lexically_normal()
+                        .string());
     if (this->path.find("./") != std::string::npos)
       p.setMutability(generator.mutability());
     try {
       ast::Statement *statement = p.parseStmt(tokens);
       auto Lowerer = parse::lower::Lowerer(statement);
       added = Lowerer.result();
+      p.resolveFileTypes(added);
     } catch (err::Exception &e) {
       int line = error::extractLine(e.errorMsg);
       error::report(this->path, line, e.errorMsg, text);
@@ -780,7 +875,8 @@ Import::generateClasses(gen::CodeGenerator &generator) {
     if (auto cls = dynamic_cast<ast::Class *>(statement)) {
       genericTemplate = !cls->genericTypes.empty();
       if (!genericTemplate) {
-        auto existing = generator.typeList()[cls->ident.ident];
+        auto existing = generator.typeList()[moduleid::qualifiedClassName(
+            cls->moduleId, cls->ident.ident)];
         auto existingClass = existing == nullptr
                                  ? nullptr
                                  : dynamic_cast<gen::Class *>(*existing);
@@ -794,9 +890,20 @@ Import::generateClasses(gen::CodeGenerator &generator) {
                                     : cls->templateModuleFile;
       cls->templateNamespaceMap = nsMap;
     }
-    if (generator.includedClasses().contains(id + "::" + ident) &&
-        !genericTemplate)
+    // See emitTypeShells: dedupe classes/enums by qualified identity,
+    // not the file-stem key, and record both keys.
+    std::string qualifiedKey;
+    if (auto clsKey = dynamic_cast<ast::Class *>(statement))
+      qualifiedKey =
+          moduleid::qualifiedClassName(clsKey->moduleId, clsKey->ident.ident);
+    else if (auto enmKey = dynamic_cast<ast::Enum *>(statement))
+      qualifiedKey =
+          moduleid::qualifiedClassName(enmKey->moduleId, enmKey->Ident);
+    const std::string dedupeKey =
+        qualifiedKey.empty() ? id + "::" + ident : qualifiedKey;
+    if (generator.includedClasses().contains(dedupeKey) && !genericTemplate)
       continue;
+    generator.includedClasses().insert(dedupeKey, nullptr);
     generator.includedClasses().insert(id + "::" + ident, nullptr);
     if (!genericTemplate)
       statement->namespaceSwap(nsMap);

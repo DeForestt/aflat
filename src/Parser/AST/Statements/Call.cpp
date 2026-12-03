@@ -11,6 +11,7 @@
 #include "CodeGenerator/Scope/ScopeManager.hpp"
 #include "CodeGenerator/Utils.hpp"
 #include "Exceptions.hpp"
+#include "ModuleId.hpp"
 #include "Parser/Parser.hpp"
 
 namespace {
@@ -133,6 +134,26 @@ bool containsLoanedUnionPayload(gen::CodeGenerator &generator,
     return containsLoanedUnionPayload(generator, inner, seen);
   }
   auto **entry = generator.typeList()[typeName];
+  if (entry == nullptr) {
+    // The same instantiation is spelled both with its qualified base
+    // (Utils$option$option<...>) and with a bare one (option<...>);
+    // accept a unique registered entry whose normalized name matches.
+    const std::string wanted = moduleid::bareTypeName(typeName);
+    int matches = 0;
+    std::string foundIdent;
+    for (auto *candidate : generator.typeList()) {
+      if (candidate == nullptr)
+        continue;
+      if (moduleid::bareTypeName(candidate->Ident) == wanted &&
+          candidate->Ident != foundIdent) {
+        entry = generator.typeList()[candidate->Ident];
+        foundIdent = candidate->Ident;
+        ++matches;
+      }
+    }
+    if (matches != 1)
+      entry = nullptr;
+  }
   auto *unionType =
       entry == nullptr ? nullptr : dynamic_cast<gen::Union *>(*entry);
   if (unionType == nullptr)
@@ -1023,8 +1044,9 @@ gen::GenerationResult Call::generateAttempt(
   std::string localReturnTypeName;
   if (returnsLocal) {
     localReturnTypeName = func->toExpr(generator).type;
-    generator.getType(localReturnTypeName, file);
-    auto **entry = generator.typeList()[localReturnTypeName];
+    // Use getType's result directly: the recorded name may be bare
+    // while the class is registered under its qualified identity.
+    auto **entry = generator.getType(localReturnTypeName, file);
     auto *objectType = entry == nullptr ? nullptr : *entry;
     auto *unionType = dynamic_cast<gen::Union *>(objectType);
     auto *classType = dynamic_cast<gen::Class *>(objectType);
@@ -1233,9 +1255,10 @@ gen::GenerationResult Call::generateAttempt(
           generator, overloadTable, overloadIdent, currentOverloadIndex,
           "Cannot pass an lvalue of safe type " + exp.type + " to a function");
     const bool isOptionSomeSink =
-        (this->publify == "option" ||
+        (moduleid::bareClassName(this->publify) == "option" ||
          ident.find("option") != std::string::npos ||
-         (func != nullptr && func->scopeName == "option")) &&
+         (func != nullptr &&
+          moduleid::bareClassName(func->scopeName) == "option")) &&
         (ident.find("Some") != std::string::npos ||
          (func != nullptr &&
           func->ident.ident.find("Some") != std::string::npos));
@@ -1631,7 +1654,6 @@ gen::GenerationResult Call::generateAttempt(
       static_cast<int>(func->argTypes.size()) -
       ((argTypesIncludeReceiver || hiddenReceiverConsumesParameter) ? 1 : 0);
   const int totalArgSlots = implicitArgSlots + declaredParams;
-
   while (argsCounter < totalArgSlots) {
     if (argsCounter < static_cast<int>(generator.intArgs().size())) {
       auto *move = new asmc::Mov();

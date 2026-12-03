@@ -1,6 +1,8 @@
 #include "Parser/AST/Statements/Enum.hpp"
 
 #include "CodeGenerator/CodeGenerator.hpp"
+#include "ModuleId.hpp"
+#include "Parser/Parser.hpp"
 
 namespace ast {
 /**
@@ -41,12 +43,18 @@ Enum::Enum(links::LinkedList<lex::Token *> &tokens, parse::Parser &parser) {
         "Line: " + std::to_string(lex::tokenLine(tokens.peek())) +
         " Unclosed Enum");
   tokens.pop();
-  parser.getTypeList() << ast::Type(this->Ident, asmc::DWord);
+  this->moduleId = parser.declarationModuleId();
+  const std::string qualified =
+      moduleid::qualifiedClassName(this->moduleId, this->Ident);
+  ast::Type entry(qualified, asmc::DWord);
+  entry.keyName = this->Ident;
+  parser.getTypeList() << entry;
+  parser.addClassBinding(this->Ident, this->Ident, qualified, this->moduleId);
 }
 
 gen::GenerationResult const Enum::generate(gen::CodeGenerator &generator) {
   gen::Enum *type = new gen::Enum();
-  type->Ident = this->Ident;
+  type->Ident = moduleid::qualifiedClassName(this->moduleId, this->Ident);
   int i = 0;
   for (std::string s : this->values)
     type->values << gen::Enum::EnumValue(s, i++);

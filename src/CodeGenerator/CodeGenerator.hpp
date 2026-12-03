@@ -89,6 +89,19 @@ public:
   CodeGenerator &operator=(const CodeGenerator &) = delete;
 
   Type **getType(std::string ident, asmc::File &OutputFile);
+  // Finds a generated type by its bare (unqualified) class name when
+  // exactly one registered type carries that bare name; nullptr when
+  // there is no match or the bare name is ambiguous. Used for
+  // expression positions (static/enum access) where variables are
+  // resolved first and a still-bare class name reaches code generation.
+  Type **findTypeByBareName(const std::string &bareName);
+  // Resolve a type name that may be spelled bare or semi-qualified
+  // (wrapper spellings such as "option<mod$Value>" produced by
+  // toExpr, Lowerer-composed names) to its registered entry, or
+  // nullptr when it does not denote a registered class -- unlike
+  // getType this never raises the not-found alert, so it is safe for
+  // speculative lookups (cleanup registration, accessor checks).
+  Type **findType(const std::string &typeName, asmc::File &file);
   asmc::File GenArgs(ast::Statement *STMT, asmc::File &OutputFile,
                      const ast::Function &func, int &index);
   ast::Function GenCall(ast::Call *call, asmc::File &OutputFile);

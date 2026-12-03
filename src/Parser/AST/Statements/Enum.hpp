@@ -10,6 +10,8 @@ namespace ast {
 class Enum : public Statement {
 public:
   std::string Ident;
+  // Readable canonical identity of the defining module (see Class).
+  std::string moduleId;
   std::vector<std::string> values;
   Enum() = default;
   Enum(links::LinkedList<lex::Token *> &tokens, parse::Parser &parser);

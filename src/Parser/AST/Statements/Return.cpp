@@ -5,6 +5,7 @@
 #include "CodeGenerator/Conversions.hpp"
 #include "CodeGenerator/Scope/ScopeManager.hpp"
 #include "CodeGenerator/Utils.hpp"
+#include "ModuleId.hpp"
 #include "Parser/AST.hpp"
 #include "Parser/AST/Statements/Call.hpp"
 #include "Parser/Parser.hpp"
@@ -21,6 +22,26 @@ bool containsLoanedUnionPayload(gen::CodeGenerator &generator,
     return false;
 
   auto **entry = generator.typeList()[typeName];
+  if (entry == nullptr) {
+    // The same instantiation is spelled both with its qualified base
+    // (Utils$option$option<...>) and with a bare one (option<...>);
+    // accept a unique registered entry whose normalized name matches.
+    const std::string wanted = moduleid::bareTypeName(typeName);
+    int matches = 0;
+    std::string foundIdent;
+    for (auto *candidate : generator.typeList()) {
+      if (candidate == nullptr)
+        continue;
+      if (moduleid::bareTypeName(candidate->Ident) == wanted &&
+          candidate->Ident != foundIdent) {
+        entry = generator.typeList()[candidate->Ident];
+        foundIdent = candidate->Ident;
+        ++matches;
+      }
+    }
+    if (matches != 1)
+      entry = nullptr;
+  }
   if (entry == nullptr)
     return false;
 
@@ -219,7 +240,8 @@ gen::GenerationResult const Return::generate(gen::CodeGenerator &generator) {
   if (generator.currentFunction()->optional) {
     // if fromtype is not option.typeName, we need to convert it to
     // option.typeName
-    if (from.type != "option<" + wrapperPayloadType + ">") {
+    if (moduleid::bareTypeName(from.type) !=
+        "option<" + moduleid::bareTypeName(wrapperPayloadType) + ">") {
       if (!this->empty &&
           !generator.canAssign(generator.returnType(), from.type,
                                "the return type of this function is {} but the "
@@ -257,19 +279,20 @@ gen::GenerationResult const Return::generate(gen::CodeGenerator &generator) {
   } else if (generator.currentFunction()->error) {
     // if fromtype is not result.typeName, we need to convert it to
     // result.typeName
-    if (from.type != "result<" + wrapperPayloadType + ">") {
+    if (moduleid::bareTypeName(from.type) !=
+        "result<" + moduleid::bareTypeName(wrapperPayloadType) + ">") {
       bool isError = false;
       if (parse::PRIMITIVE_TYPES.find(from.type) ==
           parse::PRIMITIVE_TYPES.end()) {
         if (auto t = generator.getType(from.type, file)) {
           auto type = *t;
-          if (type->Ident == "Error") {
+          if (moduleid::bareClassName(type->Ident) == "Error") {
             isError = true;
           } else {
             if (auto classType = dynamic_cast<ast::Class *>(type)) {
               if (classType->ident.ident == "Error") {
                 isError = true;
-              } else if (classType->base == "Error") {
+              } else if (moduleid::bareClassName(classType->base) == "Error") {
                 isError = true;
               }
             }
@@ -545,7 +568,7 @@ gen::GenerationResult const Return::generate(gen::CodeGenerator &generator) {
                       __FILE__, __LINE__);
     }
 
-    auto **entry = generator.typeList()[from.type];
+    auto **entry = generator.getType(from.type, file);
     auto *objectType = entry == nullptr ? nullptr : *entry;
     auto *unionType = dynamic_cast<gen::Union *>(objectType);
     auto *classType = dynamic_cast<gen::Class *>(objectType);
