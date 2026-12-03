@@ -105,3 +105,46 @@ TEST_CASE("deScope emits cleanup against the symbol slot", "[deScope]") {
   REQUIRE(emitted.find("pub_Foo_endScope") != std::string::npos);
   REQUIRE(emitted.find("path") == std::string::npos);
 }
+
+TEST_CASE("deScope guards the cleanup call against a null pointer",
+          "[deScope]") {
+  auto parser = parse::Parser();
+  test::mockGen::CodeGenerator gen("mod", parser, "",
+                                   std::filesystem::current_path().string());
+
+  parser.addType("Foo", asmc::Hard, asmc::QWord, false, true);
+  auto foo = new gen::Class();
+  foo->Ident = "Foo";
+  foo->uniqueType = true;
+  foo->nameTable.foo = compareFunction;
+  ast::Function del;
+  del.ident.ident = "del";
+  del.scopeName = "Foo";
+  foo->nameTable.push(del);
+  gen.addType(foo);
+
+  ast::Function freeFunc;
+  freeFunc.ident.ident = "af_free";
+  gen.nameTable().push(freeFunc);
+
+  gen::Symbol sym;
+  sym.symbol = "value";
+  sym.type = ast::Type("Foo", asmc::QWord);
+  sym.byteMod = 64;
+  sym.owned = true;
+
+  auto file = gen.deScope(sym);
+  REQUIRE(file != nullptr);
+
+  std::string emitted;
+  for (auto *inst : file->text) {
+    emitted += inst->toString();
+  }
+
+  // Finding #23: disposing of a null sink parameter (optionWrapper's
+  // None path) ran the destructor on address 0. The emitted cleanup
+  // must compare the loaded pointer against 0 and skip the call.
+  REQUIRE(emitted.find("pub_Foo_del") != std::string::npos);
+  REQUIRE(emitted.find("$0") != std::string::npos);
+  REQUIRE(emitted.find(".descope_null_skip_") != std::string::npos);
+}

@@ -82,10 +82,35 @@ asmc::File *CodeGenerator::deScope(gen::Symbol &sym) {
     load->to = registers()["%rdi"]->get(asmc::QWord);
     file->text << load;
 
+    // A null pointer is "no object": disposing of it must be a no-op.
+    // Sink parameters can legitimately hold NULL -- optionWrapper's
+    // sink overload receives NULL exactly when it produces None, and
+    // its exit disposal otherwise ran the payload destructor on
+    // address 0 (finding #23). Guard every lifecycle/free call this
+    // cleanup emits the same way `delete nullptr` is guarded in C++.
+    const std::string skipLabel =
+        ".descope_null_skip_" + std::to_string(labelCount()++);
+    auto *nullCheck = new asmc::Cmp();
+    nullCheck->logicalLine = logicalLine();
+    nullCheck->from = "$0";
+    nullCheck->to = registers()["%rdi"]->get(asmc::QWord);
+    nullCheck->size = asmc::QWord;
+    file->text << nullCheck;
+
+    auto *skipJump = new asmc::Je();
+    skipJump->logicalLine = logicalLine();
+    skipJump->to = skipLabel;
+    file->text << skipJump;
+
     auto call = new asmc::Call();
     call->logicalLine = logicalLine();
     call->function = function;
     file->text << call;
+
+    auto *skipTarget = new asmc::Label();
+    skipTarget->logicalLine = logicalLine();
+    skipTarget->label = skipLabel;
+    file->text << skipTarget;
 
     auto popRdx = new asmc::Pop();
     popRdx->logicalLine = logicalLine();

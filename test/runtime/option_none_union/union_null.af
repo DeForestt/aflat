@@ -1,0 +1,32 @@
+.needs <std>
+import {Some, None, optionWrapper} from "Utils/option" under opt;
+import option from "Utils/option";
+import uni_string from "uni_string";
+import {print} from "String" under str;
+
+unique union Duo {
+    Text(uni_string),
+    Blank
+
+    fn get(const adr key) -> Duo? {
+        return NULL;
+    };
+
+    fn probe() -> int {
+        match my {
+            Text(s) => return 1,
+            Blank => return 0
+        };
+    };
+};
+
+fn main() -> int {
+    let d = new Duo->Text(new uni_string("hi"));
+    match d.get("label") {
+        Some(v) => str.print("some\n"),
+        None => str.print("none\n")
+    };
+    str.print("survived\n");
+    delete d;
+    return 0;
+};

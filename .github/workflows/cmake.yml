@@ -58,6 +58,8 @@ jobs:
           exit $status
       - name: Test when guards in generic code
         run: python3 test/runtime/when_guards/run.py
+      - name: Test optional union None returns
+        run: python3 test/runtime/option_none_union/run.py
       - name: Test raw buffer storage
         run: python3 test/runtime/raw_buffer/run.py
       - name: Test allocator usize interface
