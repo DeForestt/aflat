@@ -105,3 +105,46 @@ TEST_CASE("parser registers object type", "[parser][types]") {
 
   CHECK(p.getTypeList()["object"] != nullptr);
 }
+
+TEST_CASE("statement-level when guards only the prefixed statement",
+          "[parser][when]") {
+  lex::Lexer l;
+  auto tokens = l.Scan("when (T is adr) af_free(value); other();", 1);
+  tokens.invert();
+  parse::Parser p;
+  ast::Statement *stmt = p.parseStmt(tokens);
+  REQUIRE(stmt != nullptr);
+
+  // Walk the statement tree collecting calls and sequences. The clause
+  // must sit on the af_free call itself; a clause left on a Sequence
+  // would gate every following statement on the same predicates.
+  ast::Call *guarded = nullptr;
+  ast::Call *following = nullptr;
+  bool sequenceCarriesWhen = false;
+  std::function<void(ast::Statement *)> walk =
+      [&](ast::Statement *node) {
+        if (node == nullptr)
+          return;
+        if (auto *seq = dynamic_cast<ast::Sequence *>(node)) {
+          if (seq->when.has_value())
+            sequenceCarriesWhen = true;
+          walk(seq->Statement1);
+          walk(seq->Statement2);
+        } else if (auto *call = dynamic_cast<ast::Call *>(node)) {
+          if (call->ident == "af_free")
+            guarded = call;
+          if (call->ident == "other")
+            following = call;
+        }
+      };
+  walk(stmt);
+
+  REQUIRE(guarded != nullptr);
+  REQUIRE(following != nullptr);
+  CHECK_FALSE(sequenceCarriesWhen);
+  REQUIRE(guarded->when.has_value());
+  REQUIRE(guarded->when->predicates.size() == 1);
+  CHECK(guarded->when->predicates[0].typeName == "T");
+  CHECK(guarded->when->predicates[0].ident == "adr");
+  CHECK_FALSE(following->when.has_value());
+}

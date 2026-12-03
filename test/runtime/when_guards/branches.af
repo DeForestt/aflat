@@ -1,0 +1,62 @@
+.needs <std>
+import uni_string from "uni_string";
+
+// Statement-level `when` must select exactly one branch per
+// instantiation. Probe::del counts its own runs through a global, so
+// the test can observe which branch of the generic Wrap::del executed:
+// the class branch must run Probe::del exactly once, and the adr branch
+// must not run it at all (it only frees the raw pointer).
+
+mutable i32 probeDels = 0;
+
+unique class Probe {
+    uni_string name = $name;
+
+    fn init(uni_string &&name) {
+        return my;
+    };
+
+    fn del() {
+        probeDels = probeDels + 1;
+    };
+};
+
+types(T)
+unique class Wrap {
+    private mutable T value = $value;
+    private mutable bool valid = true;
+
+    fn init(const T &&value) -> Self {
+        return my;
+    };
+
+    fn del() {
+        if my.valid == false return;
+        when(T is adr)
+        af_free(my.value);
+
+        when(T is not primitive and T is not adr)
+        delete my.value;
+    };
+};
+
+fn dropClassWrap() {
+    let w = new Wrap::<Probe>(new Probe(new uni_string("class")));
+};
+
+fn dropAdrWrap() {
+    let p = af_malloc(16 as wrap usize);
+    let w = new Wrap::<adr>(p);
+};
+
+fn main() -> int {
+    dropClassWrap();
+    if probeDels != 1 {
+        return 1;
+    };
+    dropAdrWrap();
+    if probeDels != 1 {
+        return 2;
+    };
+    return 0;
+};

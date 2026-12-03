@@ -152,3 +152,74 @@ TEST_CASE("replaceTypes descends into bubble expressions",
   REQUIRE(constructor->templateTypes.size() == 1);
   CHECK(constructor->templateTypes[0] == "JSON");
 }
+
+TEST_CASE("deepCopy preserves statement-level when guards", "[deepcopy]") {
+  lex::Lexer l;
+  parse::Parser p;
+  auto tokens = l.Scan("when (T is adr) af_free(value); other();");
+  tokens.invert();
+  ast::Statement *stmt = p.parseStmt(tokens);
+  REQUIRE(stmt != nullptr);
+
+  ast::Statement *copyStmt = ast::deepCopy(stmt);
+  REQUIRE(copyStmt != nullptr);
+
+  ast::Call *guarded = nullptr;
+  ast::Call *following = nullptr;
+  std::function<void(ast::Statement *)> walk =
+      [&](ast::Statement *node) {
+        if (node == nullptr)
+          return;
+        if (auto *seq = dynamic_cast<ast::Sequence *>(node)) {
+          walk(seq->Statement1);
+          walk(seq->Statement2);
+        } else if (auto *call = dynamic_cast<ast::Call *>(node)) {
+          if (call->ident == "af_free")
+            guarded = call;
+          if (call->ident == "other")
+            following = call;
+        }
+      };
+  walk(copyStmt);
+
+  REQUIRE(guarded != nullptr);
+  REQUIRE(following != nullptr);
+  REQUIRE(guarded->when.has_value());
+  REQUIRE(guarded->when->predicates.size() == 1);
+  CHECK(guarded->when->predicates[0].typeName == "T");
+  CHECK(guarded->when->predicates[0].ident == "adr");
+  CHECK_FALSE(following->when.has_value());
+}
+
+TEST_CASE("deepCopy preserves when on sequences and returns", "[deepcopy]") {
+  ast::When when;
+  ast::WhenPredicat pred;
+  pred.op = ast::WhenOperator::IS;
+  pred.typeName = "T";
+  pred.ident = "adr";
+  pred.negated = false;
+  when.predicates.push_back(pred);
+
+  ast::Sequence seq;
+  seq.when = when;
+  ast::Call left;
+  left.ident = "af_free";
+  ast::Call right;
+  right.ident = "other";
+  seq.Statement1 = &left;
+  seq.Statement2 = &right;
+  auto *seqCopy = dynamic_cast<ast::Sequence *>(ast::deepCopy(&seq));
+  REQUIRE(seqCopy != nullptr);
+  REQUIRE(seqCopy->when.has_value());
+  CHECK(seqCopy->when->predicates[0].ident == "adr");
+
+  ast::Return ret;
+  ret.when = when;
+  ast::IntLiteral value;
+  value.val = 1;
+  ret.expr = &value;
+  auto *retCopy = dynamic_cast<ast::Return *>(ast::deepCopy(&ret));
+  REQUIRE(retCopy != nullptr);
+  REQUIRE(retCopy->when.has_value());
+  CHECK(retCopy->when->predicates[0].ident == "adr");
+}
