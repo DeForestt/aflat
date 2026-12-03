@@ -513,8 +513,7 @@ template <typename T> void links::LinkedList<T>::stitch(LinkedList<T> l) {
   spliceFrom(l);
 }
 
-template <typename T>
-void links::LinkedList<T>::stitchMove(LinkedList<T> &&l) {
+template <typename T> void links::LinkedList<T>::stitchMove(LinkedList<T> &&l) {
   spliceFrom(l);
 }
 
