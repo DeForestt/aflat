@@ -28,9 +28,9 @@
 #include "CodeGenerator/Scope/ScopeManager.hpp"
 #include "CodeGenerator/Utils.hpp"
 #include "Configs.hpp"
-#include "ModuleId.hpp"
 #include "ErrorReporter.hpp"
 #include "Exceptions.hpp"
+#include "ModuleId.hpp"
 #include "Parser/AST/Statements/Import.hpp"
 #include "Parser/Lower.hpp"
 #include "Parser/Parser.hpp"
@@ -1008,8 +1008,7 @@ TokenSpan defaultSpanForName(const std::string &name) {
 std::string typeName(const ast::Type &type) {
   // Index details, signatures, and hints display bare type names;
   // qualified identities are an internal spelling.
-  return type.typeName.empty() ? "void"
-                               : moduleid::bareTypeName(type.typeName);
+  return type.typeName.empty() ? "void" : moduleid::bareTypeName(type.typeName);
 }
 
 std::string trimSignatureWhitespace(std::string value) {
@@ -2275,8 +2274,7 @@ DocumentAnalysis analyzeDocument(const std::string &uri,
         return;
       // Hints and symbol details display bare names; the qualified
       // identity is internal.
-      const auto inferredName =
-          moduleid::bareTypeName(typeName(inferredType));
+      const auto inferredName = moduleid::bareTypeName(typeName(inferredType));
       if (identifier.empty() || inferredName.empty() || inferredName == "let")
         return;
       const int sourceLine = std::max(0, line - 1);

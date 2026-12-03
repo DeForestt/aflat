@@ -251,8 +251,8 @@ namespace {
 // PRIMITIVE_TYPES) pass through resolution untouched.
 bool isReservedTypeName(const std::string &name) {
   static const std::unordered_set<std::string> reserved = {
-      "void", "any",   "let",  "typeOf", "generic", "object",
-      "Self", "NULLTYPE", "struct", "--std--flex--function"};
+      "void",   "any",  "let",      "typeOf", "generic",
+      "object", "Self", "NULLTYPE", "struct", "--std--flex--function"};
   return reserved.count(name) != 0;
 }
 
@@ -335,16 +335,14 @@ std::string parse::Parser::Impl::resolveWrittenType(const std::string &written,
       throw err::Exception(
           "Line: " + std::to_string(line) + " Type " + name +
           " is ambiguous: it is defined in both " +
-          it->second.front().readableModule + " and " +
-          binding.readableModule +
+          it->second.front().readableModule + " and " + binding.readableModule +
           ". Namespace one of the imports with `under` to disambiguate.");
     }
   }
   return qualified;
 }
 
-void parse::Parser::Impl::checkBareTypeUse(const std::string &name,
-                                           int line) {
+void parse::Parser::Impl::checkBareTypeUse(const std::string &name, int line) {
   // Type positions that copy a type-list entry at parse time resolve
   // eagerly, before the resolution walk can see the name; the lazy
   // ambiguity rule still applies at those uses. Names that are not
@@ -361,8 +359,7 @@ void parse::Parser::Impl::checkBareTypeUse(const std::string &name,
       throw err::Exception(
           "Line: " + std::to_string(line) + " Type " + name +
           " is ambiguous: it is defined in both " +
-          it->second.front().readableModule + " and " +
-          binding.readableModule +
+          it->second.front().readableModule + " and " + binding.readableModule +
           ". Namespace one of the imports with `under` to disambiguate.");
     }
   }
@@ -2294,8 +2291,8 @@ parse::Parser::Impl::parseExpr(links::LinkedList<lex::Token *> &tokens) {
         if (typeName == nullptr)
           throw err::Exception("Expected type after -> on line " +
                                std::to_string(obj.lineCount));
-        auto type = this->typeList[this->extendDottedName(tokens,
-                                                          typeName->meta)];
+        auto type =
+            this->typeList[this->extendDottedName(tokens, typeName->meta)];
         if (type == nullptr)
           throw err::Exception("Unknown type " + typeName->meta);
         lambda->function->type = *type;
@@ -2309,8 +2306,8 @@ parse::Parser::Impl::parseExpr(links::LinkedList<lex::Token *> &tokens) {
         if (typeName == nullptr)
           throw err::Exception("Expected type after -> on line " +
                                std::to_string(obj.lineCount));
-        auto type = this->typeList[this->extendDottedName(tokens,
-                                                          typeName->meta)];
+        auto type =
+            this->typeList[this->extendDottedName(tokens, typeName->meta)];
         if (type == nullptr)
           throw err::Exception("Unknown type " + typeName->meta);
         lambda->function->type = *type;
@@ -3082,8 +3079,9 @@ bool parse::Parser::isImportAlias(const std::string &name) const {
   return impl->importAliases.count(name) != 0;
 }
 
-std::string parse::Parser::extendDottedTypeName(
-    links::LinkedList<lex::Token *> &tokens, const std::string &first) {
+std::string
+parse::Parser::extendDottedTypeName(links::LinkedList<lex::Token *> &tokens,
+                                    const std::string &first) {
   return impl->extendDottedName(tokens, first);
 }
 

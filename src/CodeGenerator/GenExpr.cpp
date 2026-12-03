@@ -6,10 +6,10 @@
 
 #include "CodeGenerator/CodeGenerator.hpp"
 #include "CodeGenerator/Conversions.hpp"
-#include "ModuleId.hpp"
 #include "CodeGenerator/GenerationResult.hpp"
 #include "CodeGenerator/Scope/ScopeManager.hpp"
 #include "CodeGenerator/Utils.hpp"
+#include "ModuleId.hpp"
 #include "Parser/AST/Statements/Function.hpp"
 
 using namespace gen::utils;
@@ -816,8 +816,7 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
           // (Lowerer-synthesized declarations, contract types);
           // resolve it to the registered identity.
           if (sym.type.typeName.find('<') != std::string::npos)
-            t = resolveGenericSymbolType(*this, sym.type.typeName,
-                                         OutputFile);
+            t = resolveGenericSymbolType(*this, sym.type.typeName, OutputFile);
           else if (sym.type.typeName.find('$') == std::string::npos)
             t = findTypeByBareName(sym.type.typeName);
         }
@@ -892,8 +891,8 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
       gen::Type **type = typeList()[sym->type.typeName];
       if (type == nullptr) {
         if (sym->type.typeName.find('<') != std::string::npos)
-          type = resolveGenericSymbolType(*this, sym->type.typeName,
-                                           OutputFile);
+          type =
+              resolveGenericSymbolType(*this, sym->type.typeName, OutputFile);
         else if (sym->type.typeName.find('$') == std::string::npos)
           type = findTypeByBareName(sym->type.typeName);
       }

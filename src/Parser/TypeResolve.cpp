@@ -83,8 +83,7 @@ struct TypeResolver {
         std::string first = var->modList.get(0);
         const std::string written = var->Ident + "." + first;
         if (parser.isImportAlias(var->Ident)) {
-          const std::string resolved =
-              parser.resolveWrittenType(written, line);
+          const std::string resolved = parser.resolveWrittenType(written, line);
           if (resolved != written) {
             var->Ident = resolved;
             var->modList.shift();
@@ -165,8 +164,8 @@ struct TypeResolver {
       // `primitive`/`unique` are not class names either.
       if (fn->when.has_value()) {
         for (auto &pred : fn->when.value().predicates) {
-          if (pred.op == ast::WhenOperator::IS &&
-              pred.ident != "primitive" && pred.ident != "unique")
+          if (pred.op == ast::WhenOperator::IS && pred.ident != "primitive" &&
+              pred.ident != "unique")
             pred.ident = parser.resolveWrittenType(pred.ident, line);
         }
       }

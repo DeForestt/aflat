@@ -9,8 +9,8 @@
 
 #include "CodeGenerator/CodeGenerator.hpp"
 #include "CodeGenerator/IntTypes.hpp"
-#include "ModuleId.hpp"
 #include "CodeGenerator/TargetInfo.hpp"
+#include "ModuleId.hpp"
 
 using namespace gen::utils;
 

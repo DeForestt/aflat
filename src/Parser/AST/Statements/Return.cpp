@@ -2,10 +2,10 @@
 
 #include "ASM.hpp"
 #include "CodeGenerator/CodeGenerator.hpp"
-#include "ModuleId.hpp"
 #include "CodeGenerator/Conversions.hpp"
 #include "CodeGenerator/Scope/ScopeManager.hpp"
 #include "CodeGenerator/Utils.hpp"
+#include "ModuleId.hpp"
 #include "Parser/AST.hpp"
 #include "Parser/AST/Statements/Call.hpp"
 #include "Parser/Parser.hpp"
@@ -22,6 +22,26 @@ bool containsLoanedUnionPayload(gen::CodeGenerator &generator,
     return false;
 
   auto **entry = generator.typeList()[typeName];
+  if (entry == nullptr) {
+    // The same instantiation is spelled both with its qualified base
+    // (Utils$option$option<...>) and with a bare one (option<...>);
+    // accept a unique registered entry whose normalized name matches.
+    const std::string wanted = moduleid::bareTypeName(typeName);
+    int matches = 0;
+    std::string foundIdent;
+    for (auto *candidate : generator.typeList()) {
+      if (candidate == nullptr)
+        continue;
+      if (moduleid::bareTypeName(candidate->Ident) == wanted &&
+          candidate->Ident != foundIdent) {
+        entry = generator.typeList()[candidate->Ident];
+        foundIdent = candidate->Ident;
+        ++matches;
+      }
+    }
+    if (matches != 1)
+      entry = nullptr;
+  }
   if (entry == nullptr)
     return false;
 
@@ -272,8 +292,7 @@ gen::GenerationResult const Return::generate(gen::CodeGenerator &generator) {
             if (auto classType = dynamic_cast<ast::Class *>(type)) {
               if (classType->ident.ident == "Error") {
                 isError = true;
-              } else if (moduleid::bareClassName(classType->base) ==
-                         "Error") {
+              } else if (moduleid::bareClassName(classType->base) == "Error") {
                 isError = true;
               }
             }

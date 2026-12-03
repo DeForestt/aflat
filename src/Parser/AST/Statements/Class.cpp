@@ -546,8 +546,7 @@ gen::GenerationResult const Class::generate(gen::CodeGenerator &generator) {
   bool saveGlobalScope = generator.globalScope();
   auto saveScope = generator.scope();
   generator.globalScope() = false;
-  type->Ident =
-      moduleid::qualifiedClassName(this->moduleId, this->ident.ident);
+  type->Ident = moduleid::qualifiedClassName(this->moduleId, this->ident.ident);
   type->nameTable.foo = gen::utils::compareFunc;
   type->publicNameTable.foo = gen::utils::compareFunc;
   type->safeType = this->safeType;

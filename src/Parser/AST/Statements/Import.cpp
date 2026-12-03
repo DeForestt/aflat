@@ -446,8 +446,8 @@ emitTypeShells(ast::Statement *added, gen::CodeGenerator &generator,
       // recorded alongside for compatibility.
       std::string qualifiedKey;
       if (auto clsKey = dynamic_cast<ast::Class *>(stmt))
-        qualifiedKey = moduleid::qualifiedClassName(clsKey->moduleId,
-                                                    clsKey->ident.ident);
+        qualifiedKey =
+            moduleid::qualifiedClassName(clsKey->moduleId, clsKey->ident.ident);
       else if (auto enmKey = dynamic_cast<ast::Enum *>(stmt))
         qualifiedKey =
             moduleid::qualifiedClassName(enmKey->moduleId, enmKey->Ident);
@@ -894,8 +894,8 @@ Import::generateClasses(gen::CodeGenerator &generator) {
     // not the file-stem key, and record both keys.
     std::string qualifiedKey;
     if (auto clsKey = dynamic_cast<ast::Class *>(statement))
-      qualifiedKey = moduleid::qualifiedClassName(clsKey->moduleId,
-                                                  clsKey->ident.ident);
+      qualifiedKey =
+          moduleid::qualifiedClassName(clsKey->moduleId, clsKey->ident.ident);
     else if (auto enmKey = dynamic_cast<ast::Enum *>(statement))
       qualifiedKey =
           moduleid::qualifiedClassName(enmKey->moduleId, enmKey->Ident);

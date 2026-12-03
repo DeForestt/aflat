@@ -131,9 +131,9 @@ Transform::parse(const std::string &ident, std::string &type, std::string &expr,
 
   // replace Self with scope (source spelling, as for ${type} above)
   if (generator.scope() != nullptr)
-    result = std::regex_replace(
-        result, std::regex("\\$\\{Self\\}"),
-        moduleid::bareClassName(generator.scope()->Ident));
+    result =
+        std::regex_replace(result, std::regex("\\$\\{Self\\}"),
+                           moduleid::bareClassName(generator.scope()->Ident));
 
   // replace \" with "
   result = std::regex_replace(result, std::regex("\\\\\""), "\"");

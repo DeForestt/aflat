@@ -32,8 +32,7 @@ asmc::File *CodeGenerator::deScope(gen::Symbol &sym) {
     std::string foundIdent;
     int matches = 0;
     for (auto *entry : typeList()) {
-      if (entry != nullptr &&
-          moduleid::bareTypeName(entry->Ident) == wanted &&
+      if (entry != nullptr && moduleid::bareTypeName(entry->Ident) == wanted &&
           entry->Ident != foundIdent) {
         type = typeList()[entry->Ident];
         foundIdent = entry->Ident;

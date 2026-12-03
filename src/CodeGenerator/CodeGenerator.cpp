@@ -1219,8 +1219,7 @@ std::vector<std::string> splitTypeName(const std::string &typeName) {
 
 // Allocation-free check: does `ident`'s bare class name (module
 // prefix and any template arguments removed) equal `bare`?
-static bool bareNameEquals(const std::string &ident,
-                           const std::string &bare) {
+static bool bareNameEquals(const std::string &ident, const std::string &bare) {
   const auto angle = ident.find('<');
   const std::string_view head(
       ident.data(), angle == std::string::npos ? ident.size() : angle);
@@ -1230,16 +1229,15 @@ static bool bareNameEquals(const std::string &ident,
   return segment == bare;
 }
 
-gen::Type **gen::CodeGenerator::findTypeByBareName(
-    const std::string &bareName) {
+gen::Type **
+gen::CodeGenerator::findTypeByBareName(const std::string &bareName) {
   gen::Type **found = nullptr;
   std::string foundIdent;
   int matches = 0;
   for (auto *entry : impl->typeList) {
     if (entry == nullptr)
       continue;
-    if (bareNameEquals(entry->Ident, bareName) &&
-        entry->Ident != foundIdent) {
+    if (bareNameEquals(entry->Ident, bareName) && entry->Ident != foundIdent) {
       // The same identity may be registered more than once (a
       // declaration shell plus the full class); that is one match.
       found = impl->typeList[entry->Ident];

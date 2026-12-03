@@ -391,8 +391,9 @@ Function::Function(const ScopeMod &scope,
       throw err::Exception("Line: " + std::to_string(ident->lineCount) +
                            " Expected a return type after `->`");
     parser.checkBareTypeUse(typeName->meta, typeName->lineCount);
-    auto type = parser.getTypeList()[parser.extendDottedTypeName(
-        tokens, typeName->meta)];
+    auto type =
+        parser
+            .getTypeList()[parser.extendDottedTypeName(tokens, typeName->meta)];
     if (type == nullptr)
       type = new Type(typeName->meta, asmc::QWord);
     auto templateTypeList =

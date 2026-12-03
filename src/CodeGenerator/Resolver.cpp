@@ -219,8 +219,7 @@ Type **CodeGenerator::instantiateGenericClass(
   // with its type arguments spelled by their qualified names, so
   // vector<modA.Foo> and vector<modB.Foo> are distinct classes.
   std::string bareName = cls->ident.ident + "<";
-  newName = moduleid::qualifiedClassName(cls->moduleId, cls->ident.ident) +
-            "<";
+  newName = moduleid::qualifiedClassName(cls->moduleId, cls->ident.ident) + "<";
   if (types.size() != cls->genericTypes.size())
     alert("Generic class " + cls->ident.ident + " requires " +
               std::to_string(cls->genericTypes.size()) +
@@ -340,9 +339,8 @@ CodeGenerator::resolveSymbol(std::string ident,
   }
 
   if (sym == nullptr && nameSpaceTable().contains(ident) &&
-      (modList.count != 0 ||
-       (typeList()[ident] == nullptr &&
-        findTypeByBareName(ident) == nullptr))) {
+      (modList.count != 0 || (typeList()[ident] == nullptr &&
+                              findTypeByBareName(ident) == nullptr))) {
     nsp = nameSpaceTable().get(ident) + ".";
     if (modList.count == 0)
       alert("NameSpace " + ident + " cannot be used as a variable", true,

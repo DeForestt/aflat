@@ -8,10 +8,10 @@
 
 #include "CodeGenerator/CodeGenerator.hpp"
 #include "CodeGenerator/Conversions.hpp"
-#include "ModuleId.hpp"
 #include "CodeGenerator/Scope/ScopeManager.hpp"
 #include "CodeGenerator/Utils.hpp"
 #include "Exceptions.hpp"
+#include "ModuleId.hpp"
 #include "Parser/Parser.hpp"
 
 namespace {
@@ -134,6 +134,26 @@ bool containsLoanedUnionPayload(gen::CodeGenerator &generator,
     return containsLoanedUnionPayload(generator, inner, seen);
   }
   auto **entry = generator.typeList()[typeName];
+  if (entry == nullptr) {
+    // The same instantiation is spelled both with its qualified base
+    // (Utils$option$option<...>) and with a bare one (option<...>);
+    // accept a unique registered entry whose normalized name matches.
+    const std::string wanted = moduleid::bareTypeName(typeName);
+    int matches = 0;
+    std::string foundIdent;
+    for (auto *candidate : generator.typeList()) {
+      if (candidate == nullptr)
+        continue;
+      if (moduleid::bareTypeName(candidate->Ident) == wanted &&
+          candidate->Ident != foundIdent) {
+        entry = generator.typeList()[candidate->Ident];
+        foundIdent = candidate->Ident;
+        ++matches;
+      }
+    }
+    if (matches != 1)
+      entry = nullptr;
+  }
   auto *unionType =
       entry == nullptr ? nullptr : dynamic_cast<gen::Union *>(*entry);
   if (unionType == nullptr)
