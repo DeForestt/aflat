@@ -566,10 +566,10 @@ std::string asmc::Define::toString() {
 }
 
 void asmc::File::operator<<(asmc::File file) {
-  this->linker.stitch(file.linker);
-  this->text.istitch(file.text);
-  this->bss.stitch(file.bss);
-  this->data.stitch(file.data);
+  this->linker.stitchMove(std::move(file.linker));
+  this->text.istitchMove(std::move(file.text));
+  this->bss.stitchMove(std::move(file.bss));
+  this->data.stitchMove(std::move(file.data));
   if (!this->hasLambda && file.hasLambda) {
     this->hasLambda = true;
     this->lambdas = new asmc::File;
@@ -581,17 +581,17 @@ void asmc::File::operator<<(asmc::File file) {
 }
 
 void asmc::File::cstitch(asmc::File file) {
-  this->linker.stitch(file.linker);
-  this->text.istitch(file.text);
-  this->bss.stitch(file.bss);
-  this->data.stitch(file.data);
+  this->linker.stitchMove(std::move(file.linker));
+  this->text.istitchMove(std::move(file.text));
+  this->bss.stitchMove(std::move(file.bss));
+  this->data.stitchMove(std::move(file.data));
 }
 
 void asmc::File::operator>>(asmc::File file) {
-  this->linker.stitch(file.linker);
-  this->text.stitch(file.text);
-  this->bss.stitch(file.bss);
-  this->data.stitch(file.data);
+  this->linker.stitchMove(std::move(file.linker));
+  this->text.stitchMove(std::move(file.text));
+  this->bss.stitchMove(std::move(file.bss));
+  this->data.stitchMove(std::move(file.data));
   if (!this->hasLambda && file.hasLambda) {
     this->hasLambda = true;
     this->lambdas = new asmc::File();
@@ -628,7 +628,7 @@ void asmc::File::optimize() {
       optimized.append(inst);
     }
   }
-  this->text = optimized;
+  this->text = std::move(optimized);
 }
 
 asmc::File::File() {
@@ -638,6 +638,28 @@ asmc::File::File() {
   this->text = links::LinkedList<asmc::Instruction *>();
   this->bss = links::LinkedList<asmc::Instruction *>();
 };
+
+asmc::File::File(File &&other) noexcept
+    : text(std::move(other.text)), bss(std::move(other.bss)),
+      data(std::move(other.data)), linker(std::move(other.linker)),
+      hasLambda(other.hasLambda), lambdas(other.lambdas) {
+  other.hasLambda = false;
+  other.lambdas = nullptr;
+}
+
+asmc::File &asmc::File::operator=(File &&other) noexcept {
+  if (this != &other) {
+    this->text = std::move(other.text);
+    this->bss = std::move(other.bss);
+    this->data = std::move(other.data);
+    this->linker = std::move(other.linker);
+    this->hasLambda = other.hasLambda;
+    this->lambdas = other.lambdas;
+    other.hasLambda = false;
+    other.lambdas = nullptr;
+  }
+  return *this;
+}
 
 asmc::Register::Register(std::string _qWord, std::string _dWord,
                          std::string _word, std::string _byte) {

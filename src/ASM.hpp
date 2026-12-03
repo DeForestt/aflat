@@ -352,6 +352,10 @@ public:
   void optimize();
   void collect();
   File();
+  File(const File &other) = default;
+  File &operator=(const File &other) = default;
+  File(File &&other) noexcept;
+  File &operator=(File &&other) noexcept;
 };
 
 class Register {

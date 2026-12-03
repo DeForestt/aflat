@@ -25,6 +25,7 @@ public:
 
   Node<T> *head;
   Node<T> *pos;
+  Node<T> *tail;
   LinkedList();
   ~LinkedList();
   LinkedList(const LinkedList &other);
@@ -115,10 +116,12 @@ public:
 
   /*attaches the head of another linked list to the tail of this one*/
   void stitch(links::LinkedList<T> l);
+  void stitchMove(links::LinkedList<T> &&l);
 
   /*stitches the head of this linked list to the tail of another one and sets
    * the head of the other as the new head*/
   void istitch(links::LinkedList<T> l);
+  void istitchMove(links::LinkedList<T> &&l);
 
   /*clears the list and sets the head to nullptr*/
   void clear();
@@ -165,6 +168,13 @@ public:
   void place(T);
 
   void reset();
+
+private:
+  /*moves the nodes of l onto the tail of this list, leaving l empty*/
+  void spliceFrom(LinkedList &l);
+
+  /*moves the nodes of l onto the head of this list, leaving l empty*/
+  void ispliceFrom(LinkedList &l);
 };
 } // namespace links
 
@@ -194,6 +204,7 @@ template <typename T> void links::LinkedList<T>::terminate(int n) {
     temp = temp->next;
   }
   temp->next = nullptr;
+  tail = temp;
 }
 
 template <typename T> T links::LinkedList<T>::get(int index) {
@@ -210,15 +221,12 @@ template <typename T> T links::LinkedList<T>::get(int index) {
 template <typename T> T *links::LinkedList<T>::append(T input) {
   Node<T> *temp = new Node<T>(std::move(input));
   temp->next = nullptr;
-  if (head == nullptr) {
+  if (tail == nullptr) {
     head = temp;
   } else {
-    Node<T> *current = head;
-    while (current->next != nullptr) {
-      current = current->next;
-    }
-    current->next = temp;
+    tail->next = temp;
   }
+  tail = temp;
   count++;
   return &temp->data;
 }
@@ -267,6 +275,7 @@ template <typename T> links::LinkedList<T>::LinkedList() {
   this->foo = nullptr;
   head = nullptr;
   pos = nullptr;
+  tail = nullptr;
 }
 
 template <typename T> links::LinkedList<T>::~LinkedList() { clear(); }
@@ -296,8 +305,10 @@ links::LinkedList<T>::LinkedList(LinkedList &&other) noexcept {
   foo = other.foo;
   count = other.count;
   head = other.head;
+  tail = other.tail;
   pos = head;
   other.head = nullptr;
+  other.tail = nullptr;
   other.pos = nullptr;
   other.count = 0;
   other.foo = nullptr;
@@ -311,8 +322,10 @@ links::LinkedList<T>::operator=(LinkedList &&other) noexcept {
     foo = other.foo;
     count = other.count;
     head = other.head;
+    tail = other.tail;
     pos = head;
     other.head = nullptr;
+    other.tail = nullptr;
     other.pos = nullptr;
     other.count = 0;
     other.foo = nullptr;
@@ -329,6 +342,7 @@ template <typename T> void links::LinkedList<T>::clear() {
   this->count = 0;
   this->head = nullptr;
   this->pos = nullptr;
+  this->tail = nullptr;
 }
 
 template <typename T> void links::LinkedList<T>::push(T value) {
@@ -336,6 +350,9 @@ template <typename T> void links::LinkedList<T>::push(T value) {
   Node<T> *push = new Node<T>(std::move(value));
   push->next = this->head;
   this->head = push;
+  if (push->next == nullptr) {
+    this->tail = push;
+  }
   this->pos = this->head;
 }
 
@@ -348,6 +365,9 @@ template <typename T> void links::LinkedList<T>::insert(T value, int index) {
       Node<T> *New = new Node<T>(std::move(value));
       New->next = curr->next;
       curr->next = New;
+      if (New->next == nullptr) {
+        this->tail = New;
+      }
       this->count++;
       return;
     }
@@ -381,12 +401,16 @@ template <typename T> void links::LinkedList<T>::operator<<(T value) {
   Node<T> *push = new Node<T>(std::move(value));
   push->next = this->head;
   this->head = push;
+  if (push->next == nullptr) {
+    this->tail = push;
+  }
 }
 
 template <typename T> void links::LinkedList<T>::invert() {
   Node<T> *prev = nullptr;
   Node<T> *curr = this->head;
   Node<T> *next = nullptr;
+  Node<T> *oldHead = this->head;
 
   while (curr != nullptr) {
     next = curr->next;
@@ -396,6 +420,7 @@ template <typename T> void links::LinkedList<T>::invert() {
   }
 
   this->head = prev;
+  this->tail = oldHead;
   this->pos = this->head;
 }
 
@@ -403,6 +428,7 @@ template <typename T> T links::LinkedList<T>::pop() {
   if (this->head == nullptr) {
     this->count = 0;
     this->pos = nullptr;
+    this->tail = nullptr;
     return T{};
   }
   this->count -= 1;
@@ -413,6 +439,8 @@ template <typename T> T links::LinkedList<T>::pop() {
   delete popper;
   if (this->count == 0)
     head = nullptr;
+  if (this->head == nullptr)
+    this->tail = nullptr;
   return data;
 }
 
@@ -449,35 +477,53 @@ template <typename T> void links::LinkedList<T>::place(T value) {
   this->insert_top(value, index);
 };
 
-template <typename T> void links::LinkedList<T>::stitch(LinkedList<T> l) {
-  links::Node<T> *pointer = head;
+template <typename T> void links::LinkedList<T>::spliceFrom(LinkedList &l) {
   this->count += l.count;
-  if (pointer == nullptr) {
-    this->head = l.head;
-  } else {
-    while (pointer->next != nullptr) {
-      pointer = pointer->next;
+  if (l.head != nullptr) {
+    if (this->head == nullptr) {
+      this->head = l.head;
+    } else {
+      this->tail->next = l.head;
     }
-    pointer->next = l.head;
+    this->tail = l.tail;
   }
   l.head = nullptr;
+  l.tail = nullptr;
+  l.pos = nullptr;
   l.count = 0;
 }
 
-template <typename T> void links::LinkedList<T>::istitch(LinkedList<T> l) {
-  links::Node<T> *pointer = l.head;
+template <typename T> void links::LinkedList<T>::ispliceFrom(LinkedList &l) {
   this->count += l.count;
-  if (pointer == nullptr) {
+  if (l.head == nullptr) {
     return;
-  } else {
-    while ((pointer->next != nullptr)) {
-      pointer = pointer->next;
-    }
-    pointer->next = head;
-    this->head = l.head;
   }
+  l.tail->next = this->head;
+  if (this->head == nullptr) {
+    this->tail = l.tail;
+  }
+  this->head = l.head;
   l.head = nullptr;
+  l.tail = nullptr;
+  l.pos = nullptr;
   l.count = 0;
+}
+
+template <typename T> void links::LinkedList<T>::stitch(LinkedList<T> l) {
+  spliceFrom(l);
+}
+
+template <typename T> void links::LinkedList<T>::stitchMove(LinkedList<T> &&l) {
+  spliceFrom(l);
+}
+
+template <typename T> void links::LinkedList<T>::istitch(LinkedList<T> l) {
+  ispliceFrom(l);
+}
+
+template <typename T>
+void links::LinkedList<T>::istitchMove(LinkedList<T> &&l) {
+  ispliceFrom(l);
 }
 
 #endif
