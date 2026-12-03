@@ -1133,13 +1133,14 @@ std::string inferExpressionType(ast::Expr *expr, const DocumentIndex &index,
   if (!expr->typeCast.empty())
     return expr->typeCast;
   if (auto *value = dynamic_cast<ast::NewExpr *>(expr)) {
-    std::string result = value->type.typeName;
+    // Inferred types are display text: strip module qualification.
+    std::string result = moduleid::bareTypeName(value->type.typeName);
     if (!value->templateTypes.empty()) {
       result += "::<";
       for (size_t i = 0; i < value->templateTypes.size(); ++i) {
         if (i != 0)
           result += ", ";
-        result += value->templateTypes[i];
+        result += moduleid::bareTypeName(value->templateTypes[i]);
       }
       result += ">";
     }
