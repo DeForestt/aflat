@@ -208,3 +208,46 @@ TEST_CASE("CLI lsp command", "[cli]") {
   REQUIRE(opts.command == "lsp");
   REQUIRE(opts.args.empty());
 }
+
+TEST_CASE("CLI docs shows declarations and resolves configured modules",
+          "[cli][docs]") {
+  namespace fs = std::filesystem;
+  const auto project = fs::current_path() / "tmp/docs_features";
+  fs::create_directories(project / "src/widget");
+  std::ofstream config(project / "aflat.cfg");
+  config << "[dependencies]\nwidget = \"./src/widget/mod.af\"\n";
+  config.close();
+  std::ofstream source(project / "src/widget/mod.af");
+  source << "class Widget {\n"
+            "  private Lock mutex = new Lock();\n"
+            "  private fn secret() -> int { return 1; };\n"
+            "  fn visible(\n    const int value\n  ) -> int {\n"
+            "    string s = \"} // not a comment\";\n    return value;\n  };\n"
+            "  fn after() -> int { return 2; };\n};\n"
+            "types(T)\nwhen (T is primitive)\n"
+            "export fn publicFunction() -> int { return 1; };\n";
+  source.close();
+  const auto compiler = fs::canonical("/proc/self/exe").parent_path() / "aflat";
+  const auto output = project / "output";
+  auto run = [&](const std::string &args) {
+    std::string command = "cd \"" + project.string() + "\" && \"" +
+                          compiler.string() + "\" docs " + args + " > \"" +
+                          output.string() + "\" 2>&1";
+    REQUIRE(std::system(command.c_str()) == 0);
+    std::ifstream in(output);
+    return std::string(std::istreambuf_iterator<char>(in), {});
+  };
+  const auto docs = run("widget");
+  CHECK(docs.find("visible( const int value )") != std::string::npos);
+  CHECK(docs.find("after()") != std::string::npos);
+  CHECK(docs.find("publicFunction()") != std::string::npos);
+  CHECK(docs.find("secret()") == std::string::npos);
+  CHECK(docs.find("new Lock") == std::string::npos);
+  CHECK(docs.find("types(T)") == std::string::npos);
+  CHECK(docs.find("when (T") == std::string::npos);
+  CHECK(run("widget --all").find("secret()") != std::string::npos);
+  CHECK(run("list").find("HTTP/Server\n") != std::string::npos);
+  CHECK(run("String").find("Guide: ") != std::string::npos);
+  CHECK(run("HTTP").find("HTTP.af") != std::string::npos);
+  fs::remove_all(project);
+}

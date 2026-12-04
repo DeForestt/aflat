@@ -21,6 +21,7 @@ bool parseCommandLine(int argc, char **argv, CommandLineOptions &opts) {
                                  {"no-cache", no_argument, nullptr, 'N'},
                                  {"lib", no_argument, nullptr, 'L'},
                                  {"coverage", no_argument, nullptr, 1000},
+                                 {"all", no_argument, nullptr, 1002},
                                  {nullptr, 0, nullptr, 0}};
 
   int opt;
@@ -69,6 +70,9 @@ bool parseCommandLine(int argc, char **argv, CommandLineOptions &opts) {
     case 1000:
       opts.coverage = true;
       break;
+    case 1002:
+      opts.docsAll = true;
+      break;
     case 'h':
     case '?':
       printUsage(argv[0]);
@@ -101,7 +105,8 @@ void printUsage(const char *prog) {
       << "  module <name>       Add a folder-based module (mod.af)\n"
       << "  install <repo>      Add git dependency (use --name to set module)\n"
       << "  readme [dir] [name] Generate README scaffolding\n"
-      << "  docs <lib|file>     Show classes and functions for a library/file\n"
+      << "  docs <lib|file>     Show declarations (use --all for private)\n"
+      << "  docs list           List standard library modules\n"
       << "  update              Update AFlat\n"
       << "  clean               Remove ./bin directory\n"
       << "  lsp                 Start the language server\n"

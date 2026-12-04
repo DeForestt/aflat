@@ -247,6 +247,8 @@ static std::vector<ParsedLine> preprocessLines(const std::string &content) {
 
   while (std::getline(stream, line)) {
     std::string codeLine;
+    char quote = 0;
+    bool escaped = false;
     size_t i = 0;
     while (i < line.size()) {
       char c = line[i];
@@ -271,6 +273,24 @@ static std::vector<ParsedLine> preprocessLines(const std::string &content) {
           i += 2;
           continue;
         }
+        ++i;
+        continue;
+      }
+
+      if (quote) {
+        codeLine += c;
+        if (escaped)
+          escaped = false;
+        else if (c == '\\')
+          escaped = true;
+        else if (c == quote)
+          quote = 0;
+        ++i;
+        continue;
+      }
+      if (c == '"' || c == '\'' || c == '`') {
+        quote = c;
+        codeLine += c;
         ++i;
         continue;
       }
@@ -318,7 +338,36 @@ static std::vector<ParsedLine> preprocessLines(const std::string &content) {
     }
   }
 
-  return lines;
+  // Join multiline signatures before inspecting declarations.
+  std::vector<ParsedLine> joined;
+  int parens = 0;
+  for (auto &item : lines) {
+    if (parens > 0 && !joined.empty())
+      joined.back().text += " " + item.text;
+    else
+      joined.push_back(std::move(item));
+    char quote = 0;
+    bool escaped = false;
+    const std::string &text = parens > 0 ? item.text : joined.back().text;
+    for (char c : text) {
+      if (quote) {
+        if (escaped)
+          escaped = false;
+        else if (c == '\\')
+          escaped = true;
+        else if (c == quote)
+          quote = 0;
+      } else if (c == '"' || c == '\'' || c == '`')
+        quote = c;
+      else if (c == '(')
+        ++parens;
+      else if (c == ')')
+        --parens;
+    }
+    if (parens < 0)
+      parens = 0;
+  }
+  return joined;
 }
 
 static std::string extractSignature(const std::string &line) {
@@ -367,13 +416,20 @@ static void appendUniqueVariant(std::vector<std::string> &items,
 }
 
 static bool isLikelySignature(const std::string &line) {
-  if (line.find('(') == std::string::npos ||
-      line.find(')') == std::string::npos) {
+  const std::string declaration = extractSignature(line);
+  if (declaration.find('(') == std::string::npos ||
+      declaration.find(')') == std::string::npos) {
     return false;
   }
+  const size_t paren = declaration.find('(');
+  const size_t equals = declaration.find(" = ");
+  if ((equals != std::string::npos && equals < paren) ||
+      line.rfind("types(", 0) == 0 || line.rfind("when ", 0) == 0 ||
+      line.rfind("when(", 0) == 0 || line.rfind("@", 0) == 0)
+    return false;
   std::string lowered;
-  lowered.reserve(line.size());
-  for (char c : line) {
+  lowered.reserve(declaration.size());
+  for (char c : declaration) {
     lowered += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
   }
   const std::vector<std::string> blocked = {"if ",    "for ",   "while ",
@@ -421,7 +477,8 @@ static bool isDecoratorLine(const std::string &line) {
   return !line.empty() && line[0] == '@';
 }
 
-static DocInfo parseDocsFromContent(const std::string &content) {
+static DocInfo parseDocsFromContent(const std::string &content,
+                                    bool includePrivate = false) {
   DocInfo info;
   std::vector<ParsedLine> lines = preprocessLines(content);
 
@@ -494,7 +551,9 @@ static DocInfo parseDocsFromContent(const std::string &content) {
     bool decoratorLine = isDecoratorLine(trimmed);
 
     if (!currentClass.empty() && braceDepth == classBraceDepth) {
-      if (!decoratorLine && isLikelySignature(trimmed)) {
+      if (!decoratorLine &&
+          (includePrivate || !containsWord(trimmed, "private")) &&
+          isLikelySignature(trimmed)) {
         std::string signature = extractSignature(trimmed);
         appendUnique(info.classes[currentClass].methods, signature, docLines);
         docLines.clear();
@@ -503,8 +562,9 @@ static DocInfo parseDocsFromContent(const std::string &content) {
     }
 
     if (!currentUnion.empty() && braceDepth == unionBraceDepth) {
-      if (!decoratorLine && containsWord(trimmed, "fn") &&
-          isLikelySignature(trimmed)) {
+      if (!decoratorLine &&
+          (includePrivate || !containsWord(trimmed, "private")) &&
+          containsWord(trimmed, "fn") && isLikelySignature(trimmed)) {
         collectingUnionVariants = false;
         std::string signature = extractSignature(trimmed);
         appendUnique(info.unions[currentUnion].methods, signature, docLines);
@@ -526,7 +586,9 @@ static DocInfo parseDocsFromContent(const std::string &content) {
     }
 
     if (currentClass.empty() && braceDepth == 0) {
-      if (!decoratorLine && isLikelySignature(trimmed)) {
+      if (!decoratorLine &&
+          (includePrivate || !containsWord(trimmed, "private")) &&
+          isLikelySignature(trimmed)) {
         std::string signature = extractSignature(trimmed);
         appendUnique(info.functions, signature, docLines);
         docLines.clear();
@@ -553,8 +615,19 @@ static DocInfo parseDocsFromContent(const std::string &content) {
       carryDoc.clear();
     }
 
+    char quote = 0;
+    bool escaped = false;
     for (char c : trimmed) {
-      if (c == '{') {
+      if (quote) {
+        if (escaped)
+          escaped = false;
+        else if (c == '\\')
+          escaped = true;
+        else if (c == quote)
+          quote = 0;
+      } else if (c == '"' || c == '\'' || c == '`') {
+        quote = c;
+      } else if (c == '{') {
         braceDepth++;
       } else if (c == '}') {
         braceDepth--;
@@ -584,19 +657,40 @@ static std::string toLower(std::string value) {
 }
 
 static std::string resolveDocsPath(const std::string &input,
-                                   const std::string &libRoot) {
-  if (std::filesystem::exists(input))
+                                   const std::string &libRoot,
+                                   const std::string &configFile) {
+  if (std::filesystem::is_regular_file(input))
     return input;
 
   std::vector<std::string> candidates;
+  std::ifstream configStream(configFile);
+  if (configStream) {
+    std::string content((std::istreambuf_iterator<char>(configStream)), {});
+    auto config = cfg::getConfig(content);
+    auto dependency = config.dependencies.find(input);
+    if (dependency != config.dependencies.end()) {
+      std::filesystem::path base =
+          std::filesystem::path(configFile).parent_path();
+      if (dependency->second.size() >= 4 &&
+          dependency->second.compare(dependency->second.size() - 4, 4,
+                                     ".git") == 0) {
+        candidates.push_back((base / "src" / input / "mod.af").string());
+        candidates.push_back((base / "src" / input / (input + ".af")).string());
+      } else if (dependency->second.find("://") == std::string::npos) {
+        candidates.push_back((base / dependency->second).string());
+        candidates.push_back((base / dependency->second / "mod.af").string());
+      }
+    }
+  }
   candidates.push_back(libRoot + "src/" + input);
   candidates.push_back(libRoot + "src/" + input + ".af");
+  candidates.push_back(libRoot + "src/" + input + "/mod.af");
   candidates.push_back(libRoot + "src/" + toLower(input) + ".af");
   candidates.push_back(libRoot + "head/" + input + ".gs");
   candidates.push_back(libRoot + "head/" + toLower(input) + ".gs");
 
   for (const auto &candidate : candidates) {
-    if (std::filesystem::exists(candidate))
+    if (std::filesystem::is_regular_file(candidate))
       return candidate;
   }
   return "";
@@ -1288,12 +1382,33 @@ int main(int argc, char *argv[]) {
     return 0;
   }
   if (value == "docs") {
-    if (cli.args.empty()) {
+    if (cli.args.size() != 1) {
       printUsage(argv[0]);
       return 1;
     }
     std::string target = cli.args[0];
-    std::string path = resolveDocsPath(target, libPathA);
+    if (target == "list") {
+      std::set<std::string> modules;
+      for (const auto &dir : {std::string("src"), std::string("head")}) {
+        const std::filesystem::path root =
+            std::filesystem::path(libPathA) / dir;
+        if (!std::filesystem::is_directory(root))
+          continue;
+        for (const auto &entry :
+             std::filesystem::recursive_directory_iterator(root)) {
+          const auto ext = entry.path().extension();
+          if (!entry.is_regular_file() || (ext != ".af" && ext != ".gs"))
+            continue;
+          auto name = entry.path().lexically_relative(root);
+          name.replace_extension();
+          modules.insert(name.generic_string());
+        }
+      }
+      for (const auto &module : modules)
+        std::cout << module << "\n";
+      return 0;
+    }
+    std::string path = resolveDocsPath(target, libPathA, cli.configFile);
     if (path.empty()) {
       std::cout << "Unable to find docs for: " << target << "\n";
       return 1;
@@ -1306,8 +1421,15 @@ int main(int argc, char *argv[]) {
     std::string content((std::istreambuf_iterator<char>(input)),
                         std::istreambuf_iterator<char>());
     input.close();
-    DocInfo info = parseDocsFromContent(content);
+    DocInfo info = parseDocsFromContent(content, cli.docsAll);
     printDocs(path, info);
+    const auto guide = std::filesystem::path(libPathA) / "docs" /
+                       (std::filesystem::path(path).stem().string() + ".MD");
+    const auto relative =
+        std::filesystem::path(path).lexically_relative(libPathA);
+    if (!relative.empty() && *relative.begin() != ".." &&
+        std::filesystem::is_regular_file(guide))
+      std::cout << "Guide: " << guide.string() << "\n";
     return 0;
   }
   std::string outputFile = cli.outputFile;
