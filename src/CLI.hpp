@@ -15,6 +15,7 @@ struct CommandLineOptions {
   bool noCache = false;
   std::optional<bool> concurrent;
   bool coverage = false;
+  bool docsAll = false;
   std::string installName;
   std::string outputFile; // set via -o when compiling single files
   std::string configFile = "aflat.cfg";

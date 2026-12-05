@@ -137,9 +137,14 @@ defined in either your sources or the standard library:
 ```bash
 aflat docs src/main.af
 aflat docs libraries/std/src/String.af
+aflat docs HTTP/Server
+aflat docs list
+aflat docs String --all
 ```
-This is the fastest way to explore what a module exposes without opening the
-source directly.
+Use a dependency name from `aflat.cfg` to inspect its local source. Private
+declarations are hidden unless `--all` is supplied. When a standard-library
+guide is available, the command prints its path. Declaration extraction is
+best-effort and may not recognize every language construct.
 
 ### Creating modules
 Scaffold a new module with:
