@@ -8,6 +8,7 @@ import {wrap} from "Memory" under box;
 shared class JsonProperty {
     contract {
         JSON<any> _serialize = fn (const any __this) -> JSON json.Null();
+        bool<any, any> _deserialize = fn (const any __this, const any __value) -> bool false;
         int<any, any> __set = fn (const any __this, const any __value) -> int 0;
         any<any> __get = fn (const any __this) -> any 0;
         adr key = key;
@@ -20,6 +21,13 @@ shared class JsonProperty {
 
     fn serialize() -> JSON {
         return my._serialize();
+    };
+
+    // Loads this property from a JSON value. Returns false when the
+    // value's JSON type does not match the property's type; the
+    // property is left unchanged in that case.
+    fn deserialize(const JSON value) -> bool {
+        return my._deserialize(value);
     };
 
     fn key() -> adr {
@@ -71,11 +79,78 @@ shared safe class TypedJsonProperty signs JsonProperty {
         return v.serialize();
     };
 
+    when (T is adr)
+    fn loadFrom(const JSON value) -> bool {
+        match value.asString() {
+            Ok(s) => {
+                my._set(s);
+                return true;
+            },
+            Err(_) => return false
+        };
+    };
+
+    when (T is int)
+    fn loadFrom(const JSON value) -> bool {
+        match value.asNumber() {
+            Ok(n) => {
+                my._set(n);
+                return true;
+            },
+            Err(_) => return false
+        };
+    };
+
+    when (T is bool)
+    fn loadFrom(const JSON value) -> bool {
+        match value.asBoolean() {
+            Ok(b) => {
+                my._set(b);
+                return true;
+            },
+            Err(_) => return false
+        };
+    };
+
+    when (T is string)
+    fn loadFrom(const JSON value) -> bool {
+        match value.asString() {
+            Ok(s) => {
+                my._set(new string(s));
+                return true;
+            },
+            Err(_) => return false
+        };
+    };
+
+    when (T is uni_string)
+    fn loadFrom(const JSON value) -> bool {
+        match value.asString() {
+            Ok(s) => {
+                my._set(new uni_string(s));
+                return true;
+            },
+            Err(_) => return false
+        };
+    };
+
+    // Fallback for field types with no inbound conversion (including
+    // nested JsonSerializable fields, which are not supported yet):
+    // the value is rejected, so a load that carries the key fails
+    // instead of silently dropping it.
+    fn loadFrom(const JSON value) -> bool {
+        return false;
+    };
+
     fn init(const adr foo, const JsonSerializable context, const adr key, const T default) {
         my.value = default;
         my._serialize = fn (const any __this) -> JSON {
             const Self typed = __this;
             return typed.serialize();
+        };
+        my._deserialize = fn (const any __this, const any __value) -> bool {
+            const Self typed = __this;
+            return typed.loadFrom(__value$JSON);
         };
         context.registerField(my);
     };

@@ -4,6 +4,7 @@ import {Object} from "JSON" under json;
 import vector from "Collections/Vector";
 import unordered_map from "Collections/unordered_map";
 import Box from "Memory";
+import Error from "Utils/Error";
 import JsonProperty from "JSON/Property/Fields";
 
 shared class JsonPropertyRef {
@@ -35,6 +36,34 @@ shared class JsonSerializable {
             obj.set(current.key, current.serialize()).expect("failed to set JSON field");
         };
         return obj;
+    };
+
+    // Loads every registered field from a JSON object. A key that is
+    // absent leaves the field at its declared default; a key that is
+    // present with the wrong JSON type fails the whole load. Fields
+    // are only assigned after their value converts, so a failed load
+    // never writes a partially converted field (fields earlier in the
+    // registry may already be loaded when a later field fails).
+    fn loadFromJSON(const JSON obj) -> bool! {
+        match obj.asObject() {
+            Ok(_) => {},
+            Err(_) => return new Error(`JsonSerializable: expected a JSON object`)
+        };
+        foreach field in my.fields {
+            const JsonProperty current = field.get();
+            const let value = obj.get(current.key());
+            if value.isSome() {
+                const let __loaded = my.loadField(current, value.expect("JSON field value"))!;
+            };
+        };
+        return true;
+    };
+
+    private fn loadField(const JsonProperty current, const JSON value) -> bool! {
+        if !(current.deserialize(value)) {
+            return new Error(`JsonSerializable: field '{current.key()}' has the wrong JSON type`);
+        };
+        return true;
     };
 
     fn init() {
