@@ -462,7 +462,13 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
           savePointer->from = intArgs()[0].get(asmc::QWord);
           savePointer->to = "-" + std::to_string(returnSlot) + "(%rbp)";
           OutputFile.text << savePointer;
-          this->GenExpr(callInit, OutputFile);
+          gen::Expr bareInit = this->GenExpr(callInit, OutputFile);
+          if (bareInit.type == "result<" + cl->Ident + ">")
+            alert("constructor of " + cl->Ident +
+                      " can fail (it returns a result), so it cannot be "
+                      "used with stack construction; use `new` and handle "
+                      "the result instead",
+                  true, __FILE__, __LINE__);
           auto restoreArgument = new asmc::Pop();
           restoreArgument->logicalLine = logicalLine();
           restoreArgument->op = intArgs()[0].get(asmc::QWord);
@@ -2268,6 +2274,14 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
       output.access = afterInit.access;
       output.size = asmc::QWord;
       output.type = cl->Ident;
+      // A fallible constructor (`fn init(...) -> Self!`) makes the whole
+      // `new` expression evaluate to the constructor's result: the call's
+      // own output type is `result<Class>` exactly when the overload that
+      // was selected returns one. Surface it so callers must handle the
+      // failure (match / `!`) and a rejected construction can never be
+      // bound where a plain Class is expected.
+      if (afterInit.type == "result<" + cl->Ident + ">")
+        output.type = afterInit.type;
     };
     output.owned = true;
     output.transferable = true;
