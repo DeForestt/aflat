@@ -55,7 +55,7 @@ gen::GenerationResult const Assign::generate(gen::CodeGenerator &generator) {
   // of the object, including when a decorator is embedded as a local field.
   // Constructor/default-field initialization must still initialize storage.
   if (symbol->symbol != "my" && !this->override && !this->to) {
-    auto *entry = generator.typeList()[symbol->type.typeName];
+    auto *entry = generator.findType(symbol->type.typeName, file);
     auto *cl = entry == nullptr ? nullptr : dynamic_cast<gen::Class *>(*entry);
     if (cl != nullptr && cl->nameTable["_set"] != nullptr) {
       ast::Call setter;
@@ -87,8 +87,9 @@ gen::GenerationResult const Assign::generate(gen::CodeGenerator &generator) {
       auto *entry = generator.getType(constructor->type.typeName, file);
       auto *constructed =
           entry == nullptr ? nullptr : dynamic_cast<gen::Class *>(*entry);
-      if (constructed != nullptr &&
-          constructed->Ident == symbol->type.typeName) {
+      auto *fieldEntry = generator.getType(symbol->type.typeName, file);
+      if (constructed != nullptr && fieldEntry != nullptr &&
+          *fieldEntry == constructed) {
         if (constructed->nameTable[constructor->initFuncName] != nullptr) {
           ast::Call init;
           init.logicalLine = this->logicalLine;
