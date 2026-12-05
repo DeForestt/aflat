@@ -111,8 +111,7 @@ TEST_CASE("repeated complete class imports do not clone module bodies",
   auto genericByBareName = [&generator](const std::string &bare) {
     ast::Class *found = nullptr;
     for (const auto &[key, value] : generator.genericTypes()) {
-      if (value != nullptr &&
-          key.substr(key.find_last_of('$') + 1) == bare)
+      if (value != nullptr && key.substr(key.find_last_of('$') + 1) == bare)
         found = value;
     }
     return found;
@@ -263,6 +262,34 @@ TEST_CASE("Imported class materializes module-local layout dependencies",
                             cfg::Mutability::Strict, false);
 
   fs::remove_all("tmp/import_layout_dependencies");
+  REQUIRE(result);
+}
+
+TEST_CASE("JSON field accepts an imported serializable contract signer",
+          "[imports][contracts][json]") {
+  namespace fs = std::filesystem;
+  fs::create_directories("tmp/json_field_contract");
+  std::ofstream source("tmp/json_field_contract/Use.af");
+  source << R"(
+.needs <std>
+import JsonSerializable from "JSON/Property";
+import json_field, TypedJsonProperty from "JSON/Property/Fields";
+class MintKeyResponse signs JsonSerializable {
+  @json_field
+  adr key = "";
+  fn init() -> Self { return my; };
+};
+fn main() -> int {
+  const let response = new MintKeyResponse();
+  return 0;
+};
+)";
+  source.close();
+
+  const bool result =
+      build("tmp/json_field_contract/Use.af", "tmp/json_field_contract/Use.s",
+            cfg::Mutability::Strict, false);
+  fs::remove_all("tmp/json_field_contract");
   REQUIRE(result);
 }
 

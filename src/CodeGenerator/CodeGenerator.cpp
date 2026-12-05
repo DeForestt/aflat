@@ -521,6 +521,13 @@ bool gen::CodeGenerator::canAssign(ast::Type type, std::string typeName,
         if (parent != nullptr) {
           if (parent->Ident == type.typeName)
             return true;
+          // Imported generic signatures can retain a bare contract name,
+          // while the signer's parent uses its qualified identity.
+          if (type.typeName.find('$') == std::string::npos) {
+            auto *resolved = findTypeByBareName(type.typeName);
+            if (resolved != nullptr && *resolved == parent)
+              return true;
+          }
         }
       } else {
         if (type.typeName == "adr")
