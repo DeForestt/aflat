@@ -107,6 +107,15 @@ public:
     // points. Declaration shells deliberately omit the implementation body.
     this->args = deepCopy(Other.args);
     this->statement = copyBody ? deepCopy(Other.statement) : nullptr;
+    if (copyBody && this->statement == nullptr && Other.statement != nullptr &&
+        typeid(*Other.statement) == typeid(Statement)) {
+      // An empty body parses to a bare Statement node, which deepCopy does
+      // not reconstruct. Copy it verbatim so the clone is not mistaken for
+      // a declaration shell (statement == nullptr) downstream -- that
+      // confusion dropped empty-bodied methods of generic classes at
+      // instantiation time (no body was ever emitted for them).
+      this->statement = new Statement(*Other.statement);
+    }
   }
   gen::GenerationResult const generate(gen::CodeGenerator &generator) override;
   gen::Expr toExpr(gen::CodeGenerator &generator);
