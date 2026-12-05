@@ -17,6 +17,24 @@ bool isConcreteGenericScope(const std::string &scopeName) {
   return scopeName.find('<') != std::string::npos;
 }
 
+// True when every path through `statement` ends in a return, so code
+// appended after it would be unreachable. Mirrors the helper of the same
+// name in If.cpp (kept file-local there).
+bool bodyDefinitelyReturns(const ast::Statement *statement) {
+  if (statement == nullptr)
+    return false;
+  if (dynamic_cast<const ast::Return *>(statement) != nullptr)
+    return true;
+  if (const auto *sequence = dynamic_cast<const ast::Sequence *>(statement))
+    return bodyDefinitelyReturns(sequence->Statement1) ||
+           bodyDefinitelyReturns(sequence->Statement2);
+  if (const auto *branch = dynamic_cast<const ast::If *>(statement))
+    return branch->elseStatement != nullptr &&
+           bodyDefinitelyReturns(branch->statement) &&
+           bodyDefinitelyReturns(branch->elseStatement);
+  return false;
+}
+
 std::string functionEmissionKey(std::string label) {
   label.erase(std::remove_if(label.begin(), label.end(),
                              [](unsigned char c) { return std::isspace(c); }),
@@ -879,8 +897,14 @@ gen::GenerationResult const Function::generate(gen::CodeGenerator &generator) {
     if (statement.text.count > 0) {
       if (!generator.currentFunction()->has_return) {
         // if the function name is init then we need to alert to return
-        // 'my'
-        if (isConstructor) {
+        // 'my'. A fallible constructor whose body definitely returns is
+        // the one exception: its explicit return already sold 'my' to
+        // the result wrapper, so generating the appended return would
+        // trip the sold-variable check. (For infallible constructors
+        // the appended return is dead code, but its generation feeds
+        // the ownership bookkeeping for the class, so it stays.)
+        if (isConstructor &&
+            !(this->error && bodyDefinitelyReturns(this->statement))) {
           auto returnStmt = new ast::Return();
           returnStmt->logicalLine = this->logicalLine;
           auto var = new ast::Var();

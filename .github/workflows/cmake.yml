@@ -76,6 +76,10 @@ jobs:
         run: python3 test/runtime/http_headers/run.py
       - name: Test class namespacing
         run: python3 test/runtime/namespacing/run.py
+      - name: Test constructor overloads
+        run: python3 test/runtime/ctor_overloads/run.py
+      - name: Test JSON deserialize
+        run: python3 test/runtime/json_deserialize/run.py
       - name: Test string trim
         run: python3 test/runtime/strings/run.py
       - name: Test deque storage
