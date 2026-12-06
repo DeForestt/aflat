@@ -438,6 +438,7 @@ struct af_cpu_operation {
   void *arguments[4];
   _Atomic int completed;
   _Atomic uint64_t result;
+  af_cpu_operation *next; /* cpu pool queue link */
 };
 
 static void af_cpu_operation_dispose_result(af_cpu_operation *operation) {
@@ -1182,6 +1183,89 @@ static void *af_cpu_operation_run(void *opaque) {
   return NULL;
 }
 
+/*
+ * CPU operations run on a lazily-initialized pool of worker threads
+ * instead of a fresh pthread per call.  The pool is fixed-size (online
+ * processors clamped to [2, 32]) and drains a shared FIFO queue;
+ * workers block on a condition variable while idle and live for the
+ * rest of the process, matching the fire-and-forget lifetime of the
+ * detached per-call threads this replaces.
+ *
+ * Every submitted operation is executed exactly once, even if its
+ * task is cancelled while the operation is still queued.  That is
+ * safe because a task cannot be reclaimed while it has a pending
+ * operation (af_task_claim_reclaim_locked requires pending_cpu ==
+ * NULL), so the task, its frame, and the operation's arguments stay
+ * alive until execution completes; the scheduler's existing
+ * cancellation paths then discard the result and free the operation
+ * exactly as they did when the operation ran on a dedicated thread.
+ * Cancellation never drops, duplicates, or frees a queued operation.
+ */
+typedef struct af_cpu_pool {
+  pthread_mutex_t mutex;
+  pthread_cond_t work_available;
+  af_cpu_operation *head;
+  af_cpu_operation *tail;
+  int workers;
+} af_cpu_pool;
+
+static af_cpu_pool af_global_cpu_pool;
+static pthread_once_t af_cpu_pool_once = PTHREAD_ONCE_INIT;
+
+static void *af_cpu_pool_worker(void *unused) {
+  (void)unused;
+  for (;;) {
+    pthread_mutex_lock(&af_global_cpu_pool.mutex);
+    while (af_global_cpu_pool.head == NULL)
+      pthread_cond_wait(&af_global_cpu_pool.work_available,
+                        &af_global_cpu_pool.mutex);
+    af_cpu_operation *operation = af_global_cpu_pool.head;
+    af_global_cpu_pool.head = operation->next;
+    if (af_global_cpu_pool.head == NULL)
+      af_global_cpu_pool.tail = NULL;
+    operation->next = NULL;
+    pthread_mutex_unlock(&af_global_cpu_pool.mutex);
+    af_cpu_operation_run(operation);
+  }
+  return NULL;
+}
+
+static void af_cpu_pool_init(void) {
+  pthread_mutex_init(&af_global_cpu_pool.mutex, NULL);
+  pthread_cond_init(&af_global_cpu_pool.work_available, NULL);
+  long online = sysconf(_SC_NPROCESSORS_ONLN);
+  int workers = online < 2 ? 2 : online > 32 ? 32 : (int)online;
+  int started = 0;
+  for (int i = 0; i < workers; ++i) {
+    pthread_t thread;
+    if (pthread_create(&thread, NULL, af_cpu_pool_worker, NULL) != 0)
+      break;
+    pthread_detach(thread);
+    started++;
+  }
+  af_global_cpu_pool.workers = started;
+}
+
+/* Enqueue an operation for the pool.  Returns 0 once the operation is
+ * queued (execution and completion then follow the usual path), or a
+ * negative error if no worker could be started at all, in which case
+ * the caller keeps ownership of the operation. */
+static int af_cpu_pool_submit(af_cpu_operation *operation) {
+  pthread_once(&af_cpu_pool_once, af_cpu_pool_init);
+  if (af_global_cpu_pool.workers <= 0)
+    return -EAGAIN;
+  pthread_mutex_lock(&af_global_cpu_pool.mutex);
+  operation->next = NULL;
+  if (af_global_cpu_pool.tail == NULL)
+    af_global_cpu_pool.head = operation;
+  else
+    af_global_cpu_pool.tail->next = operation;
+  af_global_cpu_pool.tail = operation;
+  pthread_cond_signal(&af_global_cpu_pool.work_available);
+  pthread_mutex_unlock(&af_global_cpu_pool.mutex);
+  return 0;
+}
+
 AF_ENTRY int af_cpu_operation_begin(void *function, void *disposer, void *arg1,
                                     void *arg2, void *arg3, void **output) {
   af_task *task = af_current_task;
@@ -1217,9 +1301,10 @@ AF_ENTRY int af_cpu_operation_begin(void *function, void *disposer, void *arg1,
   pthread_mutex_unlock(&task->mutex);
   *output = operation;
 
-  pthread_t worker;
-  int status = pthread_create(&worker, NULL, af_cpu_operation_run, operation);
+  int status = af_cpu_pool_submit(operation);
   if (status != 0) {
+    /* No worker could be started: fail exactly like a thread-creation
+     * failure did, leaving no pending operation behind. */
     pthread_mutex_lock(&task->mutex);
     if (task->pending_cpu == operation)
       task->pending_cpu = NULL;
@@ -1227,9 +1312,8 @@ AF_ENTRY int af_cpu_operation_begin(void *function, void *disposer, void *arg1,
     *output = NULL;
     af_runtime_deallocate(operation);
     af_task_wake_internal(task);
-    return -status;
+    return status;
   }
-  pthread_detach(worker);
   return 0;
 }
 
