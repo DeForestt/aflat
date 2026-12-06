@@ -2,7 +2,7 @@
 
 import Server from "HTTP/Server";
 import HTTPHeader, HTTPMethod, HTTPMessage from "HTTP";
-import string from "String";
+import uni_string from "uni_string";
 import unordered_map from "Collections/unordered_map";
 import option from "Utils/option";
 import {Some, None} from "Utils/option" under opt;
@@ -28,7 +28,7 @@ shared class Middleware {
         return my;
     };
 
-    string toString() {
-        return "Middlewear";
+    uni_string toString() {
+        return new uni_string("Middlewear");
     };
 };

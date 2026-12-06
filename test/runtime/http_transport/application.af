@@ -5,7 +5,6 @@ import Endpoint, NotFoundImpl from "HTTP/Endpoint";
 import GET from "HTTP/Endpoints";
 import Middleware from "HTTP/Middleware";
 import HTTPMethod, HTTPMessage, HTTPResponse from "HTTP";
-import string from "String";
 import result from "Utils/result";
 import Error from "Utils/Error";
 import unordered_map from "Collections/unordered_map";
@@ -16,7 +15,7 @@ import {accept, reject} from "Utils/result" under res;
 fn echo(const Server server, const HTTPMessage message) -> result::<HTTPResponse> {
     return res.accept::<HTTPResponse>(new HTTPResponse(message.body.cstr(), "200", "OK"));
 };
-fn wildcard(const Server server, const HTTPMessage message, const string path) -> result::<HTTPResponse> {
+fn wildcard(const Server server, const HTTPMessage message, const uni_string path) -> result::<HTTPResponse> {
     return res.accept::<HTTPResponse>(new HTTPResponse(path.cstr(), "200", "OK"));
 };
 fn failure(const Server server, const HTTPMessage message) -> result::<HTTPResponse> {

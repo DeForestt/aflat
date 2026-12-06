@@ -2,7 +2,6 @@
 import Endpoint from "HTTP/Endpoint";
 import vector from "Collections/Vector";
 import Server from "HTTP/Server";
-import string from "String";
 import uni_string from "uni_string";
 import HTTPMethod from "HTTP";
 import HTTPHeader, HTTPResponse, HTTPMessage from "HTTP";
