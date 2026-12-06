@@ -684,11 +684,12 @@ import unordered_map from "Collections/unordered_map";
 import Box from "Memory";
 import JSON from "JSON";
 import {Null, Object} from "JSON" under json;
+import uni_string from "uni_string";
 
 fn main() -> int {
   let values = new unordered_map::<adr, Box::<JSON>>();
   values.set("one", new Box::<JSON>(json.Null()));
-  const string encoded = json.Object($values).stringify();
+  const uni_string encoded = json.Object($values).stringify();
   return 0;
 };
 )";

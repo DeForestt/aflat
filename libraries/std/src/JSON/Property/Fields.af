@@ -15,7 +15,7 @@ shared class JsonProperty {
         any value;
     };
 
-    fn toString() -> string {
+    fn toString() -> uni_string {
         return "JsonProperty";
     };
 
@@ -63,11 +63,6 @@ shared safe class TypedJsonProperty signs JsonProperty {
         return json.Boolean(my.value$bool);
     };
 
-    when (T is string)
-    fn serialize() -> JSON {
-        return json.String(my.value$string.cstr());
-    };
-
     when (T is uni_string)
     fn serialize() -> JSON {
         return json.String(my.value$uni_string.get_buf());
@@ -106,17 +101,6 @@ shared safe class TypedJsonProperty signs JsonProperty {
         match value.asBoolean() {
             Ok(b) => {
                 my._set(b);
-                return true;
-            },
-            Err(_) => return false
-        };
-    };
-
-    when (T is string)
-    fn loadFrom(const JSON value) -> bool {
-        match value.asString() {
-            Ok(s) => {
-                my._set(new string(s));
                 return true;
             },
             Err(_) => return false
