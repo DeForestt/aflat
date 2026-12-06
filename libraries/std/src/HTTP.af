@@ -7,7 +7,6 @@ import option from "Utils/option";
 import {accept, reject, resultWrapper} from "Utils/result" under res;
 import {Some, None, optionWrapper} from "Utils/option" under opt;
 import Map from "Utils/Map";
-import string from "String";
 import Error from "Utils/Error";
 import {len, int_toString, str_at} from "strings" under str;
 import {print, printInt, fPrint, printHex} from "io" under io;
@@ -77,159 +76,113 @@ private fn canonicalHeaderKey(const adr key) -> uni_string {
     return result;
 };
 
-// The HTTP error classes store their message as a uni_string. Two
-// legacy-`string` touches remain here on purpose (seams, not oversights):
-//   * stdErrorMessage() must keep returning `string` — it is the Render
-//     callback behind Error.render(), whose own return type is the
-//     legacy string (see Utils/Error). The stored uni_string is
-//     converted at this boundary via to_string().
-//   * The `const string` init overloads stay so existing callers that
-//     hold a legacy string can construct these errors unchanged; they
-//     convert to uni_string on entry.
+// The HTTP error classes keep no message storage of their own. Each
+// constructor writes the message into the storage Error itself
+// provides (the fields behind Error.render()), and none of them
+// registers a Render callback — so render() takes its built-in
+// fallback path and returns the stored message verbatim, with no
+// legacy-typed function anywhere in this module. The write goes
+// through uni_string.to_string() on purpose: that conversion
+// constructs the value Error's storage expects, where a raw address
+// assigned into the slot would not be constructed at all.
+// Construction takes a uni_string; the adr overload exists so
+// literals and C-side text can be passed without a wrapper.
 unique class NotFoundError signs Error {
     // 404 Not Found
-    private mutable uni_string message = NULL;
-
-    string stdErrorMessage() : Render {
-        return my.message.to_string();
-    };
-
-    NotFoundError init(const string &&message) {
-        my.message = new uni_string(message.cstr());
+    NotFoundError init(const uni_string &&message) {
+        my._message = message.to_string();
+        my._hasMessage = true;
         return my;
     };
 
     NotFoundError init(const adr message) {
-        my.message = new uni_string(message);
-        return my;
-    };
-
-    NotFoundError init(const string message) {
-        my.message = new uni_string(message.cstr());
+        const uni_string owned = new uni_string(message);
+        my._message = owned.to_string();
+        my._hasMessage = true;
         return my;
     };
 };
 
 unique class ForbiddenError signs Error {
     // 403 Forbidden
-    private mutable uni_string message = NULL;
-
-    string stdErrorMessage() : Render {
-        return my.message.to_string();
-    };
-
-    ForbiddenError init(const string &&message) {
-        my.message = new uni_string(message.cstr());
+    ForbiddenError init(const uni_string &&message) {
+        my._message = message.to_string();
+        my._hasMessage = true;
         return my;
     };
 
     ForbiddenError init(const adr message) {
-        my.message = new uni_string(message);
-        return my;
-    };
-
-    ForbiddenError init(const string message) {
-        my.message = new uni_string(message.cstr());
+        const uni_string owned = new uni_string(message);
+        my._message = owned.to_string();
+        my._hasMessage = true;
         return my;
     };
 };
 
 unique class BadRequestError signs Error {
     // 400 Bad Request
-    private mutable uni_string message = NULL;
-
-    string stdErrorMessage() : Render {
-        return my.message.to_string();
-    };
-
-    BadRequestError init(const string &&message) {
-        my.message = new uni_string(message.cstr());
+    BadRequestError init(const uni_string &&message) {
+        my._message = message.to_string();
+        my._hasMessage = true;
         return my;
     };
 
     BadRequestError init(const adr message) {
-        my.message = new uni_string(message);
-        return my;
-    };
-
-    BadRequestError init(const string message) {
-        my.message = new uni_string(message.cstr());
+        const uni_string owned = new uni_string(message);
+        my._message = owned.to_string();
+        my._hasMessage = true;
         return my;
     };
 };
 
 unique class NotImplementedError signs Error {
     // 501 Not Implemented
-    private mutable uni_string message = NULL;
-
-    string stdErrorMessage() : Render {
-        return my.message.to_string();
-    };
-
-    NotImplementedError init(const string &&message) {
-        my.message = new uni_string(message.cstr());
+    NotImplementedError init(const uni_string &&message) {
+        my._message = message.to_string();
+        my._hasMessage = true;
         return my;
     };
 
     NotImplementedError init(const adr message) {
-        my.message = new uni_string(message);
-        return my;
-    };
-
-    NotImplementedError init(const string message) {
-        my.message = new uni_string(message.cstr());
+        const uni_string owned = new uni_string(message);
+        my._message = owned.to_string();
+        my._hasMessage = true;
         return my;
     };
 };
 
 unique class InternalServerError signs Error {
     // 500 Internal Server Error
-    private mutable uni_string message = NULL;
-
-    string stdErrorMessage() : Render {
-        return my.message.to_string();
-    };
-
-    InternalServerError init(const string &&message) {
-        my.message = new uni_string(message.cstr());
+    InternalServerError init(const uni_string &&message) {
+        my._message = message.to_string();
+        my._hasMessage = true;
         return my;
     };
 
     InternalServerError init(const adr message) {
-        my.message = new uni_string(message);
-        return my;
-    };
-
-    InternalServerError init(const string message) {
-        my.message = new uni_string(message.cstr());
+        const uni_string owned = new uni_string(message);
+        my._message = owned.to_string();
+        my._hasMessage = true;
         return my;
     };
 };
 
 unique class OtherHTTPError signs Error {
     // Other HTTP Error
-    private mutable uni_string message = NULL;
-    private mutable uni_string code = NULL;
-
-    string stdErrorMessage() : Render {
-        return my.message.to_string();
-    };
-
-    OtherHTTPError init(const string &&message, const string &&code) {
-        my.message = new uni_string(message.cstr());
-        my.code = new uni_string(code.cstr());
+    // The status code argument is accepted for source compatibility
+    // but not retained: it was write-only storage in every previous
+    // shape of this class (no getter, and render() reports only the
+    // message).
+    OtherHTTPError init(const uni_string &&message, const uni_string &&code) {
+        my._message = message.to_string();
+        my._hasMessage = true;
         return my;
     };
 
     OtherHTTPError init(const adr message, const adr code) {
-        my.message = new uni_string(message);
-        my.code = new uni_string(code);
-        return my;
-    };
-
-    OtherHTTPError init(const string message, const string code) {
-        my.message = new uni_string(message.cstr());
-        my.code = new uni_string(code.cstr());
+        const uni_string owned = new uni_string(message);
+        my._message = owned.to_string();
+        my._hasMessage = true;
         return my;
     };
 };
@@ -252,7 +205,7 @@ export adr listen(const short port, const int bufferSize, const adr callback, co
     _aflat_server_spinUp(port, bufferSize, callback, args);
 };
 
-// Convert an HTTPMethod enum to its literal string.
+// Convert an HTTPMethod enum to its literal text.
 export uni_string methodToString(const HTTPMethod method) {
     if method == HTTPMethod.GET 
     return `GET`
@@ -274,7 +227,7 @@ export uni_string methodToString(const HTTPMethod method) {
     return `UNKNOWN`;
 };
 
-// Parse a method string into its enum representation.
+// Parse a method name into its enum representation.
 export HTTPMethod stringToMethod(const uni_string method) {
     if method == "GET"
     return HTTPMethod.GET
@@ -298,12 +251,12 @@ export HTTPMethod stringToMethod(const uni_string method) {
     return HTTPMethod.GET;
 };
 
-// NOTE: there is deliberately no legacy-`string` overload of
+// NOTE: there is deliberately no legacy-text overload of
 // stringToMethod. One was tried (converting on entry): overload
 // resolution picks the first-declared overload for both argument types
-// — string and uni_string are nominally convertible to each other —
-// and the conversion it attempts routes through the other class's
-// init(adr), which neither type can satisfy, so legacy-string callers
+// — the legacy text class and uni_string are nominally convertible to
+// each other — and the conversion it attempts routes through the other
+// class's init(adr), which neither type can satisfy, so legacy callers
 // got a compile error naming init(adr) instead of the overload.
 // (HTTPMessage's init hit the same wall; see the note there.) Legacy
 // holders convert at their own boundary: stringToMethod(new
@@ -312,44 +265,25 @@ export HTTPMethod stringToMethod(const uni_string method) {
 // Retained for source compatibility. The message classes in this module
 // no longer store headers as HTTPHeader lists — each holds an
 // unordered_map::<uni_string, uni_string> (see getHeader/addHeader on
-// HTTPMessage, HTTPRequest, and HTTPResponse). The class itself keeps
-// its historical raw-adr storage: key/value are its storage format (a
-// seam), not an API output — nothing in the module reads them back as
-// text; its one text-producing method, toString(), returns uni_string.
+// HTTPMessage, HTTPRequest, and HTTPResponse). The class itself now
+// stores its key/value as uni_string like everything else in the
+// module. The fields are declared bare and assigned in init: a
+// $-bound field default in first position does not survive
+// construction, so the defaults live in the constructor instead.
 shared class HTTPHeader {
-    adr key = "";
-    adr value = "";
+    mutable uni_string key;
+    mutable uni_string value;
 
-    HTTPHeader init(const adr key, const adr value) {
-        const int keyBytes = str.len(key) + 1;
-        my.key = af_malloc(keyBytes as wrap usize);
-        af_memcpy(my.key, key, keyBytes as wrap usize);
-        const int valueBytes = str.len(value) + 1;
-        my.value = af_malloc(valueBytes as wrap usize);
-        af_memcpy(my.value, value, valueBytes as wrap usize);
+    HTTPHeader init(const uni_string &&key, const uni_string &&value) {
+        my.key = $key;
+        my.value = $value;
         return my;
     };
 
     fn __from__(const HTTPHeader other) -> Self {
-        const int keyBytes = str.len(other.key) + 1;
-        my.key = af_malloc(keyBytes as wrap usize);
-        af_memcpy(my.key, other.key, keyBytes as wrap usize);
-        const int valueBytes = str.len(other.value) + 1;
-        my.value = af_malloc(valueBytes as wrap usize);
-        af_memcpy(my.value, other.value, valueBytes as wrap usize);
+        my.key = other.key.copy();
+        my.value = other.value.copy();
         return my;
-    };
-
-    int del() {
-        if my.key != NULL {
-            af_free(my.key);
-            my.key = NULL;
-        };
-        if my.value != NULL {
-            af_free(my.value);
-            my.value = NULL;
-        };
-        return 0;
     };
 
     fn toString() -> uni_string {
@@ -570,15 +504,15 @@ shared class HTTPMessage {
         return;
     };
 
-    // NOTE: there is deliberately no legacy-`string` init overload.
+    // NOTE: there is deliberately no legacy-text init overload.
     // One was tried: with both inits present, overload resolution picks
     // the first-declared init for BOTH argument types (each class is
     // nominally convertible to the other) and the conversion it attempts
     // routes through the other class's init(adr), which neither a
-    // legacy string nor a uni_string can satisfy — so one of the two
+    // legacy text value nor a uni_string can satisfy — so one of the two
     // call shapes always failed to compile. Until overload resolution
     // prefers exact matches over conversions, construction takes
-    // uni_string only; legacy-string holders convert with
+    // uni_string only; legacy holders convert with
     // new uni_string(msg.cstr()) at their own boundary.
     HTTPMessage init(const uni_string rsp, * const bool isReq) {
         my.origin = rsp.copy();
@@ -610,39 +544,19 @@ shared class HTTPMessage {
 
 shared class HTTPRequest {
     @with private HTTPMethod method = HTTPMethod.GET;
-    @with private adr host = "";
-    @with private adr endpoint = "/";
-    @with private adr port = "";
+    private uni_string host = new uni_string("");
+    private uni_string endpoint = new uni_string("/");
+    private uni_string port = new uni_string("");
 
     private unordered_map::<uni_string, uni_string> headers = new unordered_map::<uni_string, uni_string>();
-    private adr body = "\r\n";
+    private uni_string body = new uni_string("\r\n");
 
     HTTPRequest init() {
         return my;
     };
 
-    int del() {
-        if my.host != NULL {
-            af_free(my.host);
-            my.host = NULL;
-        };
-        if my.endpoint != NULL {
-            af_free(my.endpoint);
-            my.endpoint = NULL;
-        };
-        if my.port != NULL {
-            af_free(my.port);
-            my.port = NULL;
-        };
-        if my.body != NULL {
-            af_free(my.body);
-            my.body = NULL;
-        };
-        return 0;
-    };
-
     private uni_string normalizedHost() {
-        uni_string host = new uni_string(my.host);
+        uni_string host = my.host.copy();
         if host.len() >= 8 {
             if host.subString(0, 8) == "https://" {
                 const uni_string stripped = host.subString(8, host.len());
@@ -663,7 +577,7 @@ shared class HTTPRequest {
     };
 
     private uni_string normalizedEndpoint() {
-        const uni_string endpoint = new uni_string(my.endpoint);
+        const uni_string endpoint = my.endpoint.copy();
         if endpoint.len() >= 8 {
             if endpoint.subString(0, 8) == "https://" {
                 return $endpoint;
@@ -684,11 +598,7 @@ shared class HTTPRequest {
     };
 
     int setHost(const adr host) {
-        const int hostBytes = str.len(host) + 1;
-        const adr copy = af_malloc(hostBytes as wrap usize);
-        af_memcpy(copy, host, hostBytes as wrap usize);
-        af_free(my.host);
-        my.host = copy;
+        my.host = new uni_string(host);
         return 0;
     };
 
@@ -697,11 +607,7 @@ shared class HTTPRequest {
     };
 
     int setEndpoint(const adr endpoint) {
-        const int endpointBytes = str.len(endpoint) + 1;
-        const adr copy = af_malloc(endpointBytes as wrap usize);
-        af_memcpy(copy, endpoint, endpointBytes as wrap usize);
-        af_free(my.endpoint);
-        my.endpoint = copy;
+        my.endpoint = new uni_string(endpoint);
         return 0;
     };
 
@@ -750,11 +656,7 @@ shared class HTTPRequest {
     };
 
     void setBody(const adr body) {
-        const int bodyBytes = str.len(body) + 1;
-        const adr copy = af_malloc(bodyBytes as wrap usize);
-        af_memcpy(copy, body, bodyBytes as wrap usize);
-        af_free(my.body);
-        my.body = copy;
+        my.body = new uni_string(body);
         const adr contentLen = af_malloc(10);
         const int size = str.len(body);
         str.int_toString(size, contentLen);
@@ -775,7 +677,7 @@ shared class HTTPRequest {
         const uni_string method = methodToString(my.method);
         const adr headers = my.headersBuffer();
         const int total = method.len() + 1 + endpoint.len() + 9 + 8 + host.len() + 2 +
-        str.len(headers) + 2 + str.len(my.body) + 1;
+        str.len(headers) + 2 + my.body.len() + 1;
         const adr out = af_malloc(total as wrap usize);
         adr write = out;
 
@@ -799,9 +701,9 @@ shared class HTTPRequest {
         write = write + str.len(headers);
         af_memcpy(write, "\r\n", 2);
         write = write + 2;
-        const int bodyBytes = str.len(my.body);
-        af_memcpy(write, my.body, bodyBytes as wrap usize);
-        write = write + str.len(my.body);
+        const int bodyBytes = my.body.len();
+        af_memcpy(write, my.body.cstr(), bodyBytes as wrap usize);
+        write = write + my.body.len();
         write =: '\0';
 
         af_free(headers);
@@ -818,9 +720,9 @@ shared class HTTPRequest {
     result::<HTTPMessage> send(const int bufferSize) {
         const adr msg = my.rawToString();
         const adr buffer = af_malloc(bufferSize as wrap usize);
-        const adr host = my.host;
-        const adr endpoint = my.endpoint;
-        const adr port = my.port;
+        const adr host = my.host.cstr();
+        const adr endpoint = my.endpoint.cstr();
+        const adr port = my.port.cstr();
         const bool okay = request(host, endpoint, port, msg, buffer, bufferSize);
         af_free(msg);
         if okay {
