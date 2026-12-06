@@ -21,7 +21,11 @@ The cases pin the contract the pool must preserve:
     threads    the process thread count during a 64-way burst stays at
                baseline + pool size, not baseline + submissions. This
                is the case that fails against a thread-per-call
-               runtime.
+               runtime.  Its sampler closes /proc/self/status after
+               every read: File has no close-on-scope-exit, and the
+               unclosed handles otherwise leak one descriptor per
+               sample until the process hits its descriptor limit
+               (1024 on stock CI runners) mid-burst.
     cancel     a task cancelled while its operation is still queued
                behind a saturated pool: the operation executes exactly
                once (its result is discarded by the existing scheduler
@@ -322,6 +326,11 @@ fn threadCount() -> int {
             count = parseCount(buffer);
         };
     };
+    // File has no close-on-scope-exit: an unclosed handle leaks one
+    // descriptor per sample, and the polling loop below samples for
+    // the whole burst.  On hosts with a 1024-descriptor limit the
+    // leak (not the pool) is what used to kill this case in CI.
+    file.close();
     return count;
 };
 
