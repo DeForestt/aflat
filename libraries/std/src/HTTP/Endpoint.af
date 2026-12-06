@@ -1,5 +1,4 @@
 .needs <std>
-import string from "String";
 import uni_string from "uni_string";
 import Server from "HTTP/Server";
 import Map from "Utils/Map";
@@ -9,7 +8,6 @@ import HTTPMethod from "HTTP";
 import HTTPHeader, HTTPResponse, HTTPMessage from "HTTP";
 import result from "Utils/result";
 import {methodToString} from "HTTP" under http;
-import {print} from "String" under str;
 import {printHex, printInt} from "io" under io;
 
 shared class Endpoint {
@@ -29,10 +27,9 @@ shared class Endpoint {
         return my;
     };
 
-    fn toString() -> string {
-        const string path = my.path.toString();
-        const string method = http.methodToString(my.method);
-        return `{method} {path}`;
+    fn toString() -> uni_string {
+        const uni_string method = http.methodToString(my.method);
+        return `{method} {my.path}`;
     };
 
     result::<HTTPResponse> _call(const Server context, * const HTTPMessage msg) {

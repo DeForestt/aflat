@@ -7,12 +7,10 @@ import option from "Utils/option";
 import {accept, reject, resultWrapper} from "Utils/result" under res;
 import {Some, None, optionWrapper} from "Utils/option" under opt;
 import Map from "Utils/Map";
-import string from "String";
 import Error from "Utils/Error";
 import {len, int_toString, str_at} from "strings" under str;
 import {print, printInt, fPrint, printHex} from "io" under io;
 import {worker} from "concurrency" under async;
-import {fString, print} from "String" under st;
 import vector from "Collections/Vector";
 import uni_string from "uni_string";
 import unordered_map from "Collections/unordered_map";
@@ -78,150 +76,113 @@ private fn canonicalHeaderKey(const adr key) -> uni_string {
     return result;
 };
 
+// The HTTP error classes keep no message storage of their own. Each
+// constructor writes the message into the storage Error itself
+// provides (the fields behind Error.render()), and none of them
+// registers a Render callback — so render() takes its built-in
+// fallback path and returns the stored message verbatim, with no
+// legacy-typed function anywhere in this module. The write goes
+// through uni_string.to_string() on purpose: that conversion
+// constructs the value Error's storage expects, where a raw address
+// assigned into the slot would not be constructed at all.
+// Construction takes a uni_string; the adr overload exists so
+// literals and C-side text can be passed without a wrapper.
 unique class NotFoundError signs Error {
     // 404 Not Found
-    private mutable string message = NULL;
-
-    string stdErrorMessage() : Render {
-        return `{my.message}`;
-    };
-
-    NotFoundError init(const string &&message) {
-        my.message = $message;
+    NotFoundError init(const uni_string &&message) {
+        my._message = message.to_string();
+        my._hasMessage = true;
         return my;
     };
 
     NotFoundError init(const adr message) {
-        my.message = new string(message);
-        return my;
-    };
-
-    NotFoundError init(const string message) {
-        my.message = new string(message.cstr());
+        const uni_string owned = new uni_string(message);
+        my._message = owned.to_string();
+        my._hasMessage = true;
         return my;
     };
 };
 
 unique class ForbiddenError signs Error {
     // 403 Forbidden
-    private mutable string message = NULL;
-
-    string stdErrorMessage() : Render {
-        return `{my.message}`;
-    };
-
-    ForbiddenError init(const string &&message) {
-        my.message = $message;
+    ForbiddenError init(const uni_string &&message) {
+        my._message = message.to_string();
+        my._hasMessage = true;
         return my;
     };
 
     ForbiddenError init(const adr message) {
-        my.message = new string(message);
-        return my;
-    };
-
-    ForbiddenError init(const string message) {
-        my.message = new string(message.cstr());
+        const uni_string owned = new uni_string(message);
+        my._message = owned.to_string();
+        my._hasMessage = true;
         return my;
     };
 };
 
 unique class BadRequestError signs Error {
     // 400 Bad Request
-    private mutable string message = NULL;
-
-    string stdErrorMessage() : Render {
-        return `{my.message}`;
-    };
-
-    BadRequestError init(const string &&message) {
-        my.message = $message;
+    BadRequestError init(const uni_string &&message) {
+        my._message = message.to_string();
+        my._hasMessage = true;
         return my;
     };
 
     BadRequestError init(const adr message) {
-        my.message = new string(message);
-        return my;
-    };
-
-    BadRequestError init(const string message) {
-        my.message = new string(message.cstr());
+        const uni_string owned = new uni_string(message);
+        my._message = owned.to_string();
+        my._hasMessage = true;
         return my;
     };
 };
 
 unique class NotImplementedError signs Error {
     // 501 Not Implemented
-    private mutable string message = NULL;
-
-    string stdErrorMessage() : Render {
-        return `{my.message}`;
-    };
-
-    NotImplementedError init(const string &&message) {
-        my.message = $message;
+    NotImplementedError init(const uni_string &&message) {
+        my._message = message.to_string();
+        my._hasMessage = true;
         return my;
     };
 
     NotImplementedError init(const adr message) {
-        my.message = new string(message);
-        return my;
-    };
-
-    NotImplementedError init(const string message) {
-        my.message = new string(message.cstr());
+        const uni_string owned = new uni_string(message);
+        my._message = owned.to_string();
+        my._hasMessage = true;
         return my;
     };
 };
 
 unique class InternalServerError signs Error {
     // 500 Internal Server Error
-    private mutable string message = NULL;
-
-    string stdErrorMessage() : Render {
-        return `{my.message}`;
-    };
-
-    InternalServerError init(const string &&message) {
-        my.message = $message;
+    InternalServerError init(const uni_string &&message) {
+        my._message = message.to_string();
+        my._hasMessage = true;
         return my;
     };
 
     InternalServerError init(const adr message) {
-        my.message = new string(message);
-        return my;
-    };
-
-    InternalServerError init(const string message) {
-        my.message = new string(message.cstr());
+        const uni_string owned = new uni_string(message);
+        my._message = owned.to_string();
+        my._hasMessage = true;
         return my;
     };
 };
 
 unique class OtherHTTPError signs Error {
     // Other HTTP Error
-    private mutable string message = NULL;
-    private mutable string code = NULL;
-
-    string stdErrorMessage() : Render {
-        return `{my.message}`;
-    };
-
-    OtherHTTPError init(const string &&message, const string &&code) {
-        my.message = $message;
-        my.code = $code;
+    // The status code argument is accepted for source compatibility
+    // but not retained: it was write-only storage in every previous
+    // shape of this class (no getter, and render() reports only the
+    // message).
+    OtherHTTPError init(const uni_string &&message, const uni_string &&code) {
+        my._message = message.to_string();
+        my._hasMessage = true;
         return my;
     };
 
     OtherHTTPError init(const adr message, const adr code) {
-        my.message = new string(message);
-        my.code = new string(code);
-        return my;
-    };
-
-    OtherHTTPError init(const string message, const string code) {
-        my.message = new string(message.cstr());
-        my.code = new string(code.cstr());
+        const uni_string owned = new uni_string(message);
+        my._message = owned.to_string();
+        my._hasMessage = true;
         return my;
     };
 };
@@ -244,8 +205,8 @@ export adr listen(const short port, const int bufferSize, const adr callback, co
     _aflat_server_spinUp(port, bufferSize, callback, args);
 };
 
-// Convert an HTTPMethod enum to its literal string.
-export string methodToString(const HTTPMethod method) {
+// Convert an HTTPMethod enum to its literal text.
+export uni_string methodToString(const HTTPMethod method) {
     if method == HTTPMethod.GET 
     return `GET`
     else if method == HTTPMethod.POST
@@ -266,8 +227,8 @@ export string methodToString(const HTTPMethod method) {
     return `UNKNOWN`;
 };
 
-// Parse a method string into its enum representation.
-export HTTPMethod stringToMethod(const string method) {
+// Parse a method name into its enum representation.
+export HTTPMethod stringToMethod(const uni_string method) {
     if method == "GET"
     return HTTPMethod.GET
     else if method == "POST"
@@ -290,48 +251,42 @@ export HTTPMethod stringToMethod(const string method) {
     return HTTPMethod.GET;
 };
 
+// NOTE: there is deliberately no legacy-text overload of
+// stringToMethod. One was tried (converting on entry): overload
+// resolution picks the first-declared overload for both argument types
+// — the legacy text class and uni_string are nominally convertible to
+// each other — and the conversion it attempts routes through the other
+// class's init(adr), which neither type can satisfy, so legacy callers
+// got a compile error naming init(adr) instead of the overload.
+// (HTTPMessage's init hit the same wall; see the note there.) Legacy
+// holders convert at their own boundary: stringToMethod(new
+// uni_string(s.cstr())).
+
 // Retained for source compatibility. The message classes in this module
 // no longer store headers as HTTPHeader lists — each holds an
 // unordered_map::<uni_string, uni_string> (see getHeader/addHeader on
-// HTTPMessage, HTTPRequest, and HTTPResponse). The class itself is
-// unchanged.
+// HTTPMessage, HTTPRequest, and HTTPResponse). The class itself now
+// stores its key/value as uni_string like everything else in the
+// module. The fields are declared bare and assigned in init: a
+// $-bound field default in first position does not survive
+// construction, so the defaults live in the constructor instead.
 shared class HTTPHeader {
-    adr key = "";
-    adr value = "";
+    mutable uni_string key;
+    mutable uni_string value;
 
-    HTTPHeader init(const adr key, const adr value) {
-        const int keyBytes = str.len(key) + 1;
-        my.key = af_malloc(keyBytes as wrap usize);
-        af_memcpy(my.key, key, keyBytes as wrap usize);
-        const int valueBytes = str.len(value) + 1;
-        my.value = af_malloc(valueBytes as wrap usize);
-        af_memcpy(my.value, value, valueBytes as wrap usize);
+    HTTPHeader init(const uni_string &&key, const uni_string &&value) {
+        my.key = $key;
+        my.value = $value;
         return my;
     };
 
     fn __from__(const HTTPHeader other) -> Self {
-        const int keyBytes = str.len(other.key) + 1;
-        my.key = af_malloc(keyBytes as wrap usize);
-        af_memcpy(my.key, other.key, keyBytes as wrap usize);
-        const int valueBytes = str.len(other.value) + 1;
-        my.value = af_malloc(valueBytes as wrap usize);
-        af_memcpy(my.value, other.value, valueBytes as wrap usize);
+        my.key = other.key.copy();
+        my.value = other.value.copy();
         return my;
     };
 
-    int del() {
-        if my.key != NULL {
-            af_free(my.key);
-            my.key = NULL;
-        };
-        if my.value != NULL {
-            af_free(my.value);
-            my.value = NULL;
-        };
-        return 0;
-    };
-
-    fn toString() -> string {
+    fn toString() -> uni_string {
         return `{my.key}: {my.value}`;
     };
 };
@@ -340,12 +295,12 @@ shared class HTTPMessage {
     private unordered_map::<uni_string, uni_string> headers = new unordered_map::<uni_string, uni_string>();
     mutable private bool switch = false;
     const public Map query = new Map();
-    mutable string origin = new string("");
-    mutable string body = new string("");
-    mutable string version;
-    mutable string statusCode;
-    mutable string endpoint = "";
-    mutable string statusMessage;
+    mutable uni_string origin = new uni_string("");
+    mutable uni_string body = new uni_string("");
+    mutable uni_string version;
+    mutable uni_string statusCode;
+    mutable uni_string endpoint = new uni_string("");
+    mutable uni_string statusMessage;
     mutable HTTPMethod method;
     mutable unordered_map::<uni_string, uni_string> metadata = {};
 
@@ -367,7 +322,7 @@ shared class HTTPMessage {
         const let rsp = my.origin;
 
         const let lines = rsp.split('\r');
-        const string firstLine = lines.get(0).expect("Invalid HTTP message").copy().trim();
+        const uni_string firstLine = lines.get(0).expect("Invalid HTTP message").copy().trim();
         const let firstLineParts = firstLine.split(' ');
 
         if (firstLineParts.count() < 3) {
@@ -378,13 +333,14 @@ shared class HTTPMessage {
         my.statusMessage = firstLineParts.get(2).expect("Invalid HTTP message").copy();
 
         for usize i = 3; i < firstLineParts.count(); i++ {
-            my.statusMessage = st.fString("%s %s", {my.statusMessage, firstLineParts.get(i)});
+            const uni_string part = firstLineParts.get(i).expect("Invalid HTTP message").copy();
+            my.statusMessage = `{my.statusMessage} {part}`;
         };
 
         my.switch = false;
 
         for usize i = 0; i < lines.count(); i = i + 1 {
-            const string line = lines.get(i).expect("Invalid HTTP message").copy();
+            const uni_string line = lines.get(i).expect("Invalid HTTP message").copy();
             if line == "\n" {
                 my.switch = true;
                 continue;
@@ -394,7 +350,7 @@ shared class HTTPMessage {
             continue;
 
             if my.switch {
-                const string bodyLine = my.body + line;
+                const uni_string bodyLine = my.body + line;
                 my.body = bodyLine + "\r\n";
                 continue;
             };
@@ -404,28 +360,27 @@ shared class HTTPMessage {
                 continue;
             };
 
-            string key = sections.get(0).expect("Invalid HTTP message").copy();
-            string value = sections.get(1).expect("Invalid HTTP message").copy();
+            const uni_string key = sections.get(0).expect("Invalid HTTP message").copy();
+            const uni_string value = sections.get(1).expect("Invalid HTTP message").copy();
 
             if sections.count() > 2 {
                 for usize j = 2; j < sections.count(); j = j + 1 {
-                    value = value + ":";
-                    const string t = sections.get(j).expect("Invalid HTTP message").copy();
-                    value = value + t;
+                    value.append_raw(":");
+                    const uni_string t = sections.get(j).expect("Invalid HTTP message").copy();
+                    value.append(t);
                 };
             };
-            key = key.trim();
-            value = value.trim();
-            const uni_string hk = canonicalHeaderKey(key.cstr());
-            const uni_string hv = new uni_string(value.cstr());
-            my.headers.set(hk, $hv);
+            const uni_string trimmedKey = key.trim();
+            const uni_string trimmedValue = value.trim();
+            const uni_string hk = canonicalHeaderKey(trimmedKey.cstr());
+            my.headers.set(hk, $trimmedValue);
         };
         return 0;
     };
 
-    private void updateMap(const string mq) {
-        const string key = mq.subString(0, mq.indexOf('='));
-        const string value = if mq.indexOf('&') == -1
+    private void updateMap(const uni_string mq) {
+        const uni_string key = mq.subString(0, mq.indexOf('='));
+        const uni_string value = if mq.indexOf('&') == -1
         mq.subString(mq.indexOf('=') + 1, mq.len())
         else
         mq.subString(mq.indexOf('=') + 1, mq.indexOf('&'));
@@ -438,8 +393,9 @@ shared class HTTPMessage {
         my.query.set(key.cstr(), valptr);
     };
 
-    private void updateQueryMap(const string qstring){
-        string mq = qstring;
+    private void updateQueryMap(const uni_string qstring){
+        const uni_string ownedQuery = qstring.copy();
+        uni_string mq = ownedQuery;
         let cont = true;
         while cont {
             if mq.indexOf('=') == -1 {
@@ -451,12 +407,13 @@ shared class HTTPMessage {
             if mq.indexOf('&') == -1 {
                 cont = false;
             } else {
-                mq = mq.subString(mq.indexOf('&') + 1, mq.len());
+                const uni_string rest = mq.subString(mq.indexOf('&') + 1, mq.len());
+                mq = rest;
             };
         };
     };
 
-    private int findChar(const string value, const char target, const int start) {
+    private int findChar(const uni_string value, const char target, const int start) {
         for mutable int i = start; i < value.len(); i = i + 1 {
             if value.at(i) == target {
                 return i;
@@ -466,13 +423,13 @@ shared class HTTPMessage {
     };
 
     private void parseReq() {
-        const string rsp = my.origin;
+        const let rsp = my.origin;
         const int firstLineEnd = my.findChar(rsp, '\r', 0);
         if firstLineEnd == -1 {
             return;
         };
 
-        const string firstLine = rsp.subString(0, firstLineEnd);
+        const uni_string firstLine = rsp.subString(0, firstLineEnd);
         const int methodEnd = my.findChar(firstLine, ' ', 0);
         if methodEnd == -1 {
             return;
@@ -484,13 +441,13 @@ shared class HTTPMessage {
             return;
         };
 
-        const string method = firstLine.subString(0, methodEnd);
+        const uni_string method = firstLine.subString(0, methodEnd);
         my.endpoint = firstLine.subString(endpointStart, endpointEnd);
         my.version = firstLine.subString(endpointEnd + 1, firstLine.len());
         my.method = stringToMethod(method);
 
         if my.endpoint.indexOf('?') != -1 {
-            const string query = my.endpoint.subString(my.endpoint.indexOf('?') + 1, my.endpoint.len());
+            const uni_string query = my.endpoint.subString(my.endpoint.indexOf('?') + 1, my.endpoint.len());
             my.endpoint = my.endpoint.subString(0, my.endpoint.indexOf('?'));
             my.updateQueryMap(query);
         };
@@ -520,10 +477,10 @@ shared class HTTPMessage {
                 return;
             };
 
-            const string line = rsp.subString(lineStart, lineEnd);
+            const uni_string line = rsp.subString(lineStart, lineEnd);
             if my.switch {
                 if line.len() > 0 {
-                    const string bodyLine = my.body + line;
+                    const uni_string bodyLine = my.body + line;
                     my.body = bodyLine + "\r\n";
                 };
                 lineStart = lineEnd + 1;
@@ -536,24 +493,33 @@ shared class HTTPMessage {
                 continue;
             };
 
-            string key = line.subString(0, sep);
-            string value = line.subString(sep + 1, line.len());
-            key = key.trim();
-            value = value.trim();
-            const uni_string hk = canonicalHeaderKey(key.cstr());
-            const uni_string hv = new uni_string(value.cstr());
-            my.headers.set(hk, $hv);
+            const uni_string key = line.subString(0, sep);
+            const uni_string value = line.subString(sep + 1, line.len());
+            const uni_string trimmedKey = key.trim();
+            const uni_string trimmedValue = value.trim();
+            const uni_string hk = canonicalHeaderKey(trimmedKey.cstr());
+            my.headers.set(hk, $trimmedValue);
             lineStart = lineEnd + 1;
         };
         return;
     };
 
-    HTTPMessage init(const string rsp, * const bool isReq) {
+    // NOTE: there is deliberately no legacy-text init overload.
+    // One was tried: with both inits present, overload resolution picks
+    // the first-declared init for BOTH argument types (each class is
+    // nominally convertible to the other) and the conversion it attempts
+    // routes through the other class's init(adr), which neither a
+    // legacy text value nor a uni_string can satisfy — so one of the two
+    // call shapes always failed to compile. Until overload resolution
+    // prefers exact matches over conversions, construction takes
+    // uni_string only; legacy holders convert with
+    // new uni_string(msg.cstr()) at their own boundary.
+    HTTPMessage init(const uni_string rsp, * const bool isReq) {
         my.origin = rsp.copy();
         if isReq my.parseReq() else my.parse();
     };
 
-    fn toString() -> loan string {
+    fn toString() -> loan uni_string {
         return my.origin;
     };
 
@@ -578,57 +544,40 @@ shared class HTTPMessage {
 
 shared class HTTPRequest {
     @with private HTTPMethod method = HTTPMethod.GET;
-    @with private adr host = "";
-    @with private adr endpoint = "/";
-    @with private adr port = "";
+    private uni_string host = new uni_string("");
+    private uni_string endpoint = new uni_string("/");
+    private uni_string port = new uni_string("");
 
     private unordered_map::<uni_string, uni_string> headers = new unordered_map::<uni_string, uni_string>();
-    private adr body = "\r\n";
+    private uni_string body = new uni_string("\r\n");
 
     HTTPRequest init() {
         return my;
     };
 
-    int del() {
-        if my.host != NULL {
-            af_free(my.host);
-            my.host = NULL;
-        };
-        if my.endpoint != NULL {
-            af_free(my.endpoint);
-            my.endpoint = NULL;
-        };
-        if my.port != NULL {
-            af_free(my.port);
-            my.port = NULL;
-        };
-        if my.body != NULL {
-            af_free(my.body);
-            my.body = NULL;
-        };
-        return 0;
-    };
-
-    private string normalizedHost() {
-        mutable string host = new string(my.host);
+    private uni_string normalizedHost() {
+        uni_string host = my.host.copy();
         if host.len() >= 8 {
             if host.subString(0, 8) == "https://" {
-                host = host.subString(8, host.len());
+                const uni_string stripped = host.subString(8, host.len());
+                host = stripped;
             };
         };
         if host.len() >= 7 {
             if host.subString(0, 7) == "http://" {
-                host = host.subString(7, host.len());
+                const uni_string stripped = host.subString(7, host.len());
+                host = stripped;
             };
         };
         if host.indexOf('/') != -1 {
-            host = host.subString(0, host.indexOf('/'));
+            const uni_string cut = host.subString(0, host.indexOf('/'));
+            host = cut;
         };
         return host.copy();
     };
 
-    private string normalizedEndpoint() {
-        const string endpoint = new string(my.endpoint);
+    private uni_string normalizedEndpoint() {
+        const uni_string endpoint = my.endpoint.copy();
         if endpoint.len() >= 8 {
             if endpoint.subString(0, 8) == "https://" {
                 return $endpoint;
@@ -640,7 +589,7 @@ shared class HTTPRequest {
             };
         };
         if endpoint.len() == 0 {
-            return new string("/");
+            return new uni_string("/");
         };
         if endpoint.subString(0, 1) == "/" {
             return $endpoint;
@@ -649,11 +598,7 @@ shared class HTTPRequest {
     };
 
     int setHost(const adr host) {
-        const int hostBytes = str.len(host) + 1;
-        const adr copy = af_malloc(hostBytes as wrap usize);
-        af_memcpy(copy, host, hostBytes as wrap usize);
-        af_free(my.host);
-        my.host = copy;
+        my.host = new uni_string(host);
         return 0;
     };
 
@@ -662,11 +607,7 @@ shared class HTTPRequest {
     };
 
     int setEndpoint(const adr endpoint) {
-        const int endpointBytes = str.len(endpoint) + 1;
-        const adr copy = af_malloc(endpointBytes as wrap usize);
-        af_memcpy(copy, endpoint, endpointBytes as wrap usize);
-        af_free(my.endpoint);
-        my.endpoint = copy;
+        my.endpoint = new uni_string(endpoint);
         return 0;
     };
 
@@ -715,11 +656,7 @@ shared class HTTPRequest {
     };
 
     void setBody(const adr body) {
-        const int bodyBytes = str.len(body) + 1;
-        const adr copy = af_malloc(bodyBytes as wrap usize);
-        af_memcpy(copy, body, bodyBytes as wrap usize);
-        af_free(my.body);
-        my.body = copy;
+        my.body = new uni_string(body);
         const adr contentLen = af_malloc(10);
         const int size = str.len(body);
         str.int_toString(size, contentLen);
@@ -727,20 +664,20 @@ shared class HTTPRequest {
         af_free(contentLen);
     };
 
-    public string getHeaders() {
+    public uni_string getHeaders() {
         const adr raw = my.headersBuffer();
-        const string ret = new string(raw);
+        const uni_string ret = new uni_string(raw);
         af_free(raw);
-        return ret.copy();
+        return ret;
     };
 
     private adr rawToString() {
-        const string endpoint = my.normalizedEndpoint();
-        const string host = my.normalizedHost();
-        const string method = methodToString(my.method);
+        const uni_string endpoint = my.normalizedEndpoint();
+        const uni_string host = my.normalizedHost();
+        const uni_string method = methodToString(my.method);
         const adr headers = my.headersBuffer();
         const int total = method.len() + 1 + endpoint.len() + 9 + 8 + host.len() + 2 +
-        str.len(headers) + 2 + str.len(my.body) + 1;
+        str.len(headers) + 2 + my.body.len() + 1;
         const adr out = af_malloc(total as wrap usize);
         adr write = out;
 
@@ -764,50 +701,51 @@ shared class HTTPRequest {
         write = write + str.len(headers);
         af_memcpy(write, "\r\n", 2);
         write = write + 2;
-        const int bodyBytes = str.len(my.body);
-        af_memcpy(write, my.body, bodyBytes as wrap usize);
-        write = write + str.len(my.body);
+        const int bodyBytes = my.body.len();
+        af_memcpy(write, my.body.cstr(), bodyBytes as wrap usize);
+        write = write + my.body.len();
         write =: '\0';
 
         af_free(headers);
         return out;
     };
 
-    string toString() {
+    uni_string toString() {
         const adr out = my.rawToString();
-        const string ret = new string(out);
+        const uni_string ret = new uni_string(out);
         af_free(out);
-        return ret.copy();
+        return ret;
     };
 
     result::<HTTPMessage> send(const int bufferSize) {
         const adr msg = my.rawToString();
         const adr buffer = af_malloc(bufferSize as wrap usize);
-        const adr host = my.host;
-        const adr endpoint = my.endpoint;
-        const adr port = my.port;
+        const adr host = my.host.cstr();
+        const adr endpoint = my.endpoint.cstr();
+        const adr port = my.port.cstr();
         const bool okay = request(host, endpoint, port, msg, buffer, bufferSize);
         af_free(msg);
         if okay {
-            const HTTPMessage response = new HTTPMessage(buffer);
+            const uni_string rawResponse = new uni_string(buffer);
+            const HTTPMessage response = new HTTPMessage(rawResponse);
             af_free(buffer);
             return res.accept::<HTTPMessage>($response);
         };
 
-        const string errorMessage = if str.len(buffer) > 0
-        new string(buffer)
+        const uni_string errorMessage = if str.len(buffer) > 0
+        new uni_string(buffer)
         else
-        new string("HTTP request failed");
+        new uni_string("HTTP request failed");
         af_free(buffer);
-        return res.reject::<HTTPMessage>(new Error(errorMessage));
+        return res.reject::<HTTPMessage>(new Error(errorMessage.cstr()));
     };
 };
 
 shared class HTTPResponse {
     const private unordered_map::<uni_string, uni_string> headers = new unordered_map::<uni_string, uni_string>();
-    private string statusMessage = "";
-    private string statusCode = "";
-    private string body = "";
+    private uni_string statusMessage = new uni_string("");
+    private uni_string statusCode = new uni_string("");
+    private uni_string body = new uni_string("");
 
     fn __from__(const HTTPResponse other) -> Self {
         my.statusMessage = other.statusMessage.copy();
@@ -826,9 +764,9 @@ shared class HTTPResponse {
     };
 
     HTTPResponse init(immutable adr body, immutable adr statusCode, const adr statusMessage) {
-        my.body = new string(body);
-        my.statusCode = new string(statusCode);
-        my.statusMessage = new string(statusMessage);
+        my.body = new uni_string(body);
+        my.statusCode = new uni_string(statusCode);
+        my.statusMessage = new uni_string(statusMessage);
         return my;
     };
 
@@ -847,64 +785,58 @@ shared class HTTPResponse {
     };
 
     void setBody(const adr body) {
-        my.body = new string(body);
+        my.body = new uni_string(body);
     };
 
-    string getHeaders() {
-        string ret = new string("");
+    uni_string getHeaders() {
+        const uni_string ret = new uni_string("");
         const vector::<uni_string> keys = my.headers.keys();
         for mutable usize i = 0; i < keys.count(); i = i + 1 {
             const uni_string k = keys.get(i).expect("Get header failed");
             const uni_string v = my.headers.get(k).expect("Get header failed");
-            ret = ret + k.cstr();
-            ret = ret + ": ";
-            ret = ret + v.cstr();
-            ret = ret + "\r\n";
+            ret.append(k);
+            ret.append_raw(": ");
+            ret.append(v);
+            ret.append_raw("\r\n");
         };
         delete keys;
-        return ret.copy();
+        return ret;
     };
 
-    string toString() {
-        string ret = new string("");
-        ret = ret + "HTTP/1.1 ";
-        ret = ret + my.statusCode;
-        ret = ret + " ";
-        ret = ret + my.statusMessage;
-        ret = ret + "\r\n";
-        ret = ret + "Connection: close\r\n";
-        const string renderedHeaders = my.getHeaders();
-        ret = ret + renderedHeaders;
-        ret = ret + "\r\n";
-        ret = ret + my.body;
-        return ret.copy();
+    uni_string toString() {
+        const uni_string ret = new uni_string("");
+        ret.append_raw("HTTP/1.1 ");
+        ret.append(my.statusCode);
+        ret.append_raw(" ");
+        ret.append(my.statusMessage);
+        ret.append_raw("\r\n");
+        ret.append_raw("Connection: close\r\n");
+        const uni_string renderedHeaders = my.getHeaders();
+        ret.append(renderedHeaders);
+        ret.append_raw("\r\n");
+        ret.append(my.body);
+        return ret;
     };
 
-    string getBody() {
-        string ret = new string("");
-        ret = ret + my.body;
-        return ret.copy();
+    uni_string getBody() {
+        return my.body.copy();
     };
 
-    string getStatusCode() {
-        string ret = new string("");
-        ret = ret + my.statusCode;
-        return ret.copy();
+    uni_string getStatusCode() {
+        return my.statusCode.copy();
     };
 
-    string getStatusMessage() {
-        string ret = new string("");
-        ret = ret + my.statusMessage;
-        return ret.copy();
+    uni_string getStatusMessage() {
+        return my.statusMessage.copy();
     };
 };
 
 shared class EndPointStruct {
     adr foo = foo;
-    string path = $path;
+    uni_string path = $path;
     HTTPMethod method = method;
 
-    EndPointStruct init(const adr foo, const string &&path, const HTTPMethod method) {
+    EndPointStruct init(const adr foo, const uni_string &&path, const HTTPMethod method) {
         return my;
     };
 
@@ -912,8 +844,8 @@ shared class EndPointStruct {
         return my.foo(ref, msg, arg2, arg3, arg4);
     };
 
-    fn toString() -> string {
-        const string method = methodToString(my.method);
+    fn toString() -> uni_string {
+        const uni_string method = methodToString(my.method);
         return `EndPointStruct(path: {my.path}, method: {method}, foo: {my.foo != NULL})`;
     };
 };
@@ -925,24 +857,24 @@ shared class HTTPServer {
         return my;
     };
 
-    private string get404Error() {
-        mutable string ret = new string("");
-        ret = ret + "HTTP/1.1 404 Not Found\r\n";
-        ret = ret + "Content-Type: text/html\r\n";
-        ret = ret + "Content-Length: 0\r\n";
-        ret = ret + "\r\n";
-        ret = ret + "<html><body><h1>404 Not Found</h1></body></html>\r\n";
-        return ret.copy();
+    private uni_string get404Error() {
+        const uni_string ret = new uni_string("");
+        ret.append_raw("HTTP/1.1 404 Not Found\r\n");
+        ret.append_raw("Content-Type: text/html\r\n");
+        ret.append_raw("Content-Length: 0\r\n");
+        ret.append_raw("\r\n");
+        ret.append_raw("<html><body><h1>404 Not Found</h1></body></html>\r\n");
+        return ret;
     };
 
-    void registerEndpoint(const adr foo, const string &&path, const HTTPMethod method) {
+    void registerEndpoint(const adr foo, const uni_string &&path, const HTTPMethod method) {
         const EndPointStruct eps = new EndPointStruct(foo, $path, method);
         my.endpoints.push_back($eps);
         return;
     };
 
     bool processRequests(const adr req, const adr rsp) {
-        st.print("404 Not Found\n");
+        io.print("404 Not Found\n");
         rsp =: "HTTP/1.1 404 Not Found\r\n<html><body><h1>404 Not Found</h1></body></html>\r\n";
         return false;
     };
