@@ -348,7 +348,7 @@ fn load(uni_string body) -> Person! {
     return new Person(j);
 };
 
-fn reload(const string text) -> Person! {
+fn reload(const uni_string text) -> Person! {
     const let j = (json.parse(text))!;
     return new Person(j);
 };

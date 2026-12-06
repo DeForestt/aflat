@@ -8,13 +8,13 @@ import {wrap} from "Memory" under box;
 import Error from "Utils/Error";
 import JSON from "JSON";
 import {parse} from "JSON" under json;
-import string from "String";
+import uni_string from "uni_string";
 import result from "Utils/result";
 import option from "Utils/option";
 import vector from "Collections/Vector";
 import unordered_map from "Collections/unordered_map";
 
 
-export fn parse(const string json_) -> JSON! {
+export fn parse(const uni_string json_) -> JSON! {
     return json.parse(json_);
 };

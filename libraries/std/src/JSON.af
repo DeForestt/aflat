@@ -1,5 +1,4 @@
 .needs <std>
-import string from "String";
 import uni_string from "uni_string";
 import result from "Utils/result";
 import option from "Utils/option";
@@ -7,7 +6,6 @@ import vector from "Collections/Vector";
 import unordered_map from "Collections/unordered_map";
 import {Some, None, optionWrapper} from "Utils/option" under opt;
 import {accept, reject, resultWrapper} from "Utils/result" under res;
-import {print} from "String" under str;
 import {char_isDigit, char_isWhiteSpace} from "strings" under st;
 import {hex_toInt} from "strings" under st;
 import {ascii} from "strings" under st;
@@ -20,9 +18,9 @@ import {wrap} from "Memory" under box;
 import Error from "Utils/Error";
 import {async_thread_disposable} from "concurrency" under task;
 
-private fn parseInBackground(const string jsonStr) -> JSON!;
-private fn stringifyInBackground(const JSON value, const int indent) -> string;
-private fn disposeStringInBackground(const string serialized) -> int;
+private fn parseInBackground(const uni_string jsonStr) -> JSON!;
+private fn stringifyInBackground(const JSON value, const int indent) -> uni_string;
+private fn disposeStringInBackground(const uni_string serialized) -> int;
 
 /**
  * Dynamically typed JSON value supporting rich constructors plus convenience
@@ -37,7 +35,7 @@ unique union JSON {
     Borrowed(adr),
     Null
 
-    fn get(const string key) -> JSON? {
+    fn get(const uni_string key) -> JSON? {
         match my {
             Object(map) => {
                 match map.get(key.cstr()) {
@@ -57,7 +55,7 @@ unique union JSON {
         };
     };
 
-    fn set(const string key, const JSON &&value) -> bool! {
+    fn set(const uni_string key, const JSON &&value) -> bool! {
         match my {
             Object(map) => {
                 match map.get(key.cstr()) {
@@ -177,17 +175,17 @@ unique union JSON {
         };
     };
 
-    fn toString() -> string {
+    fn toString() -> uni_string {
         match my {
             String(s) => return `String({s})`,
             Number(n) => return `Number({n})`,
             Boolean(b) => return `Boolean({b})`,
             List(list) => {
-                const string renderedList = list.toString();
+                const uni_string renderedList = new uni_string(list.toString().cstr());
                 return `List({renderedList})`;
             },
             Object(map) => {
-                const string renderedObject = map.toString();
+                const uni_string renderedObject = new uni_string(map.toString().cstr());
                 return `Object({renderedObject})`;
             },
             Borrowed(raw) => {
@@ -315,26 +313,26 @@ unique union JSON {
         return;
     };
 
-    fn stringify() -> string {
+    fn stringify() -> uni_string {
         return my.stringify(0);
     };
 
-    fn stringify(const int indent) -> string {
+    fn stringify(const int indent) -> uni_string {
         const uni_string builder = "";
         const int initialIndent = if indent > 0 indent else 0;
         my.stringifyInto(builder, initialIndent);
-        return builder.to_string();
+        return $builder;
     };
 
     /** Schedule compact serialization as a native task. */
-    async fn stringifyAsync() -> string {
-        return await task.async_thread_disposable::<string>(
+    async fn stringifyAsync() -> uni_string {
+        return await task.async_thread_disposable::<uni_string>(
         stringifyInBackground, disposeStringInBackground, my, 0);
     };
 
     /** Schedule pretty serialization as a native task. */
-    async fn stringifyPrettyAsync(const int indent) -> string {
-        return await task.async_thread_disposable::<string>(
+    async fn stringifyPrettyAsync(const int indent) -> uni_string {
+        return await task.async_thread_disposable::<uni_string>(
         stringifyInBackground, disposeStringInBackground, my, indent);
     };
 };
@@ -373,12 +371,71 @@ export fn Null() -> JSON {
     return new JSON->Null();
 };
 
-private fn parseInternal(const string json_) -> JSON!;
-private fn formatParseContext(const string source, const int position) -> string;
-private fn parseError(const string source, const string reason, const int position) -> Error;
-private fn parseError(const string source, const string &&reason, const int position) -> Error;
+// Character cursor over a JSON source buffer. The parser was written
+// against the legacy text class's cursor protocol (tell/next/peek/
+// consume over a shared position); this class reproduces that protocol
+// exactly over a uni_string buffer -- including next() resetting the
+// position to 0 when the input is exhausted -- so parse positions and
+// error contexts are unchanged. The buffer is borrowed: the owning
+// uni_string must outlive the parse, which the entry points guarantee
+// because the cursor never escapes them.
+unique class ParseCursor {
+    private loan uni_string source = source;
+    private mutable int pos = 0;
 
-private fn formatParseContext(const string source, const int position) -> string {
+    fn init(const uni_string source) -> Self {
+        return my;
+    };
+
+    fn len() -> int {
+        return my.source.len();
+    };
+
+    fn at(const int index) -> char {
+        return my.source.at(index);
+    };
+
+    fn tell() -> int {
+        return my.pos;
+    };
+
+    fn next() -> option::<char> {
+        if my.pos >= my.len() {
+            my.pos = 0;
+            return opt.None::<char>();
+        };
+        const char c = my.at(my.pos);
+        my.pos = my.pos + 1;
+        return opt.Some(c);
+    };
+
+    fn peek() -> option::<char> {
+        if my.pos >= my.len() {
+            return opt.None::<char>();
+        };
+        return opt.Some(my.at(my.pos));
+    };
+
+    fn consume(const adr s) -> bool {
+        const int slen = st.len(s);
+        if my.pos + slen > my.len() return false;
+        for int i = 0; i < slen; i = i + 1 {
+            if my.at(my.pos + i) != st.str_at(s, i) return false;
+        };
+        my.pos = my.pos + slen;
+        return true;
+    };
+
+    fn sourceText() -> uni_string {
+        return my.source.clone();
+    };
+};
+
+private fn parseInternal(const ParseCursor json_) -> JSON!;
+private fn formatParseContext(const ParseCursor source, const int position) -> uni_string;
+private fn parseError(const ParseCursor source, const uni_string &&reason, const int position) -> Error;
+
+private fn formatParseContext(const ParseCursor source, const int position) -> uni_string {
     const int length = source.len();
     int clamped = position;
     if clamped < 0 clamped = 0;
@@ -396,33 +453,29 @@ private fn formatParseContext(const string source, const int position) -> string
             column = column + 1;
         };
     };
-    string snippet = "";
+    const uni_string snippet = "";
     int idx = lineStart;
     while idx < length {
         const char c = source.at(idx);
         if c == '\n' {
             break;
         };
-        snippet = `{snippet}{c}`;
+        snippet.push_in_place(c);
         idx = idx + 1;
     };
     int caretOffset = clamped - lineStart;
     if caretOffset < 0 caretOffset = 0;
-    string caretLine = "";
+    const uni_string caretLine = "";
     for int i = 0; i < caretOffset; i = i + 1 {
-        caretLine = `{caretLine} `;
+        caretLine.push_in_place(' ');
     };
-    caretLine = `{caretLine}^`;
+    caretLine.push_in_place('^');
     return `At line {line}, column {column}:\n{snippet}\n{caretLine}`;
 };
 
-private fn parseError(const string source, const string reason, const int position) -> Error {
+private fn parseError(const ParseCursor source, const uni_string &&reason, const int position) -> Error {
     const let context = formatParseContext(source, position);
     return new Error(`JSON parse error: {reason}\n{context}`);
-};
-
-private fn parseError(const string source, const string &&reason, const int position) -> Error {
-    return parseError(source, reason, position);
 };
 
 private fn isHexDigit(const char c) -> bool {
@@ -432,7 +485,7 @@ private fn isHexDigit(const char c) -> bool {
     return false;
 };
 
-private fn parseStringValue(const string value) -> JSON! {
+private fn parseStringValue(const ParseCursor value) -> JSON! {
     const uni_string builder = "";
     const uni_string hexDigits = "";
     int lastPos = value.tell();
@@ -484,17 +537,17 @@ private fn parseStringValue(const string value) -> JSON! {
                                         None => return parseError(value, "Unterminated unicode escape sequence in string literal", value.len())
                                     };
                                 };
-                                const let unicodeValue = st.hex_toInt(hexDigits.to_string().cstr());
+                                const let unicodeValue = st.hex_toInt(hexDigits.cstr());
                                 const char unicodeChar = st.ascii(unicodeValue);
                                 builder.push_in_place(unicodeChar);
                             } else {
-                                return parseError(value, value, escapePos);
+                                return parseError(value, value.sourceText(), escapePos);
                             };
                         },
                         None => return parseError(value, "Unterminated escape sequence in string literal", escapePos)
                     };
                 } else if c == '\"' {
-                    const JSON parsed = String(builder.to_string().cstr());
+                    const JSON parsed = String(builder.cstr());
                     return $parsed;
                 } else if c == '\n' | c == '\r' {
                     const int newlinePos = if value.tell() > 0 value.tell() - 1 else 0;
@@ -508,7 +561,7 @@ private fn parseStringValue(const string value) -> JSON! {
     };
 };
 
-private fn parseBooleanValue(const string value) -> JSON! {
+private fn parseBooleanValue(const ParseCursor value) -> JSON! {
     const int startPos = if value.tell() > 0 value.tell() - 1 else 0;
     if value.consume("rue") {
         const JSON parsed = Boolean(true);
@@ -520,7 +573,7 @@ private fn parseBooleanValue(const string value) -> JSON! {
     return parseError(value, "Invalid boolean literal (expected 'true' or 'false')", startPos);
 };
 
-private fn parseNullValue(const string value) -> JSON! {
+private fn parseNullValue(const ParseCursor value) -> JSON! {
     const int startPos = if value.tell() > 0 value.tell() - 1 else 0;
     if value.consume("ull") {
         const JSON parsed = Null();
@@ -529,7 +582,7 @@ private fn parseNullValue(const string value) -> JSON! {
     return parseError(value, "Invalid null literal (expected 'null')", startPos);
 };
 
-private fn parseArrayValue(const string value) -> JSON! {
+private fn parseArrayValue(const ParseCursor value) -> JSON! {
     const let elements = new vector::<Box::<JSON>>();
     let v = value.peek();
     while st.char_isWhiteSpace(v.or('n')) {
@@ -563,7 +616,7 @@ private fn parseArrayValue(const string value) -> JSON! {
     };
 };
 
-private fn parseObjectValue(const string value) -> JSON! {
+private fn parseObjectValue(const ParseCursor value) -> JSON! {
     const let map = new unordered_map::<adr,Box::<JSON>>();
     let v = value.peek();
     while true {
@@ -573,12 +626,12 @@ private fn parseObjectValue(const string value) -> JSON! {
         };
 
         // `asString()` returns an address borrowed from the parsed JSON
-        // string. Keep that owner alive until the map has copied the key.
+        // text. Keep that owner alive until the map has copied the key.
         const JSON parsedKey = parseInternal(value)!;
         const let key = match parsedKey.asString() {
             Ok(s) => s,
             Err(e) => {
-                const string error = e.toString();
+                const uni_string error = new uni_string(e.toString().cstr());
                 return parseError(value, `Expected string key in JSON object: {error}`, value.tell());
             }
         };
@@ -613,37 +666,49 @@ private fn parseObjectValue(const string value) -> JSON! {
     };
 };
 
-private fn parseInternal(const string json_) -> JSON! {
-    foreach c in json_ {
-        if st.char_isWhiteSpace(c) continue;
-        if c == '\"' return parseStringValue(json_);
-        if st.char_isDigit(c) {
-            int num = io.toInt(c);
-            while st.char_isDigit(json_.peek().or('v')) {
-                match json_.next() {
-                    Some(nc) => num = (num * 10) + io.toInt(nc),
-                    None => break
+private fn parseInternal(const ParseCursor json_) -> JSON! {
+    while true {
+        match json_.next() {
+            Some(c) => {
+                if st.char_isWhiteSpace(c) continue;
+                if c == '\"' return parseStringValue(json_);
+                if st.char_isDigit(c) {
+                    int num = io.toInt(c);
+                    while st.char_isDigit(json_.peek().or('v')) {
+                        match json_.next() {
+                            Some(nc) => num = (num * 10) + io.toInt(nc),
+                            None => break
+                        };
+                    };
+                    const JSON parsed = Number(num);
+                    return $parsed;
                 };
-            };
-            const JSON parsed = Number(num);
-            return $parsed;
-        };
-        if c == 't' | c == 'f' return parseBooleanValue(json_);
-        if c == 'n' return parseNullValue(json_);
-        if c == '[' return parseArrayValue(json_);
-        if c == '{' return parseObjectValue(json_);
+                if c == 't' | c == 'f' return parseBooleanValue(json_);
+                if c == 'n' return parseNullValue(json_);
+                if c == '[' return parseArrayValue(json_);
+                if c == '{' return parseObjectValue(json_);
 
-        const int position = if json_.tell() > 0 json_.tell() - 1 else 0;
-        return parseError(json_, `Unexpected character '{c}'`, position);
+                const int position = if json_.tell() > 0 json_.tell() - 1 else 0;
+                return parseError(json_, `Unexpected character '{c}'`, position);
+            },
+            None => break
+        };
     };
     return parseError(json_, "Unexpected end of input", json_.len());
 };
 
-private fn parseInBackground(const string jsonStr) -> JSON! {
-    return parseInternal(jsonStr);
+private fn parseWithCursor(const uni_string jsonStr) -> JSON! {
+    const let cursor = new ParseCursor(jsonStr);
+    const let result = parseInternal(cursor);
+    delete cursor;
+    return result;
 };
 
-private fn stringifyInBackground(const JSON value, const int indent) -> string {
+private fn parseInBackground(const uni_string jsonStr) -> JSON! {
+    return parseWithCursor(jsonStr);
+};
+
+private fn stringifyInBackground(const JSON value, const int indent) -> uni_string {
     if indent > 0 return value.stringify(indent);
     return value.stringify();
 };
@@ -656,24 +721,24 @@ private fn disposeParsedInBackground(const result::<JSON> parsed) -> int {
     return 0;
 };
 
-private fn disposeStringInBackground(const string serialized) -> int {
+private fn disposeStringInBackground(const uni_string serialized) -> int {
     delete serialized;
     return 0;
 };
 
-// Parse a string buffer into a JSON document, returning Result semantics.
-export fn parse(const string jsonStr) -> JSON! {
-    return parseInternal(jsonStr);
+// Parse a text buffer into a JSON document, returning Result semantics.
+export fn parse(const uni_string jsonStr) -> JSON! {
+    return parseWithCursor(jsonStr);
 };
 
 // Schedule JSON parsing as a native task while preserving Result semantics.
-export async fn parseAsync(const string jsonStr) -> JSON! {
+export async fn parseAsync(const uni_string jsonStr) -> JSON! {
     return await task.async_thread_disposable::<result::<JSON>>(
     parseInBackground, disposeParsedInBackground, jsonStr);
 };
 
 // Schedule serialization without requiring method-call syntax.
-export async fn stringifyAsync(const JSON value, * const int indent) -> string {
-    return await task.async_thread_disposable::<string>(
+export async fn stringifyAsync(const JSON value, * const int indent) -> uni_string {
+    return await task.async_thread_disposable::<uni_string>(
     stringifyInBackground, disposeStringInBackground, value, indent);
 };
