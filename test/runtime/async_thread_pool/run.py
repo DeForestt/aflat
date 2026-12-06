@@ -21,11 +21,13 @@ The cases pin the contract the pool must preserve:
     threads    the process thread count during a 64-way burst stays at
                baseline + pool size, not baseline + submissions. This
                is the case that fails against a thread-per-call
-               runtime.  Its sampler closes /proc/self/status after
-               every read: File has no close-on-scope-exit, and the
-               unclosed handles otherwise leak one descriptor per
-               sample until the process hits its descriptor limit
-               (1024 on stock CI runners) mid-burst.
+               runtime.  Its sampler reads /proc/self/status through
+               raw syscalls with O_RDONLY and closes the descriptor
+               per sample: fs.openFile opens O_RDWR, which kernels
+               that refuse write-mode opens of read-only /proc files
+               reject on the first sample (the original CI failure),
+               and an unclosed handle would leak one descriptor per
+               sample for the whole burst.
     cancel     a task cancelled while its operation is still queued
                behind a saturated pool: the operation executes exactly
                once (its result is discarded by the existing scheduler
@@ -264,7 +266,12 @@ fn main() -> int {
 """
 
 THREADS = PRELUDE + """
-import {openFile} from "files" under fs;
+// The sys_* syscall wrappers are bound with body-less declarations,
+// like beginTimer in the starve case: they are not exported through
+// a module for user code.
+private int sys_open(const adr path, const int flags, const int mode);
+private int sys_read(const int fd, const adr buffer, const int count);
+private int sys_close(const int fd);
 
 shared class Box {
     mutable int done;
@@ -310,27 +317,39 @@ fn parseCount(const adr line) -> int {
 };
 
 fn threadCount() -> int {
-    let file = fs.openFile("/proc/self/status")
-        .expect("open /proc/self/status");
-    // /proc/self/status has lines longer than 256 bytes
-    // (Mems_allowed grows with the NUMA node count); File.read has
-    // no bounds checking, so give it a generously sized buffer.
-    const char[2048] buffer;
-    mutable int count = 0;
-    mutable int eof = 0;
-    mutable int lines = 0;
-    while (eof != 1) & (lines < 200) {
-        eof = file.read(buffer, '\\n');
-        lines = lines + 1;
-        if isThreadsLine(buffer) {
-            count = parseCount(buffer);
-        };
+    // Sample through the raw syscalls, not fs.openFile.  openFile
+    // opens with O_RDWR (files.af), and kernels that refuse O_RDWR
+    // opens of read-only /proc files make the very first sample
+    // fail -- that is the environment CI runs in, and it is what
+    // killed this case there while it passed on more tolerant
+    // kernels.  Flag 0 is O_RDONLY, accepted everywhere; the
+    // descriptor is closed after every sample (an unclosed handle
+    // would also leak one descriptor per sample for the whole
+    // burst: File has no close-on-scope-exit).
+    const int fd = sys_open("/proc/self/status", 0, 0);
+    if fd < 0 {
+        return -1;
     };
-    // File has no close-on-scope-exit: an unclosed handle leaks one
-    // descriptor per sample, and the polling loop below samples for
-    // the whole burst.  On hosts with a 1024-descriptor limit the
-    // leak (not the pool) is what used to kill this case in CI.
-    file.close();
+    const char[4096] buffer;
+    mutable int total = 0;
+    mutable int n = sys_read(fd, buffer + total, 4096 - total);
+    while (n > 0) & (total < 4096) {
+        total = total + n;
+        n = sys_read(fd, buffer + total, 4096 - total);
+    };
+    sys_close(fd);
+    mutable int count = -1;
+    mutable int lineStart = 0;
+    while (lineStart < total) & (count < 0) {
+        if isThreadsLine(buffer + lineStart) {
+            count = parseCount(buffer + lineStart);
+        };
+        mutable int i = lineStart;
+        while (i < total) & (byteVal(buffer, i) != 10) {
+            i = i + 1;
+        };
+        lineStart = i + 1;
+    };
     return count;
 };
 
