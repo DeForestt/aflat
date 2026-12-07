@@ -529,16 +529,18 @@ gen::GenerationResult const Return::generate(gen::CodeGenerator &generator) {
       // A stack-origin value that satisfies the consumable predicate (its
       // ownership lives in its stack cleanup record rather than the owned
       // flag: needsDrop and transferable, the same test Match uses before
-      // letting an arm sink a payload) escapes a plain return by
+      // letting an arm sink a payload) can escape a plain return by
       // heap-boxing: move the object's bytes into a fresh allocation,
       // transfer the stack cleanup record to the box, and return the heap
-      // pointer as an ordinary owned value. Anything else keeps the error:
-      // a value carrying a loan to a frame-local referent (the loaned
-      // union payload test used below) or the borrowed object itself
-      // (the FunctionInput test the local-return path uses) must not
-      // escape, and a value without a transferable cleanup record would
-      // be dropped twice -- once by the original record and once by the
-      // caller.
+      // pointer as an ordinary owned value. Boxing allocates, so it is
+      // never implicit: the return must sell the value (`return $value`),
+      // which is what sets transferExplicit on the expression. Anything
+      // else keeps the error: a value carrying a loan to a frame-local
+      // referent (the loaned union payload test used below) or the
+      // borrowed object itself (the FunctionInput test the local-return
+      // path uses) must not escape, and a value without a transferable
+      // cleanup record would be dropped twice -- once by the original
+      // record and once by the caller.
       const bool boxable =
           from.needsDrop && from.transferable &&
           from.stackCleanupNodeOffset != 0 &&
@@ -549,6 +551,11 @@ gen::GenerationResult const Return::generate(gen::CodeGenerator &generator) {
       if (!boxable)
         generator.alert("cannot return stack storage as an owned pointer; "
                         "use a local return",
+                        true, __FILE__, __LINE__);
+      if (!from.transferExplicit)
+        generator.alert("returning this stack value as an owned value "
+                        "would heap-box it; sell it explicitly "
+                        "(`return $value`) or use a local return",
                         true, __FILE__, __LINE__);
 
       generator.heapBox(from, file);

@@ -3,24 +3,30 @@
 
 A function declared `-> local T` hands its caller a stack-resident
 value whose ownership lives in a caller-side cleanup record. Before
-this change, returning such a value from a plain (non-local) function
+heap-boxing, returning such a value from a plain (non-local) function
 was a compile error ("cannot return stack storage as an owned
 pointer; use a local return"), because the value would outlive the
-frame that owns its cleanup. The return path now heap-boxes a
+frame that owns its cleanup. The return path can heap-box a
 transferable local value instead: the bytes move into a fresh heap
 allocation, the stack cleanup record is transferred to the box, and
 the caller owns an ordinary heap value that is reclaimed through the
 normal owned-return path.
 
-Covered here: the direct return of a `-> local` stdlib result, the
+Boxing allocates, so it is never implicit: the return must sell the
+value (`return $value`). An unsold transferable stack value in a
+plain return is a compile error naming the remedy; a direct stack
+construction is not transferable and keeps the older error.
+
+Covered here: the sold return of a `-> local` stdlib result, the
 bind-then-sell shape, type generality (a user class, not just
 uni_string), in-place consumption by a `-> local` caller (unchanged),
 a 50k-iteration loop proving boxed values are reclaimed exactly once
 (af_live_blocks/bytes delta 0), direct consumption of a boxed result
 (and of a format expression) as a constructor's sink argument -- the
 shape that exposed the constructor receiver being clobbered by the
-argument's own local-return call -- and the preserved boundary: a
-direct stack construction is not transferable and still errors.
+argument's own local-return call -- and the preserved boundaries: an
+unsold local result is not boxed, and a direct stack construction
+still errors.
 
 Run: python3 test/runtime/heap_boxed_returns/run.py
 """
@@ -47,7 +53,7 @@ import uni_string from "uni_string";
 import {sha_256} from "Crypto" under crypto;
 
 fn hashIt(const uni_string s) -> uni_string {
-    return crypto.sha_256(s);
+    return $crypto.sha_256(s);
 };
 
 fn main() -> int {
@@ -86,7 +92,7 @@ fn makePair(int x) -> local Pair {
 };
 
 fn boxIt(int x) -> Pair {
-    return makePair(x);
+    return $makePair(x);
 };
 
 fn main() -> int {
@@ -118,7 +124,7 @@ import {sha_256} from "Crypto" under crypto;
 import {printInt} from "io" under io;
 
 fn hashIt(const uni_string s) -> uni_string {
-    return crypto.sha_256(s);
+    return $crypto.sha_256(s);
 };
 
 fn main() -> int {
@@ -138,7 +144,7 @@ import uni_string from "uni_string";
 import {sha_256} from "Crypto" under crypto;
 
 fn hashIt(const uni_string s) -> uni_string {
-    return crypto.sha_256(s);
+    return $crypto.sha_256(s);
 };
 
 fn fmtLabel() -> uni_string {
@@ -176,9 +182,23 @@ fn main() -> int {
 };
 """
 
+UNSOLD_MAIN = """.needs <std>
+import uni_string from "uni_string";
+import {sha_256} from "Crypto" under crypto;
+
+fn hashIt(const uni_string s) -> uni_string {
+    return crypto.sha_256(s);
+};
+
+fn main() -> int {
+    const uni_string digest = hashIt(uni_string("abc"));
+    return digest.len();
+};
+"""
+
 # Each positive case: (name, main source, expected stdout or None).
 POSITIVE = [
-    ("direct return of a local result", DIRECT_MAIN, None),
+    ("sold return of a local result", DIRECT_MAIN, None),
     ("bind-then-sell a local result", SELL_MAIN, None),
     ("boxing is type-general (user class)", GENERIC_MAIN, None),
     ("local caller still consumes in place", IN_PLACE_MAIN, None),
@@ -191,6 +211,8 @@ POSITIVE = [
 NEGATIVE = [
     ("direct stack construction is not boxed", CONSTRUCT_MAIN,
      ["cannot return stack storage as an owned pointer"]),
+    ("unsold local result is not boxed", UNSOLD_MAIN,
+     ["would heap-box it", "sell it explicitly"]),
 ]
 
 
