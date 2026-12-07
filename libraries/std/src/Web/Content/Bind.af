@@ -1,25 +1,19 @@
 .needs <std>
 import Content from "Web/Content";
-import string from "String";
-import Property, computed from "Utils/Properties";
-import {print} from "String" under str;
+import uni_string from "uni_string";
 
-shared dynamic class Bind {
+shared class Bind {
     private const loan Content context = context;
     private const adr preproces = preprocess;
-    private mutable string name = name;
-    private mutable string value = "None";
-
-    @computed
-    string key = my.name.copy();
-
-    @computed string val = my.value.copy();
+    mutable uni_string key = new uni_string("");
+    mutable uni_string val = new uni_string("None");
 
     Bind init(const adr<Content, any> preprocess, const Content context, const adr name) {
-        const string prefix = new string("{{");
-        const string suffix = new string("}}");
-        const string prefixedName = prefix + my.name;
-        my.name = prefixedName + suffix;
+        const uni_string wrapped = new uni_string("{{");
+        wrapped.append_raw(name);
+        wrapped.append_raw("}}");
+        delete my.key;
+        my.key = $wrapped;
         my.context.bindings.push_back(my);
     };
 
@@ -28,12 +22,21 @@ shared dynamic class Bind {
     // descope must not destroy it or free its shell.
     fn endScope() -> void { return; };
 
-    fn get() -> loan string {
-        return my.value;
+    // The owning Content deletes its Binds explicitly (see
+    // Content.del); `delete` runs this, never the scope exit above.
+    fn del() -> void {
+        if my.key != NULL { delete my.key; };
+        if my.val != NULL { delete my.val; };
+    };
+
+    fn get() -> loan uni_string {
+        return my.val;
     };
 
     void _set(const any value) {
         const adr foo = my.preproces;
-        my.value = new string(foo(my.context, value));
+        const uni_string next = new uni_string(foo(my.context, value));
+        delete my.val;
+        my.val = $next;
     };
 };
