@@ -40,6 +40,16 @@ shared class Object {
     public Object init() {
         return my;
     };
+
+    fn del() -> void {
+        if my._typeName != NULL { delete my._typeName; };
+        if my._fields != NULL { delete my._fields; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
 };
 
 shared safe dynamic class Field {
@@ -51,6 +61,11 @@ shared safe dynamic class Field {
         my.context.set(my.name.cstr(), $initial_value);
         return my;
     };
+
+    // Fields are created and held by the dynamic-class machinery that
+    // defines the property; they are not scope-owned, so a local's
+    // descope must not destroy one.
+    fn endScope() -> void { return; };
 
     public Result get() {
         if my.accessors.has("get") {

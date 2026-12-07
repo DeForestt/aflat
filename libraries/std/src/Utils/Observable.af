@@ -20,4 +20,13 @@ shared class Observable {
         return;
     };
 
+    fn del() -> void {
+        delete my.subscribers;
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
+
 };

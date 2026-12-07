@@ -3,13 +3,24 @@ import unordered_map from "Collections/unordered_map";
 import uni_string from "uni_string";
 import {print} from "io" under io;
 
-// A shared class with owned fields and no hand-written lifecycle: the
-// compiler synthesizes del/endScope, so dropping a Holder must release
-// the map, its contents, and the shell.
+// Shared is the escape hatch from the unique ownership system: the
+// compiler synthesizes no lifecycle for a shared class. A shared class
+// that owns fields manages its own lifetime by hand, the way Result
+// does: del drops the owned fields, endScope runs del and releases
+// the heap allocation. Dropping a Holder must release the map, its
+// contents, and the shell.
 shared class Holder {
     unordered_map::<uni_string, uni_string> m = new unordered_map::<uni_string, uni_string>();
     uni_string name = new uni_string("holder");
     Holder init() { return my; };
+    fn del() -> void {
+        if my.m != NULL { delete my.m; };
+        if my.name != NULL { delete my.name; };
+    };
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
     fn put() {
         const uni_string k = new uni_string("host");
         const uni_string v = new uni_string("x");
@@ -21,8 +32,16 @@ shared class Holder {
     };
 };
 
-// A shared class with a hand-written endScope keeps its own: the
-// synthesized lifecycle must not run alongside it.
+// A shared class may instead declare itself unmanaged with an empty
+// endScope (the Endpoint pattern: instances owned by a registry, not
+// by a scope). That declaration is explicit, and it compiles.
+shared class Unmanaged {
+    uni_string payload = new uni_string("unmanaged");
+    Unmanaged init() { return my; };
+    fn endScope() -> void { return; };
+};
+
+// A hand-written endScope runs exactly once per drop.
 mutable i32 gEndScopeCalls = 0;
 shared class Manual {
     uni_string payload = new uni_string("manual");
@@ -43,12 +62,12 @@ fn check(const adr label, const i64 before, const i64 after, const i32 n) -> boo
 fn main() -> i32 {
     mutable bool ok = true;
 
-    // Stack-form holders: fields drop through the synthesized del.
+    // Stack-form holders: fields drop through the hand-written del.
     const i64 b0 = af_live_bytes();
     for mutable i32 i = 0; i < 2000; i = i + 1 { const let h = Holder(); h.put(); };
     ok = check("stack-form holder", b0, af_live_bytes(), 2000) & ok;
 
-    // Heap holders: fields and shell release through the synthesized
+    // Heap holders: fields and shell release through the hand-written
     // endScope, and values read back out of the map stay correct.
     const uni_string expected = new uni_string("x");
     const i64 b1 = af_live_bytes();
@@ -70,8 +89,11 @@ fn main() -> i32 {
     };
     ok = check("bare map", b2, af_live_bytes(), 2000) & ok;
 
-    // Hand-written endScope: runs exactly once per drop, never doubled
-    // by a synthesized one.
+    // Declared-unmanaged holders construct and drop without cleanup.
+    for mutable i32 i = 0; i < 10; i = i + 1 { const let u = new Unmanaged(); };
+    io.print("ok declared unmanaged: constructed and dropped\n");
+
+    // Hand-written endScope: exactly once per drop.
     for mutable i32 i = 0; i < 2000; i = i + 1 { const let m = new Manual(); };
     if gEndScopeCalls != 2000 {
         io.print(`FAIL manual endScope: ran {gEndScopeCalls} times for 2000 drops\n`);

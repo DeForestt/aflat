@@ -49,6 +49,16 @@ shared class Server {
         return my;
     };
 
+    fn del() -> void {
+        if my.endpoints != NULL { delete my.endpoints; };
+        if my.middlewares != NULL { delete my.middlewares; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
+
     safe fn workers() -> int {
         return my.workerCount;
     };
@@ -91,7 +101,7 @@ shared class Server {
             const let msg = new HTTPMessage(msg_str, true);
             const uni_string method = http.methodToString(msg.method);
             const uni_string endpoint = msg.endpoint.copy();
-            mutable HTTPMessage data = msg;
+            mutable loan HTTPMessage data = msg;
 
             for usize i = 0; i < self.endpoints.count(); i = i + 1 {
                 const EndpointRef ref = self.endpoints.get(i).expect("Endpoint count currupted");

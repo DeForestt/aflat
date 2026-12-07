@@ -1,0 +1,16 @@
+.needs <std>
+import uni_string from "uni_string";
+
+// A shared class that owns class-typed fields but engages no
+// lifecycle at all (no endScope, no del) must not compile: shared
+// classes get no automatic cleanup, so this shape leaks silently.
+// The compiler refuses it and names the remedy.
+shared class Leaky {
+    uni_string payload = new uni_string("leaky");
+    Leaky init() { return my; };
+};
+
+fn main() -> i32 {
+    const let l = new Leaky();
+    return 0;
+};

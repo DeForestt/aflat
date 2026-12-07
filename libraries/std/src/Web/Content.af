@@ -27,6 +27,17 @@ shared class Content {
         return my;
     };
 
+    fn del() -> void {
+        if my.content != NULL { delete my.content; };
+        if my.cleanContent != NULL { delete my.cleanContent; };
+        if my.bindings != NULL { delete my.bindings; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
+
     fn render() -> uni_string {
         my.content = $my.cleanContent;
         mutable string buffer = my.content.copy();

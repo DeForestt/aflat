@@ -29,6 +29,15 @@ shared class JsonSerializable {
         return my;
     };
 
+    fn del() -> void {
+        if my.fields != NULL { delete my.fields; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
+
     fn serialize() -> JSON {
         const let obj = json.Object(new unordered_map::<adr,Box::<JSON>>());
         foreach field in my.fields {

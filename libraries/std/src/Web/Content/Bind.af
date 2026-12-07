@@ -23,6 +23,11 @@ shared dynamic class Bind {
         my.context.bindings.push_back(my);
     };
 
+    // A Bind registers itself into its Content's bindings vector at
+    // init; that registry owns it from then on. The creating local's
+    // descope must not destroy it or free its shell.
+    fn endScope() -> void { return; };
+
     fn get() -> loan string {
         return my.value;
     };

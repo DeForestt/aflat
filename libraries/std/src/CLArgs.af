@@ -78,12 +78,34 @@ shared class Argument {
     fn toString() -> string {
         return `--{my.longName}, -{my.shortName}: {my.description} (default: {my.defaultValue})`;
     };
+
+    fn del() -> void {
+        if my.longName != NULL { delete my.longName; };
+        if my.shortName != NULL { delete my.shortName; };
+        if my.description != NULL { delete my.description; };
+        if my.defaultValue != NULL { delete my.defaultValue; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
 };
 
 // Internal accumulator for parsed arguments before exposing them publicly.
 shared class CLAInternalArgs {
     string tag;
     CLAValue value;
+
+    fn del() -> void {
+        if my.tag != NULL { delete my.tag; };
+        if my.value != NULL { delete my.value; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
 };
 
 /**
@@ -157,6 +179,17 @@ shared class CommandLineArgs {
             i = i + 1;
         };
         return true;
+    };
+
+    fn del() -> void {
+        if my.arguments != NULL { delete my.arguments; };
+        if my.untagedValues != NULL { delete my.untagedValues; };
+        if my.untaggedRawValues != NULL { delete my.untaggedRawValues; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
     };
 
     fn printHelp() -> void {

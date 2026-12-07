@@ -107,6 +107,15 @@ shared safe dynamic class AsyncLock {
         };
         return my.lock.adoptGuard();
     };
+
+    fn del() -> void {
+        delete my.lock;
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
 };
 
 // Represents the outcome from an asynchronous worker execution.
@@ -164,6 +173,8 @@ shared class MProcess signs Thread {
     private Pipe outbox;
 
     public MProcess init(adr foo);
+    void del();
+    void endScope();
     int start(* const any args);
     private Process copy<<=>>();
     public bool input(adr message);
@@ -329,6 +340,16 @@ MProcess init@MProcess(const adr bar){
     my.pid = 0;
     my.inbox = new Pipe();
     my.outbox = new Pipe();
+};
+
+void del@MProcess(){
+    if (my.inbox != NULL) { delete my.inbox; };
+    if (my.outbox != NULL) { delete my.outbox; };
+};
+
+void endScope@MProcess(){
+    my.del();
+    af_free(my);
 };
 
 int start@Process(const adr args){

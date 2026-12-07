@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Runtime checks for the synthesized shared-class lifecycle.
+"""Runtime checks for the shared-class lifecycle contract.
 
-Shared classes without a hand-written del/endScope get both from the
-compiler: del drops the owned fields, endScope runs del and releases
-the heap allocation. The pass program loops stack-form holders, heap
-holders, and bare containers and requires af_live_bytes to stay flat;
-on a compiler without the synthesis every phase grows linearly and
-the program exits non-zero. It also pins that a hand-written endScope
-runs exactly once per drop (never doubled by a synthesized one).
+Shared is the escape hatch from the unique ownership system: the
+compiler synthesizes no lifecycle for shared classes. The pass program
+pins the contract from the author's side: a shared class with a
+hand-written del/endScope (the Result shape) releases its fields and
+shell on drop (af_live_bytes flat over stack-form holders, heap
+holders, and bare containers), a hand-written endScope runs exactly
+once per drop, and a class that declares itself unmanaged with an
+empty endScope compiles as-is. The fail program pins the other side:
+a shared class that owns class-typed fields but engages no lifecycle
+at all must not compile, and the diagnostic must name the remedy.
 Run from anywhere:
 
     python3 test/runtime/shared_lifecycle/run.py
@@ -36,26 +39,29 @@ def annotate(title: str, text: str) -> None:
               flush=True)
 
 
+def build_project(source_name: str, tmp: str) -> subprocess.CompletedProcess:
+    project = Path(tmp)
+    (project / "src").mkdir(parents=True)
+    (project / "bin").mkdir(parents=True)
+    (project / "aflat.cfg").write_text("[build]\nmain = main\n")
+    (project / "src" / "main.af").write_text((SUITE / source_name).read_text())
+    return subprocess.run(
+        [str(AFLAT), "--no-cache", "build"],
+        cwd=project, capture_output=True, text=True)
+
+
 def main() -> int:
     if not AFLAT.exists():
         print(f"aflat binary not found at {AFLAT}")
         return 1
-    source = (SUITE / "main.af").read_text()
     with tempfile.TemporaryDirectory() as tmp:
-        project = Path(tmp)
-        (project / "src").mkdir(parents=True)
-        (project / "bin").mkdir(parents=True)
-        (project / "aflat.cfg").write_text("[build]\nmain = main\n")
-        (project / "src" / "main.af").write_text(source)
-        built = subprocess.run(
-            [str(AFLAT), "--no-cache", "build"],
-            cwd=project, capture_output=True, text=True)
+        built = build_project("main.af", tmp)
         if built.returncode != 0:
             print(f"FAIL main: build failed\n{built.stdout}{built.stderr}")
             annotate("shared_lifecycle build", built.stdout + built.stderr)
             return 1
         ran = subprocess.run(
-            [str(project / "bin" / "a.out")],
+            [str(Path(tmp) / "bin" / "a.out")],
             capture_output=True, text=True)
         print(ran.stdout, end="")
         if ran.returncode != 0:
@@ -64,6 +70,18 @@ def main() -> int:
                      ran.stdout + ran.stderr)
             return 1
     print("PASS main")
+    with tempfile.TemporaryDirectory() as tmp:
+        built = build_project("bad.af", tmp)
+        output = built.stdout + built.stderr
+        if built.returncode == 0:
+            print("FAIL bad: lifecycle-less shared class compiled")
+            annotate("shared_lifecycle negative build", output)
+            return 1
+        if "defines no lifecycle" not in output:
+            print(f"FAIL bad: diagnostic missing from output\n{output}")
+            annotate("shared_lifecycle negative diagnostic", output)
+            return 1
+    print("PASS bad (diagnostic fired)")
     return 0
 
 

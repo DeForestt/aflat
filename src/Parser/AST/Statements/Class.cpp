@@ -208,154 +208,6 @@ bool isPreludeClass(const gen::Class *type) {
   return type != nullptr && type->Ident.rfind("prelude$", 0) == 0;
 }
 
-// Field drops for a synthesized shared-class destructor. Unlike the
-// unique-class builder, a field is dropped only when its type resolves
-// to a class: `any` fields, function-pointer (flex) fields, and other
-// non-class types carry no lifecycle to run, and emitting `delete` for
-// them fails generation outright (the delete operator also requires the
-// std library in scope, which a fieldless drop must not).
-ast::Statement *
-buildAutomaticSharedDestructorBody(gen::CodeGenerator &generator,
-                                   const gen::Class *type, int logicalLine) {
-  asmc::File file;
-  ast::Statement *body = nullptr;
-  for (const auto &field : type->SymbolTable) {
-    if (isPrimitiveType(field.type.typeName) || field.type.isLoan)
-      continue;
-    auto *entry = generator.findType(field.type.typeName, file);
-    auto *fieldClass =
-        entry == nullptr ? nullptr : dynamic_cast<gen::Class *>(*entry);
-    if (fieldClass == nullptr)
-      continue;
-
-    auto *deleteStmt = new ast::Delete();
-    deleteStmt->logicalLine = logicalLine;
-    deleteStmt->ident = "my";
-    deleteStmt->modList.push(field.symbol);
-
-    if (field.local) {
-      body = appendStatement(body, deleteStmt);
-      continue;
-    }
-
-    auto *condition = new ast::Compound();
-    condition->logicalLine = logicalLine;
-    condition->op = ast::NotEqu;
-
-    auto *fieldRef = new ast::Reference();
-    fieldRef->addressOf = false;
-    fieldRef->logicalLine = logicalLine;
-    fieldRef->Ident = "my";
-    fieldRef->modList.push(field.symbol);
-    condition->expr1 = fieldRef;
-
-    auto *nullValue = new ast::Var();
-    nullValue->logicalLine = logicalLine;
-    nullValue->Ident = "NULL";
-    condition->expr2 = nullValue;
-
-    auto *ifStmt = new ast::If();
-    ifStmt->logicalLine = logicalLine;
-    ifStmt->expr = condition;
-    ifStmt->statement = deleteStmt;
-    ifStmt->elseStatement = nullptr;
-    ifStmt->elseIf = nullptr;
-
-    body = appendStatement(body, ifStmt);
-  }
-  return body;
-}
-
-ast::Function *buildAutomaticSharedDestructor(gen::CodeGenerator &generator,
-                                              const gen::Class *type,
-                                              int logicalLine) {
-  auto *body = buildAutomaticSharedDestructorBody(generator, type, logicalLine);
-  if (body == nullptr)
-    body = new ast::Sequence();
-
-  auto *func = new ast::Function();
-  func->logicalLine = logicalLine;
-  func->ident.ident = "del";
-  func->scope = type->declarationOnly ? ast::Private : ast::Public;
-  func->hidden = type->declarationOnly || type->hidden;
-  func->args = nullptr;
-  func->statement = body;
-  func->type.typeName = "void";
-  func->type.size = asmc::QWord;
-  func->useType = func->type;
-  return func;
-}
-
-ast::Function *buildAutomaticEndScopeSignature(int logicalLine) {
-  auto *func = new ast::Function();
-  func->logicalLine = logicalLine;
-  func->ident.ident = "endScope";
-  func->scope = ast::Public;
-  func->args = nullptr;
-  func->statement = nullptr;
-  func->type.typeName = "void";
-  func->type.size = asmc::QWord;
-  func->useType = func->type;
-  return func;
-}
-
-// Shared classes otherwise have no automatic lifecycle: descope emits a
-// call to endScope when the class defines one and emits nothing when it
-// does not, so a shared class that does not hand-write the convention
-// (the way Result does) silently abandons every field it owns when its
-// owning scope exits. The synthesized endScope has exactly the shape of
-// the hand-written ones: run the class's del, then release the
-// allocation. When the class defines no del, the del synthesized beside
-// it (or, if that del is not resolvable from here, the field drops
-// inlined from the shared automatic destructor body) does the field
-// cleanup.
-ast::Function *buildAutomaticEndScope(gen::CodeGenerator &generator,
-                                      const gen::Class *type, int logicalLine) {
-  ast::Statement *body = nullptr;
-  if (type->nameTable["del"] != nullptr) {
-    auto *delCall = new ast::Call();
-    delCall->logicalLine = logicalLine;
-    delCall->ident = "my";
-    delCall->modList.push("del");
-    delCall->Args = links::LinkedList<ast::Expr *>();
-    body = appendStatement(body, delCall);
-  } else {
-    body = appendStatement(
-        body, buildAutomaticSharedDestructorBody(generator, type, logicalLine));
-  }
-
-  // The allocation release only exists where the allocator is in scope:
-  // the low-level prelude classes are generated in a context without
-  // af_free, and their instances are not af_malloc'd values. Dropping
-  // the fields is still safe there; freeing is not expressible.
-  if (generator.nameTable()["af_free"] != nullptr) {
-    auto *myVar = new ast::Var();
-    myVar->logicalLine = logicalLine;
-    myVar->Ident = "my";
-    myVar->modList = links::LinkedList<std::string>();
-
-    auto *freeCall = new ast::Call();
-    freeCall->logicalLine = logicalLine;
-    freeCall->ident = "af_free";
-    freeCall->modList = links::LinkedList<std::string>();
-    freeCall->Args = links::LinkedList<ast::Expr *>();
-    freeCall->Args.push(myVar);
-    body = appendStatement(body, freeCall);
-  }
-
-  auto *func = new ast::Function();
-  func->logicalLine = logicalLine;
-  func->ident.ident = "endScope";
-  func->scope = type->declarationOnly ? ast::Private : ast::Public;
-  func->hidden = type->declarationOnly || type->hidden;
-  func->args = nullptr;
-  func->statement = body;
-  func->type.typeName = "void";
-  func->type.size = asmc::QWord;
-  func->useType = func->type;
-  return func;
-}
-
 ast::Function *buildAutomaticInvalidate(gen::CodeGenerator &generator,
                                         const gen::Class *type,
                                         int logicalLine) {
@@ -822,29 +674,6 @@ gen::GenerationResult const Class::generate(gen::CodeGenerator &generator) {
     type->publicNameTable << *destructor;
   }
 
-  // Imported shared classes get the same signature-only treatment for
-  // both lifecycle methods: descope (endScope) and delete/stack cleanup
-  // (del) in consuming modules resolve through these signatures, while
-  // the bodies are generated in the defining module.
-  if (!type->uniqueType && type->declarationOnly &&
-      this->genericTypes.empty() &&
-      !isConcreteGenericClassName(this->ident.ident) && !isPreludeClass(type)) {
-    if (gen::utils::extract("del", this->statement) == nullptr &&
-        type->nameTable["del"] == nullptr) {
-      auto *destructor = buildAutomaticDestructorSignature(this->logicalLine);
-      destructor->scopeName = type->Ident;
-      type->nameTable << *destructor;
-      type->publicNameTable << *destructor;
-    }
-    if (gen::utils::extract("endScope", this->statement) == nullptr &&
-        type->nameTable["endScope"] == nullptr) {
-      auto *endScope = buildAutomaticEndScopeSignature(this->logicalLine);
-      endScope->scopeName = type->Ident;
-      type->nameTable << *endScope;
-      type->publicNameTable << *endScope;
-    }
-  }
-
   if (type->SymbolTable.head != nullptr)
     type->instanceSize = type->SymbolTable.head->data.byteMod;
   else
@@ -884,29 +713,41 @@ gen::GenerationResult const Class::generate(gen::CodeGenerator &generator) {
     }
   }
 
-  // Shared classes: synthesize the lifecycle the unique path has always
-  // had. A class that hand-writes del and/or endScope (Result's
-  // refcount convention) keeps its own; the nameTable checks also spare
-  // subclasses that inherit either method. The automatic del drops the
-  // owned fields (used by stack cleanup, delete, and field-drop
-  // chaining); the automatic endScope runs that del and releases the
-  // heap allocation, which is the whole of what descope emits for a
-  // shared object.
-  const bool hasExplicitEndScope =
-      gen::utils::extract("endScope", this->statement) != nullptr;
-  if (!type->uniqueType && !isPreludeClass(type) &&
-      (!type->declarationOnly || lazyConcreteGenericMethods)) {
-    if (!hasExplicitDestructor && type->nameTable["del"] == nullptr) {
-      if (auto *destructor = buildAutomaticSharedDestructor(
-              generator, type, this->logicalLine)) {
-        file << generator.GenSTMT(destructor);
-      }
+  // Shared is the escape hatch from the unique ownership system: the
+  // compiler synthesizes no lifecycle for shared classes, and descope
+  // emits nothing for one that does not hand-write endScope. But a
+  // shared class that owns class-typed fields and engages no lifecycle
+  // at all (no endScope, no del, neither written nor inherited) leaks
+  // those fields at every scope exit, silently. Refuse that shape at
+  // compile time: the author either manages the lifetime or declares
+  // the class unmanaged with an empty endScope.
+  if (!type->uniqueType && !isConcreteGenericClassName(this->ident.ident) &&
+      !isPreludeClass(type) &&
+      gen::utils::extract("endScope", this->statement) == nullptr &&
+      !hasExplicitDestructor && type->nameTable["endScope"] == nullptr &&
+      type->nameTable["del"] == nullptr) {
+    asmc::File scratch;
+    std::string ownedFields;
+    for (const auto &field : type->SymbolTable) {
+      if (isPrimitiveType(field.type.typeName) || field.type.isLoan)
+        continue;
+      auto *entry = generator.findType(field.type.typeName, scratch);
+      auto *fieldClass =
+          entry == nullptr ? nullptr : dynamic_cast<gen::Class *>(*entry);
+      if (fieldClass == nullptr)
+        continue;
+      if (!ownedFields.empty())
+        ownedFields += ", ";
+      ownedFields += field.symbol;
     }
-    if (!hasExplicitEndScope && type->nameTable["endScope"] == nullptr) {
-      if (auto *endScope =
-              buildAutomaticEndScope(generator, type, this->logicalLine)) {
-        file << generator.GenSTMT(endScope);
-      }
+    if (!ownedFields.empty()) {
+      generator.alert(
+          "shared class `" + this->ident.ident + "` owns class-typed fields (" +
+          ownedFields +
+          ") but defines no lifecycle: shared classes get no automatic "
+          "cleanup, so these fields leak at every scope exit. Implement "
+          "`endScope` (and `del`), or declare the class unmanaged with "
+          "an empty `endScope`.");
     }
   }
 
