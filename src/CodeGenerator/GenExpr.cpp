@@ -152,8 +152,8 @@ static void ensureUniStringFormatFunction(gen::CodeGenerator &generator,
   OutputFile << generator.GenSTMT(imp);
   generator.scope() = saveScope;
   if (generator.nameTable()["uni_string._fUCstr"] == nullptr)
-    generator.alert("Cannot Find Function: uni_string._fUCstr", true,
-                    __FILE__, __LINE__);
+    generator.alert("Cannot Find Function: uni_string._fUCstr", true, __FILE__,
+                    __LINE__);
 }
 
 static std::string inferMapElementType(gen::CodeGenerator &generator,
@@ -1272,8 +1272,7 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
       // local call's result so format expressions keep that shape --
       // except when the destination is itself stack-local (a local
       // return or local binding), which requires the stack value.
-      if (!preferLocalReturn &&
-          output.storageOrigin == StorageOrigin::Stack &&
+      if (!preferLocalReturn && output.storageOrigin == StorageOrigin::Stack &&
           output.needsDrop && output.transferable &&
           output.stackCleanupNodeOffset != 0)
         this->heapBox(output, OutputFile);

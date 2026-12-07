@@ -690,11 +690,12 @@ void gen::CodeGenerator::heapBox(Expr &expr, asmc::File &file) {
   auto *objectType = entry == nullptr ? nullptr : *entry;
   auto *unionType = dynamic_cast<gen::Union *>(objectType);
   auto *classType = dynamic_cast<gen::Class *>(objectType);
-  const int bytes = unionType != nullptr
-                        ? unionType->largestSize + 4
-                        : (classType != nullptr
-                               ? classType->instanceSize
-                               : (objectType == nullptr ? 0 : objectType->size));
+  const int bytes =
+      unionType != nullptr
+          ? unionType->largestSize + 4
+          : (classType != nullptr
+                 ? classType->instanceSize
+                 : (objectType == nullptr ? 0 : objectType->size));
   if (bytes <= 0)
     alert("cannot determine the storage size of type " + expr.type, true,
           __FILE__, __LINE__);
@@ -741,8 +742,7 @@ void gen::CodeGenerator::heapBox(Expr &expr, asmc::File &file) {
   // for the consumer. Leaving it in a frame slot instead would break
   // consumers that copy the access into another slot (a slot-to-slot
   // mov is not encodable).
-  file << memMove("-" + std::to_string(sourceSlot) + "(%rbp)", "%rax",
-                  bytes);
+  file << memMove("-" + std::to_string(sourceSlot) + "(%rbp)", "%rax", bytes);
   // The box now owns the object's contents; disable the stack original's
   // cleanup record so its owner does not drop them a second time.
   file << emitStackCleanupTransfer(expr);
