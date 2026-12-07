@@ -1,0 +1,57 @@
+.needs <std>
+.needs <server>
+.needs <Async.gs>
+import Server from "HTTP/Server";
+import AsyncEndpoint from "HTTP/Endpoint";
+import HTTPMethod, HTTPMessage, HTTPResponse from "HTTP";
+import result from "Utils/result";
+import Error from "Utils/Error";
+import uni_string from "uni_string";
+import {accept, reject} from "Utils/result" under res;
+
+// Async fixture: handlers are async functions returning
+// result::<HTTPResponse>, served by listenAsync. The server is
+// bounded with setMaxConnections so it exits once the harness has
+// made its requests.
+
+// Echo: suspends on the socket read already done by the transport,
+// then answers with the request body. No await inside the handler.
+async fn echoAsync(const Server server, const HTTPMessage message, const uni_string path) -> result::<HTTPResponse> {
+    return res.accept::<HTTPResponse>(new HTTPResponse(message.body.cstr(), "200", "OK"));
+};
+
+// Wait: suspends on a timer inside the handler before answering.
+async fn waitAsync(const Server server, const HTTPMessage message, const uni_string path) -> result::<HTTPResponse> {
+    pause beginTimer(30);
+    return res.accept::<HTTPResponse>(new HTTPResponse("waited", "200", "OK"));
+};
+
+// Instant: pure computation, completes WITHOUT ever suspending.
+// This is the finding-#33 tripwire: awaiting an async function whose
+// result is produced synchronously must still hand back a valid
+// result to the dispatcher.
+async fn instantAsync(const Server server, const HTTPMessage message, const uni_string path) -> result::<HTTPResponse> {
+    mutable i32 x = 0;
+    for mutable i32 i = 0; i < 100; i = i + 1 {
+        x = x + i;
+    };
+    const uni_string body = `instant {x}`;
+    return res.accept::<HTTPResponse>(new HTTPResponse(body.cstr(), "200", "OK"));
+};
+
+// Failure: the handler rejects; dispatch renders the error as a 500.
+async fn failAsync(const Server server, const HTTPMessage message, const uni_string path) -> result::<HTTPResponse> {
+    return res.reject::<HTTPResponse>(new Error("intentional async handler failure"));
+};
+
+fn main() -> i32 {
+    const let server = new Server(18081, 1);
+    const let __e1 = new AsyncEndpoint(echoAsync, server, "/echo", HTTPMethod.POST);
+    const let __e2 = new AsyncEndpoint(waitAsync, server, "/wait", HTTPMethod.GET);
+    const let __e3 = new AsyncEndpoint(instantAsync, server, "/instant", HTTPMethod.GET);
+    const let __e4 = new AsyncEndpoint(failAsync, server, "/fail", HTTPMethod.GET);
+    // 6 harness requests + 1 for the harness's readiness probe connection.
+    server.setMaxConnections(7);
+    server.listenAsync();
+    return 0;
+};

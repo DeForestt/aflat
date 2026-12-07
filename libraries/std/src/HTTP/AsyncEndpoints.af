@@ -1,0 +1,133 @@
+.needs <std>
+.needs <Async.gs>
+import AsyncEndpoint from "HTTP/Endpoint";
+import vector from "Collections/Vector";
+import Server from "HTTP/Server";
+import uni_string from "uni_string";
+import HTTPMethod from "HTTP";
+import HTTPHeader, HTTPResponse, HTTPMessage from "HTTP";
+import result from "Utils/result";
+
+// Async sugar classes for registering async handlers the decorator
+// way: the same verb names and the same `: GET("/path", [metadata])`
+// annotation shape as HTTP/Endpoints, but each class signs
+// AsyncEndpoint, so the handler is an async function and the server
+// must be served with listenAsync(). Import the verbs from here
+// instead of HTTP/Endpoints to get the async kind; the two modules'
+// classes are distinct types (module, name) and can coexist in one
+// program, with each serve path answering only its own kind.
+// Dispatch (_callAsync) is inherited from AsyncEndpoint: the stored
+// handler is awaited and its owned result::<HTTPResponse> is what
+// the dispatcher renders.
+
+shared class GET signs AsyncEndpoint {
+    GET init(const any<Server, HTTPMessage, uni_string> imp, const Server context, const uni_string &&path, * const vector::<uni_string> &&metadata) {
+        if metadata != NULL {
+            my.metadata = $metadata;
+        };
+        my.method = HTTPMethod.GET;
+        context.addAsyncEndpoint(my);
+        return my;
+    };
+
+    // Owned by the Server it registers with (init calls
+    // context.addAsyncEndpoint(my)), like Endpoint: the
+    // constructing local's descope must not destroy it.
+    fn endScope() -> void { return; };
+};
+
+shared class POST signs AsyncEndpoint {
+    POST init(const any<Server, HTTPMessage, uni_string> imp, const Server context, const uni_string &&path, * const vector::<uni_string> &&metadata) {
+        if metadata != NULL {
+            my.metadata = $metadata;
+        };
+        my.method = HTTPMethod.POST;
+        context.addAsyncEndpoint(my);
+        return my;
+    };
+
+    // Owned by the Server it registers with (init calls
+    // context.addAsyncEndpoint(my)), like Endpoint: the
+    // constructing local's descope must not destroy it.
+    fn endScope() -> void { return; };
+};
+
+shared class PUT signs AsyncEndpoint {
+    PUT init(const any<Server, HTTPMessage, uni_string> imp, const Server context, const uni_string &&path, * const vector::<uni_string> &&metadata) {
+        if metadata != NULL {
+            my.metadata = $metadata;
+        };
+        my.method = HTTPMethod.PUT;
+        context.addAsyncEndpoint(my);
+        return my;
+    };
+
+    // Owned by the Server it registers with (init calls
+    // context.addAsyncEndpoint(my)), like Endpoint: the
+    // constructing local's descope must not destroy it.
+    fn endScope() -> void { return; };
+};
+
+shared class DELETE signs AsyncEndpoint {
+    DELETE init(const any<Server, HTTPMessage, uni_string> imp, const Server context, const uni_string &&path, * const vector::<uni_string> &&metadata) {
+        if metadata != NULL {
+            my.metadata = $metadata;
+        };
+        my.method = HTTPMethod.DELETE;
+        context.addAsyncEndpoint(my);
+        return my;
+    };
+
+    // Owned by the Server it registers with (init calls
+    // context.addAsyncEndpoint(my)), like Endpoint: the
+    // constructing local's descope must not destroy it.
+    fn endScope() -> void { return; };
+};
+
+shared class PATCH signs AsyncEndpoint {
+    PATCH init(const any<Server, HTTPMessage, uni_string> imp, const Server context, const uni_string &&path, * const vector::<uni_string> &&metadata) {
+        if metadata != NULL {
+            my.metadata = $metadata;
+        };
+        my.method = HTTPMethod.PATCH;
+        context.addAsyncEndpoint(my);
+        return my;
+    };
+
+    // Owned by the Server it registers with (init calls
+    // context.addAsyncEndpoint(my)), like Endpoint: the
+    // constructing local's descope must not destroy it.
+    fn endScope() -> void { return; };
+};
+
+shared class OPTIONS signs AsyncEndpoint {
+    OPTIONS init(const any<Server, HTTPMessage, uni_string> imp, const Server context, const uni_string &&path, * const vector::<uni_string> &&metadata) {
+        if metadata != NULL {
+            my.metadata = $metadata;
+        };
+        my.method = HTTPMethod.OPTIONS;
+        context.addAsyncEndpoint(my);
+        return my;
+    };
+
+    // Owned by the Server it registers with (init calls
+    // context.addAsyncEndpoint(my)), like Endpoint: the
+    // constructing local's descope must not destroy it.
+    fn endScope() -> void { return; };
+};
+
+shared class HEAD signs AsyncEndpoint {
+    HEAD init(const any<Server, HTTPMessage, uni_string> imp, const Server context, const uni_string &&path, * const vector::<uni_string> &&metadata) {
+        if metadata != NULL {
+            my.metadata = $metadata;
+        };
+        my.method = HTTPMethod.HEAD;
+        context.addAsyncEndpoint(my);
+        return my;
+    };
+
+    // Owned by the Server it registers with (init calls
+    // context.addAsyncEndpoint(my)), like Endpoint: the
+    // constructing local's descope must not destroy it.
+    fn endScope() -> void { return; };
+};

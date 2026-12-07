@@ -1,7 +1,8 @@
 .needs <std>
 .needs <asm>
+.needs <Async.gs>
 import Socket from "Socket";
-import {listenTcp, accept, read, writeAll, deadline} from "Socket" under net;
+import {listenTcp, accept, read, readAsync, writeAll, deadline} from "Socket" under net;
 import {len} from "strings" under str;
 import {toInt} from "io" under io;
 
@@ -189,6 +190,64 @@ unique class RequestBuffer {
             };
         };
     };
+
+    // Async twin of receive(): identical framing, limits, and deadline
+    // behavior, but each socket wait suspends the current task instead
+    // of occupying a worker thread.
+    async fn receiveAsync(const int client, const TransportOptions options) -> int {
+        int capacity = options.initialBytes;
+        if capacity < 1024 { capacity = 1024; };
+        if capacity > options.maxHeaderBytes { capacity = options.maxHeaderBytes; };
+        if capacity > options.maxRequestBytes { capacity = options.maxRequestBytes; };
+        const int allocBytes = capacity + 1;
+        my.bytes = af_malloc(allocBytes as wrap usize);
+        if my.bytes == NULL return -500;
+        int used = 0;
+        int scan = 0;
+        int expected = -1;
+        const long end = net.deadline(options.timeoutMs);
+        while true {
+            if (expected >= 0) & (used >= expected) {
+                const adr terminator = my.bytes + expected;
+                terminator =: '\0';
+                return 200;
+            };
+            if (expected < 0) & (used >= options.maxHeaderBytes) return -431;
+            if used == capacity {
+                int next = capacity * 2;
+                if next > options.maxRequestBytes { next = options.maxRequestBytes; };
+                if (expected < 0) & (next > options.maxHeaderBytes) { next = options.maxHeaderBytes; };
+                if next <= capacity return -413;
+                const int grownBytes = next + 1;
+                const adr grown = af_realloc(my.bytes, grownBytes as wrap usize);
+                if grown == NULL return -500;
+                my.bytes = grown;
+                capacity = next;
+            };
+            int available = capacity - used;
+            if (expected >= 0) & (available > expected - used) { available = expected - used; };
+            const adr cursor = my.bytes + used;
+            const int count = await net.readAsync(client, cursor, available, end);
+            if count == -110 return -408;
+            if count < 0 return 0; // disconnected or unreadable peer
+            if count == 0 {
+                if used == 0 return 0;
+                return -400;
+            };
+            used = used + count;
+            if (expected < 0) {
+                while scan + 3 < used {
+                    if (byteAt(my.bytes, scan) == '\r') & (byteAt(my.bytes, scan + 1) == '\n') &
+                    (byteAt(my.bytes, scan + 2) == '\r') & (byteAt(my.bytes, scan + 3) == '\n') {
+                        expected = requestLength(my.bytes, scan + 4, options.maxRequestBytes);
+                        if (expected < 0) return expected;
+                        break;
+                    };
+                    scan = scan + 1;
+                };
+            };
+        };
+    };
 };
 
 private fn errorResponse(const int status) -> adr {
@@ -326,6 +385,14 @@ export fn serveSyncConfigured(const int port, const adr handler, const adr data,
         accepted = accepted + 1;
     };
     return 0;
+};
+
+// The canned response bytes for a transport-level rejection status
+// (the negative codes RequestBuffer.receive returns). Shared with the
+// Server module's async serve path, whose rejected connections never
+// reach dispatch.
+export fn transportStatusResponse(const int status) -> adr {
+    return errorResponse(status);
 };
 
 fn serve_pool_limits(const int port, const adr handler, const adr data, const int workers, const int maxBytes, const int timeoutMs) -> int {

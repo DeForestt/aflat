@@ -2,6 +2,7 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include <errno.h>
+#include <limits.h>
 #include <poll.h>
 #include <pthread.h>
 #include <stddef.h>
@@ -418,6 +419,7 @@ struct af_timer {
 
 #define AF_IO_OP_READ 0
 #define AF_IO_OP_WRITE 1
+#define AF_IO_OP_POLL 2
 
 struct af_io_operation {
   af_task *task;
@@ -580,6 +582,26 @@ static void af_io_complete(af_io_operation *operation, int result);
 
 static void *af_io_operation_run(void *opaque) {
   af_io_operation *operation = opaque;
+  if (operation->opcode == AF_IO_OP_POLL) {
+    /* length carries the poll event mask, offset the timeout in
+       milliseconds (negative waits forever). Completes with the
+       revents mask, -ETIMEDOUT on timeout, or -errno. */
+    struct pollfd entry;
+    entry.fd = operation->descriptor;
+    entry.events = (short)operation->length;
+    entry.revents = 0;
+    int timeout = operation->offset > INT_MAX ? INT_MAX
+                  : operation->offset < 0   ? -1
+                                            : (int)operation->offset;
+    int ready;
+    do {
+      ready = poll(&entry, 1, timeout);
+    } while (ready < 0 && errno == EINTR);
+    af_io_complete(operation, ready < 0    ? -errno
+                              : ready == 0 ? -ETIMEDOUT
+                                           : (int)entry.revents);
+    return NULL;
+  }
   size_t length = operation->length > UINT32_MAX
                       ? UINT32_MAX
                       : (size_t)operation->length;
@@ -1409,7 +1431,7 @@ static int af_io_begin(int64_t descriptor, void *buffer, int64_t length,
   task->pending_io = operation;
   pthread_mutex_unlock(&task->mutex);
 
-  int error = buffer == NULL || length < 0
+  int error = length < 0 || (opcode != AF_IO_OP_POLL && buffer == NULL)
                   ? -EINVAL
                   : af_io_launch(operation);
   if (error != 0)
@@ -1427,6 +1449,16 @@ AF_ENTRY int af_io_write_begin(int64_t descriptor, const void *buffer,
                                int64_t length, int64_t offset, void **output) {
   return af_io_begin(descriptor, (void *)buffer, length, offset, output,
                      AF_IO_OP_WRITE);
+}
+
+/* Suspend the current task until the descriptor signals one of the
+   requested poll events (POLLIN/POLLOUT mask values), the timeout in
+   milliseconds elapses (negative waits forever), or an error occurs.
+   The operation result is the revents mask, -ETIMEDOUT, or -errno. */
+AF_ENTRY int af_io_poll_begin(int64_t descriptor, int64_t events,
+                              int64_t timeout_ms, void **output) {
+  return af_io_begin(descriptor, NULL, events, timeout_ms, output,
+                     AF_IO_OP_POLL);
 }
 
 AF_ENTRY int64_t af_io_operation_result(void *opaque) {
