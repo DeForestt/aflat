@@ -58,8 +58,7 @@ gen::GenerationResult const DecAssign::generate(gen::CodeGenerator &generator) {
           parse::PRIMITIVE_TYPES.find(dec->type.typeName) ==
               parse::PRIMITIVE_TYPES.end() &&
           dec->type.typeName != "any" &&
-          !(dec->type.typeName.find("~") != std::string::npos &&
-            dec->type.typeName.find("<") == std::string::npos)) {
+          !gen::utils::isEncodedFunctionPointerTypeName(dec->type.typeName)) {
         generator.getType(dec->type.typeName, file);
       }
 
@@ -190,8 +189,7 @@ gen::GenerationResult const DecAssign::generate(gen::CodeGenerator &generator) {
         dec->type.typeName = expr.type;
         dec->type.size = expr.size;
         dec->type.opType = expr.op;
-        if (expr.type.find("~") != std::string::npos &&
-            expr.type.find("<") == std::string::npos) {
+        if (gen::utils::isEncodedFunctionPointerTypeName(expr.type)) {
           // find the type in TypeList
           auto t = generator.TypeList()[expr.type];
           if (t == nullptr)

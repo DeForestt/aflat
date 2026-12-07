@@ -630,8 +630,7 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
                     true, __FILE__, __LINE__);
             }
           } else {
-            if (ident.find("~") != std::string::npos &&
-                ident.find("<") == std::string::npos) {
+            if (gen::utils::isEncodedFunctionPointerTypeName(ident)) {
               output.access = "$8";
               output.type = "int";
               output.size = asmc::DWord;
@@ -770,7 +769,15 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
         output = this->GenExpr(tempVar, OutputFile);
       } else if (nameTable()[ident] != nullptr) {
         auto func = nameTable()[ident];
-        auto typeName = func->type.typeName + "~";
+        // An async function's value returns a task handle, matching the
+        // return type Function::toExpr synthesizes for its calls --
+        // without the wrapper, the value could not be assigned to a
+        // flex variable declared with the task<...> return type that
+        // awaiting it requires.
+        const std::string returnTypeName =
+            func->isAsync ? "task<" + func->type.typeName + ">"
+                          : func->type.typeName;
+        auto typeName = returnTypeName + "~";
         for (auto arg : func->argTypes) {
           typeName += arg.typeName + "__af_fp_arg__";
         }
@@ -779,7 +786,9 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
         typeName += "~";
 
         auto newType = new ast::Type(typeName, asmc::QWord);
-        newType->fPointerArgs.returnType = new ast::Type(func->type);
+        newType->fPointerArgs.returnType =
+            func->isAsync ? new ast::Type(returnTypeName, asmc::QWord)
+                          : new ast::Type(func->type);
         newType->fPointerArgs.argTypes = func->argTypes;
         newType->fPointerArgs.isFPointer = true;
         newType->fPointerArgs.requiredArgs = func->req;

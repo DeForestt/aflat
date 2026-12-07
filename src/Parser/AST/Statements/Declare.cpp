@@ -56,8 +56,7 @@ gen::GenerationResult const Declare::generate(gen::CodeGenerator &generator) {
   if (parse::PRIMITIVE_TYPES.find(this->type.typeName) ==
           parse::PRIMITIVE_TYPES.end() &&
       this->type.typeName != "any" && this->type.typeName != "let" &&
-      !(this->type.typeName.find("~") != std::string::npos &&
-        this->type.typeName.find("<") == std::string::npos)) {
+      !gen::utils::isEncodedFunctionPointerTypeName(this->type.typeName)) {
     resolvedEntry = generator.getType(this->type.typeName, file);
   }
 

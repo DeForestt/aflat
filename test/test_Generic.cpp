@@ -830,3 +830,130 @@ TEST_CASE("generic argument inference does not consume an owned argument",
 
   REQUIRE(result);
 }
+
+TEST_CASE("flex type with task return can be declared in every position",
+          "[generics][function-pointer][flex][task]") {
+  namespace fs = std::filesystem;
+  const auto dir = fs::path("tmp/flex_task_positions");
+  fs::remove_all(dir);
+  fs::create_directories(dir);
+  const auto source = dir / "flex_task_positions.af";
+  const auto output = dir / "flex_task_positions.s";
+  std::ofstream ofs(source);
+  ofs << ".needs <std>\n";
+  ofs << ".needs <Async.gs>\n";
+  ofs << "import result from \"Utils/result\";\n";
+  ofs << "fn makeResult(int v) -> local result::<int> {\n";
+  ofs << "    return result::<int>->Ok(v);\n";
+  ofs << "};\n";
+  ofs << "async fn handle(int x, int y) -> local result::<int> {\n";
+  ofs << "    const local let r = makeResult(x + y);\n";
+  ofs << "    return $r;\n";
+  ofs << "};\n";
+  // The task<...> flex type appears as a contract field, as a
+  // constructor parameter, and as a local inside an async function --
+  // the three positions the async HTTP Endpoint needs.
+  ofs << "shared class AsyncDispatcher {\n";
+  ofs << "    contract {\n";
+  ofs << "        const task<result::<int>><int, int> handler = $handler;\n";
+  ofs << "    };\n";
+  ofs << "    AsyncDispatcher init(const task<result::<int>><int, int> "
+         "handler) {\n";
+  ofs << "        return my;\n";
+  ofs << "    };\n";
+  ofs << "    async fn dispatch(int x, int y) -> result::<int> {\n";
+  ofs << "        const task<result::<int>><int, int> h = my.handler;\n";
+  ofs << "        return await h(x, y);\n";
+  ofs << "    };\n";
+  ofs << "};\n";
+  ofs << "async fn main() -> int {\n";
+  ofs << "    let d = new AsyncDispatcher(handle);\n";
+  ofs << "    mutable result::<int> r;\n";
+  ofs << "    r = await d.dispatch(20, 22);\n";
+  ofs << "    if r.isOk() return 0;\n";
+  ofs << "    return 1;\n";
+  ofs << "};\n";
+  ofs.close();
+
+  const bool result =
+      build(source.string(), output.string(), cfg::Mutability::Strict, false);
+  fs::remove_all(dir);
+
+  REQUIRE(result);
+}
+
+TEST_CASE("flex type with task return can be a plain parameter and local",
+          "[generics][function-pointer][flex][task]") {
+  namespace fs = std::filesystem;
+  const auto dir = fs::path("tmp/flex_task_param_local");
+  fs::remove_all(dir);
+  fs::create_directories(dir);
+  const auto source = dir / "flex_task_param_local.af";
+  const auto output = dir / "flex_task_param_local.s";
+  std::ofstream ofs(source);
+  ofs << ".needs <Async.gs>\n";
+  ofs << "async fn work(int x) -> int { return x + 1; };\n";
+  ofs << "fn apply(task<int><int> f, int x) -> int { return 0; };\n";
+  ofs << "async fn run_it(int x) -> int {\n";
+  ofs << "    const task<int><int> f = work;\n";
+  ofs << "    return await f(x);\n";
+  ofs << "};\n";
+  ofs << "fn main() -> int { return apply(work, 1); };\n";
+  ofs.close();
+
+  const bool result =
+      build(source.string(), output.string(), cfg::Mutability::Strict, false);
+  fs::remove_all(dir);
+
+  REQUIRE(result);
+}
+
+TEST_CASE("flex type can be used as a template argument with a task return",
+          "[generics][function-pointer][flex][task]") {
+  namespace fs = std::filesystem;
+  const auto dir = fs::path("tmp/flex_task_template_argument");
+  fs::remove_all(dir);
+  fs::create_directories(dir);
+  const auto source = dir / "flex_task_template_argument.af";
+  const auto output = dir / "flex_task_template_argument.s";
+  std::ofstream ofs(source);
+  ofs << ".needs <std>\n";
+  ofs << "import vector from \"Collections/Vector\";\n";
+  ofs << "async fn work(int x) -> int { return x + 1; };\n";
+  ofs << "fn main() -> int {\n";
+  ofs << "    vector::<task<int><int>> v = new vector::<task<int><int>>();\n";
+  ofs << "    return 0;\n";
+  ofs << "};\n";
+  ofs.close();
+
+  const bool result =
+      build(source.string(), output.string(), cfg::Mutability::Strict, false);
+  fs::remove_all(dir);
+
+  REQUIRE(result);
+}
+
+TEST_CASE("flex type arguments and return type can be templated types",
+          "[generics][function-pointer][flex]") {
+  namespace fs = std::filesystem;
+  const auto dir = fs::path("tmp/flex_templated_parts");
+  fs::remove_all(dir);
+  fs::create_directories(dir);
+  const auto source = dir / "flex_templated_parts.af";
+  const auto output = dir / "flex_templated_parts.s";
+  std::ofstream ofs(source);
+  ofs << ".needs <std>\n";
+  ofs << "import vector from \"Collections/Vector\";\n";
+  ofs << "import result from \"Utils/result\";\n";
+  ofs << "fn first(vector::<int> v) -> int { return 0; };\n";
+  ofs << "fn applyVec(int<vector::<int>> f) -> int { return 0; };\n";
+  ofs << "fn applyRes(result::<int><int> f) -> int { return 0; };\n";
+  ofs << "fn main() -> int { return applyVec(first); };\n";
+  ofs.close();
+
+  const bool result =
+      build(source.string(), output.string(), cfg::Mutability::Strict, false);
+  fs::remove_all(dir);
+
+  REQUIRE(result);
+}

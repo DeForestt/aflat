@@ -1,0 +1,39 @@
+.needs <std>
+.needs <Async.gs>
+
+import {print} from "io" under io;
+
+// A flex (function-pointer) value whose return type is the compiler-
+// synthesized task<...>: an async handler stored in a class contract
+// field, passed in as a constructor parameter, read back into a flex
+// local, and awaited at dispatch. Before the flex/library fix none of
+// these positions parsed outside a program build -- the task<...>
+// spelling was synthesized as a string and never registered as a type.
+
+async fn doubleIt(int x) -> int {
+    return x * 2;
+};
+
+shared class Dispatcher {
+    contract {
+        const task<int><int> handler = $handler;
+    };
+    Dispatcher init(const task<int><int> handler) {
+        return my;
+    };
+    async fn dispatch(int x) -> int {
+        const task<int><int> h = my.handler;
+        return await h(x);
+    };
+};
+
+async fn main() -> int {
+    let d = new Dispatcher(doubleIt);
+    const int result = await d.dispatch(21);
+    if result == 42 {
+        io.print("flex task handler ok\n");
+        return 0;
+    };
+    io.print("flex task handler FAILED\n");
+    return 1;
+};

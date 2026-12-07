@@ -1,0 +1,32 @@
+.needs <std>
+.needs <Async.gs>
+
+import result from "Utils/result";
+
+// The library-mode half of the contract: this module is compiled
+// standalone (`aflat library_module.af -o library_module.s`), the way
+// stdlib modules are built, and declares the Endpoint-shaped flex
+// type -- a task<result<...>> handler -- in a contract field, a
+// constructor parameter, and a local inside an async dispatch method.
+
+fn makeResult(int v) -> local result::<int> {
+    return result::<int>->Ok(v);
+};
+
+async fn handle(int x, int y) -> local result::<int> {
+    const local let r = makeResult(x + y);
+    return $r;
+};
+
+shared class AsyncDispatcher {
+    contract {
+        const task<result::<int>><int, int> handler = $handler;
+    };
+    AsyncDispatcher init(const task<result::<int>><int, int> handler) {
+        return my;
+    };
+    async fn dispatch(int x, int y) -> result::<int> {
+        const task<result::<int>><int, int> h = my.handler;
+        return await h(x, y);
+    };
+};

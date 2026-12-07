@@ -149,8 +149,7 @@ asmc::File gen::CodeGenerator::GenArgs(ast::Statement *STMT,
       if (parse::PRIMITIVE_TYPES.find(arg->type.typeName) ==
               parse::PRIMITIVE_TYPES.end() &&
           arg->ident != "my" && arg->type.typeName != "any" &&
-          !(arg->type.typeName.find("~") != std::string::npos &&
-            arg->type.typeName.find("<") == std::string::npos)) {
+          !gen::utils::isEncodedFunctionPointerTypeName(arg->type.typeName)) {
         this->getType(arg->type.typeName, OutputFile);
       }
 
