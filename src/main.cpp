@@ -1480,6 +1480,12 @@ static std::string sanitizeGenerics(const std::string &input) {
         genericDepth--;
       } else if (c == ',' && genericDepth > 0) {
         result += "__std__generic__separator__";
+      } else if (c == '~') {
+        // Flex (function-pointer) type names encode their argument
+        // list between '~' separators; the assembler rejects '~' in
+        // symbol names, so an instantiated generic over a flex type
+        // (vector::<int<int, int>>) would not assemble.
+        result += "__std__flex__sep__";
       } else if (c == '&') {
         result += "__std__loan__";
       } else if (c != ' ') {

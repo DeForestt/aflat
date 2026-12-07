@@ -40,6 +40,13 @@ using GenericNameConstruct = std::tuple<std::string, std::vector<std::string>>;
 std::tuple<std::string, std::vector<std::string>>
 parseGenericName(const std::string &name, CodeGenerator &generator);
 
+// True when a type name is an encoded flex (function-pointer) type:
+// `Ret~Arg1__af_fp_arg__Arg2~`. The separators are the '~' characters
+// at angle-bracket depth 0 -- a templated return or argument type
+// (task<int>, vector<int>) carries its own brackets, so a plain
+// "contains '~' but no '<'" test misses exactly those flex types.
+bool isEncodedFunctionPointerTypeName(const std::string &name);
+
 // Render source text as the compiler instantiated it: every template
 // parameter name in `genericMap` is replaced by its concrete type.
 // Replacement is textual and word-boundary based (longest parameter

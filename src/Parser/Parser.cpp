@@ -124,6 +124,13 @@ struct Parser::Impl {
                             std::vector<bool> &readOnly);
   ast::Type parseFPointerType(links::LinkedList<lex::Token *> &tokens,
                               const std::string typeName);
+  bool consumeAngleClose(links::LinkedList<lex::Token *> &tokens);
+  std::string resolveTaskWrapper(links::LinkedList<lex::Token *> &tokens,
+                                 const std::string &baseName);
+  std::string parseNestedTypeName(links::LinkedList<lex::Token *> &tokens,
+                                  int lineCount);
+  ast::Type parseDeclaredType(links::LinkedList<lex::Token *> &tokens,
+                              const std::string &baseName, int lineCount);
   ast::ConditionalExpr *parseCondition(links::LinkedList<lex::Token *> &tokens);
   std::vector<std::string>
   parseTemplateTypeList(links::LinkedList<lex::Token *> &tokens, int lineCount);
@@ -301,7 +308,22 @@ std::string parse::Parser::Impl::resolveWrittenType(const std::string &written,
   }
   const auto lt = name.find('<');
   if (lt != std::string::npos) {
-    const auto gt = name.rfind('>');
+    // Find the '>' that matches this '<', not the last '>' in the
+    // string: a flex (function-type) encoding carries a suffix after a
+    // templated component -- `task<int>~int~` is the flex type whose
+    // return type is task<int>, and `int~vector<int>~` has a templated
+    // argument -- and dropping everything past the final '>' mangles
+    // the name into one no type is registered under.
+    size_t gt = std::string::npos;
+    int depth = 0;
+    for (size_t i = lt; i < name.size(); ++i) {
+      if (name[i] == '<')
+        ++depth;
+      else if (name[i] == '>' && --depth == 0) {
+        gt = i;
+        break;
+      }
+    }
     if (gt == std::string::npos || gt <= lt)
       return written;
     const std::string base = resolveWrittenType(name.substr(0, lt), line);
@@ -313,6 +335,8 @@ std::string parse::Parser::Impl::resolveWrittenType(const std::string &written,
       out += resolveWrittenType(args[i], line);
     }
     out += ">";
+    if (gt + 1 < name.size())
+      out += resolveWrittenType(name.substr(gt + 1), line);
     return out;
   }
   if (name.find('$') != std::string::npos)
@@ -775,6 +799,7 @@ parse::Parser::Impl::parseStmt(links::LinkedList<lex::Token *> &tokens,
     // obj.meta so every lookup below uses the "alias.Name" key.
     obj.meta = this->extendDottedName(tokens, obj.meta);
     this->checkBareTypeUse(obj.meta, obj.lineCount);
+    obj.meta = this->resolveTaskWrapper(tokens, obj.meta);
 
     // Declare a variable
     static const std::unordered_set<std::string> statementKeywords = {
@@ -797,21 +822,8 @@ parse::Parser::Impl::parseStmt(links::LinkedList<lex::Token *> &tokens,
     auto memberAccess = dynamic_cast<lex::OpSym *>(tokens.peek());
     if (typeList[obj.meta] != nullptr &&
         !(memberAccess != nullptr && memberAccess->Sym == '.')) {
-      // check if we need to make a function pointer
-      const auto sym = dynamic_cast<lex::Symbol *>(tokens.peek());
-      auto type = (sym != nullptr && sym->meta == "<")
-                      ? this->parseFPointerType(tokens, obj.meta)
-                      : *this->typeList[obj.meta];
+      auto type = this->parseDeclaredType(tokens, obj.meta, obj.lineCount);
       type.isLoan = isLoan;
-
-      auto templateTypes = this->parseTemplateTypeList(tokens, obj.lineCount);
-      if (!templateTypes.empty()) {
-        type.typeName += "<" + templateTypes[0];
-        for (size_t i = 1; i < templateTypes.size(); ++i) {
-          type.typeName += "," + templateTypes[i];
-        }
-        type.typeName += ">";
-      }
 
       const auto ref = dynamic_cast<lex::Ref *>(tokens.peek());
       bool optional = false;
@@ -1577,22 +1589,7 @@ ast::Statement *parse::Parser::Impl::parseArgs(
     this->checkBareTypeUse(obj.meta, obj.lineCount);
     auto dec = new ast::Declare();
     dec->local = isLocal;
-    const auto sym = dynamic_cast<lex::Symbol *>(tokens.peek());
-    if (sym != nullptr && sym->meta == "<") {
-      dec->type = this->parseFPointerType(tokens, obj.meta);
-    } else {
-      dec->type = typeList[obj.meta] ? *typeList[obj.meta]
-                                     : ast::Type(obj.meta, asmc::QWord);
-    }
-
-    auto templateTypes = this->parseTemplateTypeList(tokens, obj.lineCount);
-    if (!templateTypes.empty()) {
-      dec->type.typeName += "<" + templateTypes[0];
-      for (size_t i = 1; i < templateTypes.size(); ++i) {
-        dec->type.typeName += "," + templateTypes[i];
-      }
-      dec->type.typeName += ">";
-    }
+    dec->type = this->parseDeclaredType(tokens, obj.meta, obj.lineCount);
 
     dec->type.isLocal = isLocal;
     std::string requestType = "";
@@ -1696,6 +1693,111 @@ ast::Statement *parse::Parser::Impl::parseArgs(
   return output;
 }
 
+bool parse::Parser::Impl::consumeAngleClose(
+    links::LinkedList<lex::Token *> &tokens) {
+  const auto closeSym = dynamic_cast<lex::Symbol *>(tokens.peek());
+  if (closeSym != nullptr && closeSym->meta == ">") {
+    tokens.pop();
+    return true;
+  }
+
+  const auto closeOp = dynamic_cast<lex::OpSym *>(tokens.peek());
+  if (closeOp != nullptr && closeOp->Sym == '>') {
+    tokens.pop();
+    auto newSym = new lex::Symbol();
+    newSym->meta = ">";
+    tokens << newSym;
+    return true;
+  }
+
+  return false;
+}
+
+// The compiler synthesizes the return type of every async function as
+// the string `task<T>` (Function::toExpr), but `task` itself is not a
+// declared type anywhere, so a user-written `task<T>` in type position
+// never resolved: the declaration was not even recognized as one. When
+// the base name is `task` and a `<` follows, parse the wrapped type and
+// register the full `task<...>` spelling as a real type so every later
+// lookup (including a following flex argument list) resolves it.
+std::string
+parse::Parser::Impl::resolveTaskWrapper(links::LinkedList<lex::Token *> &tokens,
+                                        const std::string &baseName) {
+  if (baseName != "task")
+    return baseName;
+  const auto sym = dynamic_cast<lex::Symbol *>(tokens.peek());
+  if (sym == nullptr || sym->meta != "<")
+    return baseName;
+  tokens.pop();
+  const auto inner =
+      this->parseNestedTypeName(tokens, lex::tokenLine(tokens.peek()));
+  if (!this->consumeAngleClose(tokens))
+    throw err::Exception("Expected > to close task<...> type on line " +
+                         std::to_string(lex::tokenLine(tokens.peek())));
+  const auto name = "task<" + inner + ">";
+  if (this->typeList[name] == nullptr) {
+    auto type = ast::Type(name, asmc::QWord);
+    this->typeList << type;
+  }
+  return name;
+}
+
+// Parse one complete type in an element position (a flex argument, a
+// task<...> payload, a template argument): a base name followed by any
+// combination of a task<...> wrapper spelling, a ::<...> template list,
+// or a nested flex <...> argument list. Returns the full type name.
+std::string parse::Parser::Impl::parseNestedTypeName(
+    links::LinkedList<lex::Token *> &tokens, int lineCount) {
+  const auto tok = dynamic_cast<lex::LObj *>(tokens.pop());
+  if (tok == nullptr)
+    throw err::Exception("Type expected on line " +
+                         std::to_string(lex::tokenLine(tokens.peek())));
+  auto name = this->extendDottedName(tokens, tok->meta);
+  name = this->resolveTaskWrapper(tokens, name);
+  const auto sym = dynamic_cast<lex::Symbol *>(tokens.peek());
+  if (sym != nullptr && sym->meta == "<")
+    return this->parseFPointerType(tokens, name).typeName;
+  auto templates = this->parseTemplateTypeList(tokens, lineCount);
+  if (!templates.empty()) {
+    name += "<" + templates[0];
+    for (size_t i = 1; i < templates.size(); ++i)
+      name += "," + templates[i];
+    name += ">";
+    const auto flexSym = dynamic_cast<lex::Symbol *>(tokens.peek());
+    if (flexSym != nullptr && flexSym->meta == "<")
+      return this->parseFPointerType(tokens, name).typeName;
+  }
+  return name;
+}
+
+// Parse the suffixes of a declared type whose base name has just been
+// read: a task<...> wrapper, a flex <...> argument list, a ::<...>
+// template list, or a template list followed by a flex argument list
+// (a flex type whose return type is itself templated).
+ast::Type
+parse::Parser::Impl::parseDeclaredType(links::LinkedList<lex::Token *> &tokens,
+                                       const std::string &baseName,
+                                       int lineCount) {
+  const auto name = this->resolveTaskWrapper(tokens, baseName);
+  const auto sym = dynamic_cast<lex::Symbol *>(tokens.peek());
+  if (sym != nullptr && sym->meta == "<")
+    return this->parseFPointerType(tokens, name);
+  ast::Type type = this->typeList[name] != nullptr
+                       ? *this->typeList[name]
+                       : ast::Type(name, asmc::QWord);
+  auto templateTypes = this->parseTemplateTypeList(tokens, lineCount);
+  if (!templateTypes.empty()) {
+    type.typeName += "<" + templateTypes[0];
+    for (size_t i = 1; i < templateTypes.size(); ++i)
+      type.typeName += "," + templateTypes[i];
+    type.typeName += ">";
+    const auto flexSym = dynamic_cast<lex::Symbol *>(tokens.peek());
+    if (flexSym != nullptr && flexSym->meta == "<")
+      return this->parseFPointerType(tokens, type.typeName);
+  }
+  return type;
+}
+
 ast::Type
 parse::Parser::Impl::parseFPointerType(links::LinkedList<lex::Token *> &tokens,
                                        const std::string typeName) {
@@ -1704,23 +1806,8 @@ parse::Parser::Impl::parseFPointerType(links::LinkedList<lex::Token *> &tokens,
   std::string newTypeName = typeName + "~";
   int requiredCount = 0;
   std::vector<int> optConvertionIndices;
-  const auto consumeClose = [&tokens]() {
-    const auto closeSym = dynamic_cast<lex::Symbol *>(tokens.peek());
-    if (closeSym != nullptr && closeSym->meta == ">") {
-      tokens.pop();
-      return true;
-    }
-
-    const auto closeOp = dynamic_cast<lex::OpSym *>(tokens.peek());
-    if (closeOp != nullptr && closeOp->Sym == '>') {
-      tokens.pop();
-      auto newSym = new lex::Symbol();
-      newSym->meta = ">";
-      tokens << newSym;
-      return true;
-    }
-
-    return false;
+  const auto consumeClose = [this, &tokens]() {
+    return this->consumeAngleClose(tokens);
   };
 
   while (true) {
@@ -1737,12 +1824,12 @@ parse::Parser::Impl::parseFPointerType(links::LinkedList<lex::Token *> &tokens,
       tokens.pop();
       optConvertionIndices.push_back(callTypeList.size());
     }
-    const auto type = dynamic_cast<lex::LObj *>(tokens.pop());
-    if (type == nullptr)
-      throw err::Exception("Type expected on line " +
-                           std::to_string(lex::tokenLine(tokens.peek())));
-    newTypeName += type->meta;
-    callTypeList.push_back(*typeList[type->meta]);
+    const auto argName =
+        this->parseNestedTypeName(tokens, lex::tokenLine(tokens.peek()));
+    newTypeName += argName;
+    const auto argType = this->typeList[argName];
+    callTypeList.push_back(
+        argType != nullptr ? *argType : ast::Type(argName, asmc::QWord));
 
     const auto comma = dynamic_cast<lex::OpSym *>(tokens.peek());
     if (comma != nullptr && comma->Sym == ',') {
@@ -1794,6 +1881,7 @@ std::vector<std::string> parse::Parser::Impl::parseTemplateTypeList(
                              std::to_string(lineCount));
       auto typeName = *dynamic_cast<lex::LObj *>(tokens.pop());
       typeName.meta = this->extendDottedName(tokens, typeName.meta);
+      typeName.meta = this->resolveTaskWrapper(tokens, typeName.meta);
       const auto nestedTemplate = dynamic_cast<lex::Symbol *>(tokens.peek());
       const bool hasNestedTemplate =
           nestedTemplate != nullptr &&

@@ -411,6 +411,21 @@ std::string gen::utils::generateUUID() {
   return uuid;
 }
 
+bool gen::utils::isEncodedFunctionPointerTypeName(const std::string &name) {
+  int genericDepth = 0;
+  int separatorCount = 0;
+  for (const char c : name) {
+    if (c == '<') {
+      ++genericDepth;
+    } else if (c == '>' && genericDepth > 0) {
+      --genericDepth;
+    } else if (c == '~' && genericDepth == 0) {
+      ++separatorCount;
+    }
+  }
+  return separatorCount >= 2;
+}
+
 std::tuple<std::string, std::vector<std::string>>
 gen::utils::parseGenericName(const std::string &name,
                              CodeGenerator &generator) {

@@ -33,21 +33,6 @@ using namespace gen::utils;
 namespace {
 constexpr const char *F_POINTER_ARG_SEPARATOR = "__af_fp_arg__";
 
-bool isEncodedFunctionPointerTypeName(const std::string &typeName) {
-  int genericDepth = 0;
-  int separatorCount = 0;
-  for (const char c : typeName) {
-    if (c == '<') {
-      ++genericDepth;
-    } else if (c == '>' && genericDepth > 0) {
-      --genericDepth;
-    } else if (c == '~' && genericDepth == 0) {
-      ++separatorCount;
-    }
-  }
-  return separatorCount >= 2;
-}
-
 std::vector<std::string> splitFunctionPointerArgs(const std::string &args) {
   std::vector<std::string> result;
   size_t start = 0;
@@ -106,6 +91,31 @@ void ensureFunctionPointerTypeRegistered(gen::CodeGenerator &generator,
   functionPointerType.fPointerArgs.requiredArgs =
       functionPointerType.fPointerArgs.argTypes.size();
   generator.TypeList().push(functionPointerType);
+}
+
+// The return type of an async function is synthesized as the string
+// `task<T>` (Function::toExpr); no class template is ever registered
+// under that name, so getType's generic-instantiation path can only
+// fail on it. A task value is an opaque pointer-sized handle: register
+// it as a hidden concrete type, the same treatment encoded function
+// pointer names get above.
+bool isTaskWrapperTypeName(const std::string &typeName) {
+  return typeName.size() > 5 && typeName.rfind("task<", 0) == 0 &&
+         typeName.back() == '>';
+}
+
+void ensureTaskWrapperTypeRegistered(gen::CodeGenerator &generator,
+                                     const std::string &typeName) {
+  if (generator.typeList()[typeName] == nullptr) {
+    auto concreteType = new gen::Type();
+    concreteType->Ident = typeName;
+    concreteType->size = 8;
+    concreteType->hidden = true;
+    generator.typeList().push(concreteType);
+  }
+
+  if (generator.TypeList()[typeName] == nullptr)
+    generator.TypeList().push(ast::Type(typeName, asmc::QWord));
 }
 } // namespace
 
@@ -1366,6 +1376,13 @@ gen::Type **gen::CodeGenerator::getType(std::string typeName,
   if (type == nullptr) {
     if (isEncodedFunctionPointerTypeName(typeName)) {
       ensureFunctionPointerTypeRegistered(*this, typeName);
+      type = impl->typeList[typeName];
+      if (type != nullptr)
+        return type;
+    }
+
+    if (isTaskWrapperTypeName(typeName)) {
+      ensureTaskWrapperTypeRegistered(*this, typeName);
       type = impl->typeList[typeName];
       if (type != nullptr)
         return type;
