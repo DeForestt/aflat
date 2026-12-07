@@ -36,6 +36,12 @@ shared class Endpoint {
         const let imp = my.imp;
         return imp(context, msg);
     };
+
+    // Endpoints are owned by the Server they register with (init calls
+    // context.addEndpoint(my)); the constructing local is a temporary
+    // (see Endpoints.init) whose descope must not destroy the endpoint
+    // or free its shell.
+    fn endScope() -> void { return; };
 };
 
 shared class Endpoints {
@@ -102,4 +108,8 @@ shared class NotFoundImpl {
         const let imp = my.imp;
         return imp(context, msg);
     };
+
+    // Owned by the Server (init calls context.setNotFound(my)); the
+    // constructing local's descope must not destroy it.
+    fn endScope() -> void { return; };
 };
