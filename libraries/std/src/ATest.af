@@ -106,6 +106,11 @@ shared class DescribeContext {
         return `DescribeContext`;
     };
 
+    // Contexts are owned by the framework's global context stack
+    // (activeContext) for the life of the test run; they are never
+    // scope-owned, so a local's descope must not destroy one.
+    fn endScope() -> void { return; };
+
     fn takeParent() -> DescribeContext {
         const DescribeContext parent = $my.parent;
         my.parent = NULL;

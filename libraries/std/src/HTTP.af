@@ -286,6 +286,16 @@ shared class HTTPHeader {
         return my;
     };
 
+    fn del() -> void {
+        if my.key != NULL { delete my.key; };
+        if my.value != NULL { delete my.value; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
+
     fn toString() -> uni_string {
         return `{my.key}: {my.value}`;
     };
@@ -316,6 +326,23 @@ shared class HTTPMessage {
         my.headers = other.headers.clone();
         my.metadata = other.metadata.clone();
         return my;
+    };
+
+    fn del() -> void {
+        if my.headers != NULL { delete my.headers; };
+        if my.query != NULL { delete my.query; };
+        if my.origin != NULL { delete my.origin; };
+        if my.body != NULL { delete my.body; };
+        if my.version != NULL { delete my.version; };
+        if my.statusCode != NULL { delete my.statusCode; };
+        if my.endpoint != NULL { delete my.endpoint; };
+        if my.statusMessage != NULL { delete my.statusMessage; };
+        if my.metadata != NULL { delete my.metadata; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
     };
 
     private int parse() {
@@ -555,6 +582,19 @@ shared class HTTPRequest {
         return my;
     };
 
+    fn del() -> void {
+        if my.host != NULL { delete my.host; };
+        if my.endpoint != NULL { delete my.endpoint; };
+        if my.port != NULL { delete my.port; };
+        if my.headers != NULL { delete my.headers; };
+        if my.body != NULL { delete my.body; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
+
     private uni_string normalizedHost() {
         uni_string host = my.host.copy();
         if host.len() >= 8 {
@@ -763,6 +803,18 @@ shared class HTTPResponse {
         return my;
     };
 
+    fn del() -> void {
+        if my.headers != NULL { delete my.headers; };
+        if my.statusMessage != NULL { delete my.statusMessage; };
+        if my.statusCode != NULL { delete my.statusCode; };
+        if my.body != NULL { delete my.body; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
+
     HTTPResponse init(immutable adr body, immutable adr statusCode, const adr statusMessage) {
         my.body = new uni_string(body);
         my.statusCode = new uni_string(statusCode);
@@ -840,6 +892,15 @@ shared class EndPointStruct {
         return my;
     };
 
+    fn del() -> void {
+        if my.path != NULL { delete my.path; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
+
     adr _call(const adr ref, const HTTPMessage msg, * const any arg2, * const any arg3, * const any arg4) {
         return my.foo(ref, msg, arg2, arg3, arg4);
     };
@@ -855,6 +916,15 @@ shared class HTTPServer {
 
     HTTPServer init() {
         return my;
+    };
+
+    fn del() -> void {
+        if my.endpoints != NULL { delete my.endpoints; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
     };
 
     private uni_string get404Error() {

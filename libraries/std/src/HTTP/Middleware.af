@@ -31,4 +31,12 @@ shared class Middleware {
     uni_string toString() {
         return new uni_string("Middlewear");
     };
+
+    // Registry-owned, like Endpoint: the server holds Middleware in a
+    // vector and dispatch fetches a copy per request
+    // (middlewares.get(k)); those copies are loans, not owners. An
+    // automatic endScope on a copy would delete the shared
+    // implementations map out from under the server. The map dies with
+    // the server, which lives for the process lifetime.
+    fn endScope() -> void { return; };
 };

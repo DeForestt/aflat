@@ -14,6 +14,7 @@ shared class u_map_entry {
     mutable K key = $key;
     mutable V value = $value;
 
+
     when (K is adr)
     fn init(const adr key, const V &&value) -> Self {
         const int keyBytes = st.len(key) + 1;
@@ -69,6 +70,13 @@ shared class u_map_entry {
         delete my.value;
     };
 
+    // Entries live inline in the bucket's vector buffer; the bucket
+    // destroys their contents through del (see u_map_bucket.del) and
+    // the temporary heap shell is released manually by the caller
+    // (see u_map_bucket.add). An automatic endScope would destroy the
+    // fields a second time when the caller's local descopes.
+    fn endScope() -> void { return; };
+
     fn toString() -> string {
         return `u_map_entry({my.key}, {my.value})`;
     };
@@ -77,6 +85,12 @@ shared class u_map_entry {
 types(K, V)
 shared class u_map_bucket {
     vector::<u_map_entry::<K, V>> entries = new vector::<u_map_entry::<K, V>>();
+
+    // Buckets live inline in the map's bucket vector; the map destroys
+    // their contents through del (see unordered_map.del) and the
+    // temporary heap shell is released manually by the caller. An
+    // automatic endScope would double-destroy on local descope.
+    fn endScope() -> void { return; };
 
     when (K is adr)
     fn matches(const adr left, const adr right) -> bool {

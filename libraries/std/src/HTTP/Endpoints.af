@@ -21,6 +21,11 @@ shared class GET signs Endpoint {
         const let imp = my.imp;
         return imp(context, msg);
     };
+
+    // Owned by the Server it registers with (init calls
+    // context.addEndpoint(my)), like Endpoint: the constructing
+    // local's descope must not destroy it.
+    fn endScope() -> void { return; };
 };
 
 shared class POST signs Endpoint {
@@ -37,6 +42,11 @@ shared class POST signs Endpoint {
         const let imp = my.imp;
         return imp(context, msg);
     };
+
+    // Owned by the Server it registers with (init calls
+    // context.addEndpoint(my)), like Endpoint: the constructing
+    // local's descope must not destroy it.
+    fn endScope() -> void { return; };
 };
 
 shared class PUT signs Endpoint {
@@ -53,6 +63,11 @@ shared class PUT signs Endpoint {
         const let imp = my.imp;
         return imp(context, msg);
     };
+
+    // Owned by the Server it registers with (init calls
+    // context.addEndpoint(my)), like Endpoint: the constructing
+    // local's descope must not destroy it.
+    fn endScope() -> void { return; };
 };
 
 shared class DELETE signs Endpoint {
@@ -69,6 +84,11 @@ shared class DELETE signs Endpoint {
         const let imp = my.imp;
         return imp(context, msg);
     };
+
+    // Owned by the Server it registers with (init calls
+    // context.addEndpoint(my)), like Endpoint: the constructing
+    // local's descope must not destroy it.
+    fn endScope() -> void { return; };
 };
 
 shared class PATCH signs Endpoint {
@@ -85,6 +105,11 @@ shared class PATCH signs Endpoint {
         const let imp = my.imp;
         return imp(context, msg);
     };
+
+    // Owned by the Server it registers with (init calls
+    // context.addEndpoint(my)), like Endpoint: the constructing
+    // local's descope must not destroy it.
+    fn endScope() -> void { return; };
 };
 
 shared class OPTIONS signs Endpoint {
@@ -101,6 +126,11 @@ shared class OPTIONS signs Endpoint {
         const let imp = my.imp;
         return imp(context, msg);
     };
+
+    // Owned by the Server it registers with (init calls
+    // context.addEndpoint(my)), like Endpoint: the constructing
+    // local's descope must not destroy it.
+    fn endScope() -> void { return; };
 };
 
 shared class HEAD signs Endpoint {
@@ -117,4 +147,9 @@ shared class HEAD signs Endpoint {
         const let imp = my.imp;
         return imp(context, msg);
     };
+
+    // Owned by the Server it registers with (init calls
+    // context.addEndpoint(my)), like Endpoint: the constructing
+    // local's descope must not destroy it.
+    fn endScope() -> void { return; };
 };

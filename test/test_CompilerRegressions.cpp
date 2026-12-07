@@ -359,6 +359,7 @@ shared class Generic {
 shared class Holder {
   local Plain item = new Plain(42);
   fn init() -> Self { return my; };
+  fn del() -> void { delete my.item; };
 };
 union Wrapped { Modern(Preferred), Old(Legacy), Normal(Plain) };
 fn consume(const int value) -> int { return value; };

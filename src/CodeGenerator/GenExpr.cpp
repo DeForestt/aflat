@@ -2298,6 +2298,68 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
     callMalloc->call->Args.push(size);
     gen::Expr afterMalloc = this->GenExpr(callMalloc, OutputFile);
 
+    // Zero the fresh allocation before the constructor runs. Field
+    // initializers cover only the fields that declare one; every other
+    // slot must start at NULL so the automatic destructors' null
+    // checks are sound and an unassigned field reads as NULL rather
+    // than recycled heap garbage. The unique-class destructor has
+    // always assumed this; the synthesized shared-class lifecycle
+    // makes the assumption load-bearing.
+    if (size->val > 0) {
+      const std::string rax = registers()["%rax"]->get(asmc::QWord);
+      const std::string rcx = registers()["%rcx"]->get(asmc::QWord);
+      const std::string rdx = registers()["%rdx"]->get(asmc::QWord);
+      const std::string loopLabel =
+          ".zero_init_" + std::to_string(labelCount()++);
+      const std::string doneLabel =
+          ".zero_init_" + std::to_string(labelCount()++);
+      auto *movCursor = new asmc::Mov();
+      movCursor->logicalLine = logicalLine();
+      movCursor->from = rax;
+      movCursor->to = rcx;
+      movCursor->size = asmc::QWord;
+      OutputFile.text << movCursor;
+      auto *leaEnd = new asmc::Lea();
+      leaEnd->logicalLine = logicalLine();
+      leaEnd->from = std::to_string(size->val) + "(" + rax + ")";
+      leaEnd->to = rdx;
+      OutputFile.text << leaEnd;
+      auto *loop = new asmc::Label();
+      loop->logicalLine = logicalLine();
+      loop->label = loopLabel;
+      OutputFile.text << loop;
+      auto *cmp = new asmc::Cmp();
+      cmp->logicalLine = logicalLine();
+      cmp->from = rdx;
+      cmp->to = rcx;
+      cmp->size = asmc::QWord;
+      OutputFile.text << cmp;
+      auto *exitLoop = new asmc::Je();
+      exitLoop->logicalLine = logicalLine();
+      exitLoop->to = doneLabel;
+      OutputFile.text << exitLoop;
+      auto *store = new asmc::Mov();
+      store->logicalLine = logicalLine();
+      store->from = "$0";
+      store->to = "(" + rcx + ")";
+      store->size = asmc::Byte;
+      OutputFile.text << store;
+      auto *inc = new asmc::Add();
+      inc->logicalLine = logicalLine();
+      inc->op1 = "$1";
+      inc->op2 = rcx;
+      inc->size = asmc::QWord;
+      OutputFile.text << inc;
+      auto *jump = new asmc::Jmp();
+      jump->logicalLine = logicalLine();
+      jump->to = loopLabel;
+      OutputFile.text << jump;
+      auto *done = new asmc::Label();
+      done->logicalLine = logicalLine();
+      done->label = doneLabel;
+      OutputFile.text << done;
+    }
+
     if (init == nullptr) {
       output.access = afterMalloc.access;
       output.size = asmc::QWord;

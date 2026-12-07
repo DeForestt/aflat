@@ -1,6 +1,4 @@
 .needs <std>
-import string from "String";
-import {print} from "String" under str;
 import vector from "Collections/Vector";
 import Bind from "Web/Content/Bind";
 import {openFile} from "files" under fs;
@@ -11,15 +9,19 @@ import uni_string from "uni_string";
 
 shared class Content {
     contract {
-        mutable string content = "";
-        mutable string cleanContent = "";
+        mutable uni_string content = new uni_string("");
+        mutable uni_string cleanContent = new uni_string("");
         const vector::<Bind> bindings = new vector::<Bind>();
     };
 
     void loadFile(const adr fileName) {
         const File f = fs.openFile(fileName).expect("Failed to open file");
-        my.cleanContent = f.readToEnd().expect("Failed to read file");
-        my.content = my.cleanContent.cstr();
+        const let text = f.readToEnd().expect("Failed to read file");
+        f.close();
+        delete my.cleanContent;
+        my.cleanContent = new uni_string(text.cstr());
+        delete my.content;
+        my.content = my.cleanContent.copy();
         return;
     };
 
@@ -27,20 +29,35 @@ shared class Content {
         return my;
     };
 
+    fn del() -> void {
+        if my.content != NULL { delete my.content; };
+        if my.cleanContent != NULL { delete my.cleanContent; };
+        if my.bindings != NULL {
+            for mutable usize i = 0; i < my.bindings.count(); i = i + 1 {
+                const Bind binding = my.bindings.get(i).expect("Binding count corrupted");
+                delete binding;
+            };
+            delete my.bindings;
+        };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
+
     fn render() -> uni_string {
-        my.content = $my.cleanContent;
-        mutable string buffer = my.content.copy();
+        delete my.content;
+        my.content = my.cleanContent.copy();
+        mutable uni_string buffer = my.content.copy();
 
         for mutable usize i = 0; i < my.bindings.count(); i = i + 1 {
             const Bind binding = my.bindings.get(i).expect("Binding count corrupted");
-            const string key = binding.key;
-            const string val = binding.val;
-            val.get();
-            key.get();
-            buffer = buffer.replace(key, val);
-            buffer.get();
+            const uni_string key = binding.key.copy();
+            const uni_string val = binding.val.copy();
+            const uni_string next = buffer.replace(key, val);
+            buffer = next;
         };
-        buffer.seal();
-        return new uni_string(buffer.cstr());
+        return buffer;
     };
 };

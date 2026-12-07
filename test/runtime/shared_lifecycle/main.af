@@ -1,0 +1,108 @@
+.needs <std>
+import unordered_map from "Collections/unordered_map";
+import uni_string from "uni_string";
+import {print} from "io" under io;
+
+// Shared is the escape hatch from the unique ownership system: the
+// compiler synthesizes no lifecycle for a shared class. A shared class
+// that owns fields manages its own lifetime by hand, the way Result
+// does: del drops the owned fields, endScope runs del and releases
+// the heap allocation. Dropping a Holder must release the map, its
+// contents, and the shell.
+shared class Holder {
+    unordered_map::<uni_string, uni_string> m = new unordered_map::<uni_string, uni_string>();
+    uni_string name = new uni_string("holder");
+    Holder init() { return my; };
+    fn del() -> void {
+        if my.m != NULL { delete my.m; };
+        if my.name != NULL { delete my.name; };
+    };
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
+    fn put() {
+        const uni_string k = new uni_string("host");
+        const uni_string v = new uni_string("x");
+        my.m.set(k, $v);
+    };
+    fn get() -> uni_string {
+        const uni_string k = new uni_string("host");
+        return my.m.get(k).expect("host present");
+    };
+};
+
+// A shared class may instead declare itself unmanaged with an empty
+// endScope (the Endpoint pattern: instances owned by a registry, not
+// by a scope). That declaration is explicit, and it compiles.
+shared class Unmanaged {
+    uni_string payload = new uni_string("unmanaged");
+    Unmanaged init() { return my; };
+    fn endScope() -> void { return; };
+};
+
+// A hand-written endScope runs exactly once per drop.
+mutable i32 gEndScopeCalls = 0;
+shared class Manual {
+    uni_string payload = new uni_string("manual");
+    Manual init() { return my; };
+    fn endScope() -> void { gEndScopeCalls = gEndScopeCalls + 1; };
+};
+
+fn check(const adr label, const i64 before, const i64 after, const i32 n) -> bool {
+    const i64 delta = after - before;
+    if delta != 0 {
+        io.print(`FAIL {label}: live bytes grew by {delta} over {n} iterations\n`);
+        return false;
+    };
+    io.print(`ok {label}: flat over {n} iterations\n`);
+    return true;
+};
+
+fn main() -> i32 {
+    mutable bool ok = true;
+
+    // Stack-form holders: fields drop through the hand-written del.
+    const i64 b0 = af_live_bytes();
+    for mutable i32 i = 0; i < 2000; i = i + 1 { const let h = Holder(); h.put(); };
+    ok = check("stack-form holder", b0, af_live_bytes(), 2000) & ok;
+
+    // Heap holders: fields and shell release through the hand-written
+    // endScope, and values read back out of the map stay correct.
+    const uni_string expected = new uni_string("x");
+    const i64 b1 = af_live_bytes();
+    for mutable i32 i = 0; i < 2000; i = i + 1 {
+        const let h = new Holder();
+        h.put();
+        const uni_string v = h.get();
+        if !v.equals(expected) { io.print("FAIL value round trip\n"); return 1; };
+    };
+    ok = check("heap holder", b1, af_live_bytes(), 2000) & ok;
+
+    // Bare containers as locals.
+    const i64 b2 = af_live_bytes();
+    for mutable i32 i = 0; i < 2000; i = i + 1 {
+        const let m = new unordered_map::<uni_string, uni_string>();
+        const uni_string k = new uni_string("host");
+        const uni_string v = new uni_string("x");
+        m.set(k, $v);
+    };
+    ok = check("bare map", b2, af_live_bytes(), 2000) & ok;
+
+    // Declared-unmanaged holders construct and drop without cleanup.
+    for mutable i32 i = 0; i < 10; i = i + 1 { const let u = new Unmanaged(); };
+    io.print("ok declared unmanaged: constructed and dropped\n");
+
+    // Hand-written endScope: exactly once per drop.
+    for mutable i32 i = 0; i < 2000; i = i + 1 { const let m = new Manual(); };
+    if gEndScopeCalls != 2000 {
+        io.print(`FAIL manual endScope: ran {gEndScopeCalls} times for 2000 drops\n`);
+        ok = false;
+    } else {
+        io.print("ok manual endScope: ran once per drop\n");
+    };
+
+    if !ok { return 1; };
+    io.print("shared_lifecycle: all flat\n");
+    return 0;
+};

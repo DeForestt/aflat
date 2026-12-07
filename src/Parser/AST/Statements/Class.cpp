@@ -198,6 +198,16 @@ ast::Function *buildAutomaticDestructorSignature(int logicalLine) {
   return func;
 }
 
+// Classes spliced in from a stdlib head file belong to the shared
+// "prelude" module (Parser::declarationModuleId). They are C-ABI data
+// layouts (Time, TimeSpec, the allocator's Block header, ...) whose
+// instances are not AFlat-owned heap objects, and every compilation
+// re-declares them: synthesizing lifecycle bodies for them would both
+// corrupt that contract and define the same symbol in every unit.
+bool isPreludeClass(const gen::Class *type) {
+  return type != nullptr && type->Ident.rfind("prelude$", 0) == 0;
+}
+
 ast::Function *buildAutomaticInvalidate(gen::CodeGenerator &generator,
                                         const gen::Class *type,
                                         int logicalLine) {
@@ -700,6 +710,44 @@ gen::GenerationResult const Class::generate(gen::CodeGenerator &generator) {
       !hasExplicitDestructor) {
     if (auto *destructor = buildAutomaticDestructor(type, this->logicalLine)) {
       file << generator.GenSTMT(destructor);
+    }
+  }
+
+  // Shared is the escape hatch from the unique ownership system: the
+  // compiler synthesizes no lifecycle for shared classes, and descope
+  // emits nothing for one that does not hand-write endScope. But a
+  // shared class that owns class-typed fields and engages no lifecycle
+  // at all (no endScope, no del, neither written nor inherited) leaks
+  // those fields at every scope exit, silently. Refuse that shape at
+  // compile time: the author either manages the lifetime or declares
+  // the class unmanaged with an empty endScope.
+  if (!type->uniqueType && !isConcreteGenericClassName(this->ident.ident) &&
+      !isPreludeClass(type) &&
+      gen::utils::extract("endScope", this->statement) == nullptr &&
+      !hasExplicitDestructor && type->nameTable["endScope"] == nullptr &&
+      type->nameTable["del"] == nullptr) {
+    asmc::File scratch;
+    std::string ownedFields;
+    for (const auto &field : type->SymbolTable) {
+      if (isPrimitiveType(field.type.typeName) || field.type.isLoan)
+        continue;
+      auto *entry = generator.findType(field.type.typeName, scratch);
+      auto *fieldClass =
+          entry == nullptr ? nullptr : dynamic_cast<gen::Class *>(*entry);
+      if (fieldClass == nullptr)
+        continue;
+      if (!ownedFields.empty())
+        ownedFields += ", ";
+      ownedFields += field.symbol;
+    }
+    if (!ownedFields.empty()) {
+      generator.alert(
+          "shared class `" + this->ident.ident + "` owns class-typed fields (" +
+          ownedFields +
+          ") but defines no lifecycle: shared classes get no automatic "
+          "cleanup, so these fields leak at every scope exit. Implement "
+          "`endScope` (and `del`), or declare the class unmanaged with "
+          "an empty `endScope`.");
     }
   }
 
