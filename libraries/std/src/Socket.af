@@ -1,5 +1,6 @@
 .needs <std>
 .needs <asm>
+.needs <Async.gs>
 
 // Linux x86-64 sockets. Descriptors/results use raw negative errno values.
 // Socket owns its descriptor; borrowed descriptors must not be closed elsewhere.
@@ -95,6 +96,74 @@ export fn accept(const int listener) -> int {
         const int client = sys_accept(listener, NULL, NULL);
         if client == -4 continue;
         if client == -103 continue; // connection aborted before accept
+        return client;
+    };
+};
+
+// Async twins of the calls above, for scheduler-driven servers. Each
+// wait suspends the current task on the runtime's poll operation
+// instead of occupying the calling thread, so one slow peer never
+// stalls the tasks sharing its scheduler. Deadlines, retries, and
+// error values match the synchronous versions exactly.
+private async fn waitReadyAsync(const int descriptor, const short events, const long end) -> int {
+    while true {
+        const long now = nowMs();
+        if now < #0 return -5;
+        const long remaining = end - now;
+        if remaining <= #0 return -110;
+        long timeout = remaining;
+        if timeout > #2147483647 { timeout = #2147483647; };
+        const adr operation = NULL;
+        pause af_io_poll_begin(descriptor, events, timeout, ?operation);
+        const long result = af_io_operation_result(operation);
+        af_io_operation_release(operation);
+        const adr resultAddress = ?result;
+        const int code = resultAddress as int;
+        if code == -4 continue;
+        if code < 0 return code;
+        return 0;
+    };
+};
+
+export async fn readAsync(const int descriptor, const adr buffer, const int size, const long end) -> int {
+    if size < 0 return -22;
+    if size == 0 return 0;
+    while true {
+        const int ready = await waitReadyAsync(descriptor, 1, end);
+        if ready < 0 return ready;
+        const int count = sys_recvfrom(descriptor, buffer, size, 64, NULL, NULL);
+        if count == -4 continue;
+        if count == -11 continue;
+        return count;
+    };
+};
+
+export async fn writeAllAsync(const int descriptor, adr buffer, int size, const long end) -> int {
+    if size < 0 return -22;
+    while size > 0 {
+        const int ready = await waitReadyAsync(descriptor, 4, end);
+        if ready < 0 return ready;
+        // MSG_NOSIGNAL | MSG_DONTWAIT; no process-global SIGPIPE changes.
+        const int count = sys_sendto(descriptor, buffer, size, 16448, NULL, 0);
+        if count == -4 continue;
+        if count == -11 continue;
+        if count < 0 return count;
+        if count == 0 return -32;
+        buffer = buffer + count;
+        size = size - count;
+    };
+    return 0;
+};
+
+export async fn acceptAsync(const int listener) -> int {
+    while true {
+        const int ready = await waitReadyAsync(listener, 1, deadline(2147483647));
+        if ready == -110 continue; // wait window elapsed; keep accepting
+        if ready < 0 return ready;
+        const int client = sys_accept(listener, NULL, NULL);
+        if client == -4 continue;
+        if client == -103 continue; // connection aborted before accept
+        if client == -11 continue; // readiness raced another consumer
         return client;
     };
 };

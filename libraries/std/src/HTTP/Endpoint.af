@@ -1,4 +1,5 @@
 .needs <std>
+.needs <Async.gs>
 import uni_string from "uni_string";
 import Server from "HTTP/Server";
 import Map from "Utils/Map";
@@ -41,6 +42,50 @@ shared class Endpoint {
     // context.addEndpoint(my)); the constructing local is a temporary
     // (see Endpoints.init) whose descope must not destroy the endpoint
     // or free its shell.
+    fn endScope() -> void { return; };
+};
+
+// The async handler kind: same registration shape as Endpoint, but the
+// implementation is an async function returning result::<HTTPResponse>.
+// The value is stored as a bare adr like Endpoint's and re-typed to
+// the handler's task<...> signature at the call site, because
+// awaiting a call requires the compiler to see the task<...> return
+// type (and neither a contract field nor a constructor parameter can
+// carry the flex type). The Server dispatches AsyncEndpoints only
+// from its async serve path (listenAsync), where each request runs as
+// a task and the handler is awaited; sync Endpoints and
+// AsyncEndpoints coexist on one Server and each serve path answers
+// only its own kind.
+shared class AsyncEndpoint {
+    contract {
+        const adr imp = imp;
+        const uni_string path = $path;
+        mutable HTTPMethod method;
+        vector::<uni_string> metadata = new vector::<uni_string>();
+    };
+
+    AsyncEndpoint init(const any<Server, HTTPMessage, uni_string> imp, const Server context, const uni_string &&path, const HTTPMethod method, * const vector::<uni_string> &&metadata) {
+        if metadata != NULL {
+            my.metadata = $metadata;
+        };
+        my.method = method;
+        context.addAsyncEndpoint(my);
+        return my;
+    };
+
+    fn toString() -> uni_string {
+        const uni_string method = http.methodToString(my.method);
+        return `{method} {my.path}`;
+    };
+
+    async fn _callAsync(const Server context, const HTTPMessage msg, const uni_string path) -> result::<HTTPResponse> {
+        const task<result::<HTTPResponse>><Server, HTTPMessage, uni_string> imp = my.imp;
+        return await imp(context, msg, path);
+    };
+
+    // Owned by the Server it registers with (init calls
+    // context.addAsyncEndpoint(my)), like Endpoint: the
+    // constructing local's descope must not destroy it.
     fn endScope() -> void { return; };
 };
 

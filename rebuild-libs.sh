@@ -139,6 +139,7 @@ function compile_single {
             aflat ./libraries/std/src/HTTP/Transport.af -o ./libraries/std/Transport.s
             mv ./libraries/std/Transport.s ./libraries/std/HTTP_Transport.s ;;
         "HTTP_Endpoints") aflat ./libraries/std/src/HTTP/Endpoints.af -o ./libraries/std/HTTP_Endpoints.s ;;
+        "HTTP_AsyncEndpoints") aflat ./libraries/std/src/HTTP/AsyncEndpoints.af -o ./libraries/std/HTTP_AsyncEndpoints.s ;;
         "Web_Content") aflat ./libraries/std/src/Web/Content.af -o ./libraries/std/Web_Content.s ;;
         "Web_Content_Bind") aflat ./libraries/std/src/Web/Content/Bind.af -o ./libraries/std/Web_Content_Bind.s ;;
         "JSON") aflat ./libraries/std/src/JSON.af -o ./libraries/std/JSON.s ;;
@@ -197,7 +198,7 @@ done
 # Compile remaining libraries in parallel
 for library in \
     Socket HTTP_Transport unordered_map Error_Render HTTP_Endpoint HTTP_Middleware HTTP_Server \
-    HTTP_Endpoints Web_Content Web_Content_Bind JSON JSON_Property \
+    HTTP_Endpoints HTTP_AsyncEndpoints Web_Content Web_Content_Bind JSON JSON_Property \
     JSON_Property_Fields Vector Heap Tuple raw_buffer JSON_Parse request Async Allocator; do
     queue_library "$library"
 done

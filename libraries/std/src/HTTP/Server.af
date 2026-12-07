@@ -1,6 +1,12 @@
 .needs <std>
 .needs <server>
-import Endpoint, NotFoundImpl from "HTTP/Endpoint";
+.needs <Async.gs>
+import Endpoint, AsyncEndpoint, NotFoundImpl from "HTTP/Endpoint";
+import TransportOptions, RequestBuffer from "HTTP/Transport";
+import {transportStatusResponse} from "HTTP/Transport" under transport;
+import Socket from "Socket";
+import {listenTcp, acceptAsync, writeAllAsync, deadline} from "Socket" under net;
+import {len} from "strings" under str;
 import HTTPMethod from "HTTP";
 import HTTPHeader, HTTPMessage, HTTPResponse, NotFoundError, ForbiddenError, BadRequestError, InternalServerError, OtherHTTPError, NotImplementedError from "HTTP";
 import {methodToString} from "HTTP" under http;
@@ -32,15 +38,171 @@ shared class EndpointRef {
     };
 };
 
+shared class AsyncEndpointRef {
+    const any value = value;
+
+    AsyncEndpointRef init(const AsyncEndpoint value) {
+        return my;
+    };
+
+    fn get() -> loan AsyncEndpoint {
+        return my.value;
+    };
+
+    fn toString() -> uni_string {
+        return new uni_string("AsyncEndpointRef");
+    };
+};
+
+// Tracks connections still being served by detached tasks so a
+// bounded async serve can drain before returning. Every task runs on
+// the one scheduler thread, so the counter needs no synchronization.
+unique class AsyncServeState {
+    mutable int inflight = 0;
+
+    fn init() -> Self { return my; };
+};
+
+
+
+// Sync constructors used by the async serve machinery. A class
+// object created with the stack form (T()) inside an async function
+// must not be handed to another async function (as an argument or
+// as a method receiver): the frame-local slot does not hold the
+// plain heap pointer, and the callee reads a wrong address --
+// observed as garbage fields, bad descriptors, and lost buffers.
+// Heap objects (new T()), objects received as parameters, and
+// objects returned from synchronous functions are all sound across
+// an await, so everything the async serve path hands onward comes
+// from one of these helpers or from a parameter. (Compiler-side
+// finding; the sync serve path is unaffected.)
+fn makeRequestBuffer() -> RequestBuffer {
+    return new RequestBuffer();
+};
+
+fn makeServeState() -> AsyncServeState {
+    return new AsyncServeState();
+};
+
+fn parseRequestMessage(const adr _msg) -> HTTPMessage {
+    const let msg_str = new uni_string(_msg);
+    return new HTTPMessage(msg_str, true);
+};
+
+// The async serve machinery lives in free functions, with the Server
+// methods below as thin wrappers, so that every value crossing an
+// await boundary is a parameter or a heap object (see the note on
+// the constructors above). The sync methods are unaffected and keep
+// their original bodies.
+
+// The async twin of Server.dispatch(): same routing, middleware,
+// error envelope, and serialization, over the AsyncEndpoints, with
+// the handler awaited. The handler's result is an owned
+// result::<HTTPResponse>, never a loan (finding #33).
+async fn dispatchAsyncCore(const Server server, const adr _msg) -> adr {
+    const let msg = parseRequestMessage(_msg);
+    const uni_string method = http.methodToString(msg.method);
+    const uni_string endpoint = msg.endpoint.copy();
+    mutable loan HTTPMessage data = msg;
+
+    for usize i = 0; i < server.asyncEndpoints.count(); i = i + 1 {
+        const AsyncEndpointRef ref = server.asyncEndpoints.get(i).expect("Endpoint count currupted");
+        const AsyncEndpoint e = ref.get();
+        if e.method != msg.method continue;
+        const int matchLen = server.routeMatch(e.path, msg);
+        if matchLen < 0 continue;
+
+        data = server.runBefore(data, e.metadata);
+        result::<HTTPResponse> response;
+        if msg.endpoint.len() == matchLen {
+            response = await e._callAsync(server, data, NULL);
+        } else {
+            const let path = msg.endpoint.subString(matchLen + 1, msg.endpoint.len());
+            response = await e._callAsync(server, data, path);
+        };
+
+        HTTPResponse r;
+        if response.isErr() {
+            const Error err = $response.unwrapErr();
+            r = new HTTPResponse(err.render().cstr(), "500", "Internal Server Error");
+        } else {
+            r = $response.expect("HTTP handler response was unexpectedly empty");
+        };
+        r = server.runAfter(data, r, e.metadata);
+        return server.renderResponse(r);
+    };
+
+    if server.notFound != NULL {
+        const let notFound = server.notFound;
+        const let handler = notFound.imp;
+        const HTTPResponse r = handler(server, data);
+        return server.renderResponse(r);
+    };
+    const uni_string text = `Endpoint: [{method}] {endpoint} not implemented`;
+    const HTTPResponse r = new HTTPResponse(text.cstr(), "501", "Not Implemented");
+    return server.renderResponse(r);
+};
+
+// One connection's lifetime as a task: read the request (suspending
+// on the socket), dispatch it (awaiting the handler), and write the
+// response (suspending again). Transport-level rejections answer
+// with the same canned responses the synchronous transport sends.
+async fn serveConnectionCore(const Server server, const int descriptor, const TransportOptions options, const AsyncServeState state) -> void {
+    const let client = Socket(descriptor);
+    const let request = makeRequestBuffer();
+    const int status = await request.receiveAsync(client.fd(), options);
+    if status == 200 {
+        const adr response = await dispatchAsyncCore(server, request.data());
+        if response != NULL {
+            await net.writeAllAsync(client.fd(), response, str.len(response), net.deadline(options.timeoutMs));
+            af_free(response);
+        };
+    } else if status != 0 {
+        const adr response = transport.transportStatusResponse(status);
+        await net.writeAllAsync(client.fd(), response, str.len(response), net.deadline(options.timeoutMs));
+    };
+    state.inflight = state.inflight - 1;
+};
+
+// The async serve loop behind Server.listenAsync: accepts
+// connections on the scheduler and hands each one to a detached
+// task. Returns after maxConnections connections (when bounded) once
+// the in-flight requests have drained.
+async fn serveAsyncCore(const Server server, const int port, const TransportOptions options) -> int {
+    const int descriptor = net.listenTcp(port, false);
+    if descriptor < 0 return 0 - descriptor;
+    const let listener = Socket(descriptor);
+    const let state = makeServeState();
+    mutable int accepted = 0;
+    mutable int error = 0;
+    while (options.maxConnections == 0) | (accepted < options.maxConnections) {
+        const int client = await net.acceptAsync(listener.fd());
+        if client < 0 {
+            error = 0 - client;
+            break;
+        };
+        state.inflight = state.inflight + 1;
+        detach serveConnectionCore(server, client, options, state);
+        accepted = accepted + 1;
+    };
+    listener.close();
+    while state.inflight > 0 {
+        pause beginTimer(5);
+    };
+    return error;
+};
+
 shared class Server {
     contract {
         const vector::<EndpointRef> endpoints = new vector::<EndpointRef>();
+        const vector::<AsyncEndpointRef> asyncEndpoints = new vector::<AsyncEndpointRef>();
         const vector::<Middleware> middlewares = new vector::<Middleware>();
         mutable loan NotFoundImpl notFound = NULL;
         mutable int port = 8080;
         mutable int workerCount = af_server_default_worker_count();
         mutable int maxRequestBytes = 8388608;
         mutable int timeoutMs = 30000;
+        mutable int maxConnections = 0;
     };
 
     Server init(* const int port, * const int workerCount) {
@@ -84,6 +246,18 @@ shared class Server {
         my.endpoints.push_back($ref);
     };
 
+    void addAsyncEndpoint(const AsyncEndpoint endpoint) {
+        const let ref = new AsyncEndpointRef(endpoint);
+        my.asyncEndpoints.push_back($ref);
+    };
+
+    // Bounds listenAsync: stop accepting after this many connections
+    // and return once the in-flight requests drain (0: forever). The
+    // synchronous serve paths are unaffected.
+    void setMaxConnections(const int count) {
+        if count >= 0 my.maxConnections = count;
+    };
+
     void setNotFound(const NotFoundImpl notFound) {
         my.notFound = notFound;
     };
@@ -92,118 +266,174 @@ shared class Server {
         my.middlewares.push_back(middleware);
     };
 
+    // Returns the matched prefix length when the endpoint path matches
+    // the request target (a trailing "/:*" segment makes it a prefix
+    // match on a path boundary), or -1 when it does not match.
+    fn routeMatch(const uni_string path, const HTTPMessage msg) -> int {
+        const int wildcardIndex = path.find("/:*", 0);
+        const bool hasWildcard = wildcardIndex + 1 > 0;
+        mutable int matchLen = path.len();
+        if hasWildcard {
+            matchLen = wildcardIndex;
+        };
+        mutable bool matches = false;
+        if hasWildcard {
+            if msg.endpoint.len() == matchLen {
+                matches = true;
+            } else if msg.endpoint.len() > matchLen {
+                matches = msg.endpoint.at(matchLen) == '/';
+            };
+        } else {
+            matches = msg.endpoint.len() == matchLen;
+        };
+        if matches {
+            for int c = 0; c < matchLen; c = c + 1 {
+                if path.at(c) != msg.endpoint.at(c) {
+                    matches = false;
+                };
+            };
+        };
+        if matches return matchLen;
+        return -1;
+    };
+
+    // The middleware chain is synchronous in both serve paths: hooks
+    // stamp the message and response, and handlers observe the stamps.
+    fn runBefore(const HTTPMessage data, const vector::<uni_string> metadata) -> HTTPMessage {
+        mutable HTTPMessage current = data;
+        for usize k = 0; k < my.middlewares.count(); k = k + 1 {
+            const Middleware m = my.middlewares.get(k).expect("Middleware count currupted");
+            const adr metaImpl = m.implementations.get("beforeMeta").or(NULL);
+            if metaImpl != NULL {
+                current = metaImpl(my, current, metadata);
+            } else {
+                const adr implementation = m.implementations.get("before").or(NULL);
+                if implementation == NULL continue;
+                current = implementation(my, current);
+            };
+        };
+        return current;
+    };
+
+    fn runAfter(const HTTPMessage data, const HTTPResponse response, const vector::<uni_string> metadata) -> HTTPResponse {
+        mutable HTTPResponse current = response;
+        for usize j = 0; j < my.middlewares.count(); j = j + 1 {
+            const Middleware m = my.middlewares.get(j).expect("Middleware count currupted");
+            const adr metaImpl = m.implementations.get("afterMeta").or(NULL);
+            if metaImpl != NULL {
+                current = metaImpl(my, data, current, metadata);
+            } else {
+                const adr implementation = m.implementations.get("after").or(NULL);
+                if implementation == NULL continue;
+                current = implementation(my, data, current);
+            };
+        };
+        return current;
+    };
+
+    fn renderResponse(const HTTPResponse r) -> adr {
+        const uni_string out = r.toString();
+        const int outBytes = out.len() + 1;
+        const adr response = af_malloc(outBytes as wrap usize);
+        af_memcpy(response, out.cstr(), outBytes as wrap usize);
+        return response;
+    };
+
+    fn dispatch(const adr _msg) -> adr {
+        const let msg_str = new uni_string(_msg);
+        const let msg = new HTTPMessage(msg_str, true);
+        const uni_string method = http.methodToString(msg.method);
+        const uni_string endpoint = msg.endpoint.copy();
+        mutable loan HTTPMessage data = msg;
+
+        for usize i = 0; i < my.endpoints.count(); i = i + 1 {
+            const EndpointRef ref = my.endpoints.get(i).expect("Endpoint count currupted");
+            const Endpoint e = ref.get();
+            if e.method != msg.method continue;
+            const int matchLen = my.routeMatch(e.path, msg);
+            if matchLen < 0 continue;
+
+            data = my.runBefore(data, e.metadata);
+            const let handler = e.imp;
+            result::<HTTPResponse> response;
+            if msg.endpoint.len() == matchLen {
+                response = handler(my, data, NULL);
+            } else {
+                const let path = msg.endpoint.subString(matchLen + 1, msg.endpoint.len());
+                response = handler(my, data, path);
+            };
+
+            HTTPResponse r;
+            if response.isErr() {
+                const Error err = $response.unwrapErr();
+                r = new HTTPResponse(err.render().cstr(), "500", "Internal Server Error");
+            } else {
+                r = $response.expect("HTTP handler response was unexpectedly empty");
+            };
+            r = my.runAfter(data, r, e.metadata);
+            return my.renderResponse(r);
+        };
+
+        if my.notFound != NULL {
+            const let notFound = my.notFound;
+            const let handler = notFound.imp;
+            const HTTPResponse r = handler(my, data);
+            return my.renderResponse(r);
+        };
+        const uni_string text = `Endpoint: [{method}] {endpoint} not implemented`;
+        const HTTPResponse r = new HTTPResponse(text.cstr(), "501", "Not Implemented");
+        return my.renderResponse(r);
+    };
+
+    // Thin wrapper over dispatchAsyncCore (above). The receiver is
+    // copied to a local first: a field access (my included) in the
+    // argument list of an awaited call is mis-staged by the current
+    // async codegen, while plain locals and parameters are sound.
+    async fn dispatchAsync(const adr _msg) -> adr {
+        const let self = my;
+        return await dispatchAsyncCore(self, _msg);
+    };
+
     void listen() {
         const let preamble = "http:";
         const let slash = '/';
         uni.print(`listening on port: {preamble}{slash}{slash}localhost:{my.port}\n`);
         serve_pool_limits(my.port, fn (const adr _msg, const Server self) {
-            const let msg_str = new uni_string(_msg);
-            const let msg = new HTTPMessage(msg_str, true);
-            const uni_string method = http.methodToString(msg.method);
-            const uni_string endpoint = msg.endpoint.copy();
-            mutable loan HTTPMessage data = msg;
-
-            for usize i = 0; i < self.endpoints.count(); i = i + 1 {
-                const EndpointRef ref = self.endpoints.get(i).expect("Endpoint count currupted");
-                const Endpoint e = ref.get();
-
-                const int wildcardIndex = e.path.find("/:*", 0);
-                const bool hasWildcard = wildcardIndex + 1 > 0;
-                mutable int matchLen = e.path.len();
-                if hasWildcard {
-                    matchLen = wildcardIndex;
-                };
-
-                const bool methodMatches = e.method == msg.method;
-                mutable bool endpointMatches = false;
-
-                if hasWildcard {
-                    if msg.endpoint.len() == matchLen {
-                        endpointMatches = true;
-                    } else if msg.endpoint.len() > matchLen {
-                        endpointMatches = msg.endpoint.at(matchLen) == '/';
-                    };
-                } else {
-                    endpointMatches = msg.endpoint.len() == matchLen;
-                };
-
-                if endpointMatches {
-                    for int c = 0; c < matchLen; c = c + 1 {
-                        if e.path.at(c) != msg.endpoint.at(c) {
-                            endpointMatches = false;
-                        };
-                    };
-                };
-                if methodMatches {
-                    if endpointMatches {
-                        for usize k = 0; k < self.middlewares.count(); k = k + 1 {
-                            const Middleware m = self.middlewares.get(k).expect("Middleware count currupted");
-                            const adr metaImpl = m.implementations.get("beforeMeta").or(NULL);
-                            if metaImpl != NULL {
-                                data = metaImpl(self, data, e.metadata);
-                            } else {
-                                const adr implementation = m.implementations.get("before").or(NULL);
-                                if implementation == NULL continue;
-                                data = implementation(self, data);
-                            };
-                        };
-
-                        const let handler = e.imp;
-                        result::<HTTPResponse> response;
-
-                        if msg.endpoint.len() == matchLen {
-                            response = handler(self, data, NULL);
-                        } else {
-                            const let path = msg.endpoint.subString(matchLen + 1, msg.endpoint.len());
-                            response = handler(self, data, path);
-                        };
-
-                        HTTPResponse r;
-                        if response.isErr() {
-                            const Error err = $response.unwrapErr();
-                            r = new HTTPResponse(err.render().cstr(), "500", "Internal Server Error");
-                        } else {
-                            r = $response.expect("HTTP handler response was unexpectedly empty");
-                        };
-
-                        for usize j = 0; j < self.middlewares.count(); j = j + 1 {
-                            const Middleware m = self.middlewares.get(j).expect("Middleware count currupted");
-                            const adr metaImpl = m.implementations.get("afterMeta").or(NULL);
-                            if metaImpl != NULL {
-                                r = metaImpl(self, data, r, e.metadata);
-                            } else {
-                                const adr implementation = m.implementations.get("after").or(NULL);
-                                if implementation == NULL continue;
-                                r = implementation(self, data, r);
-                            };
-                        };
-
-                        const uni_string out = r.toString();
-                        const int outBytes = out.len() + 1;
-                        const adr response = af_malloc(outBytes as wrap usize);
-                        af_memcpy(response, out.cstr(), outBytes as wrap usize);
-                        return response;
-                    };
-                };
-            };
-
-            if self.notFound != NULL {
-                const let notFound = self.notFound;
-                const let handler = notFound.imp;
-                const HTTPResponse r = handler(self, data);
-                const uni_string out = r.toString();
-                const int outBytes = out.len() + 1;
-                const adr response = af_malloc(outBytes as wrap usize);
-                af_memcpy(response, out.cstr(), outBytes as wrap usize);
-                return response;
-            };
-            const uni_string msg = `Endpoint: [{method}] {endpoint} not implemented`;
-            const HTTPResponse r = new HTTPResponse(msg.cstr(), "501", "Not Implemented");
-            const uni_string out = r.toString();
-            const int outBytes = out.len() + 1;
-            const adr response = af_malloc(outBytes as wrap usize);
-            af_memcpy(response, out.cstr(), outBytes as wrap usize);
-            return response;
+            return self.dispatch(_msg);
         }, my, my.workerCount, my.maxRequestBytes, my.timeoutMs);
+    };
+
+    // Serves the registered AsyncEndpoints with every request running
+    // as a task on the scheduler: while one request awaits its peer or
+    // an async handler's I/O, the others proceed. Blocking or CPU-bound
+    // work inside a handler still occupies the scheduler — offload it
+    // with async_thread, as in any async function.
+    void listenAsync() {
+        const let preamble = "http:";
+        const let slash = '/';
+        uni.print(`listening on port: {preamble}{slash}{slash}localhost:{my.port}\n`);
+        const int __status = run my.serveAsync();
+    };
+
+    // Thin wrapper over serveAsyncCore (above): builds the
+    // transport options from the server configuration, then runs
+    // the free-function serve loop.
+    async fn serveAsync() -> int {
+        const let options = my.buildTransportOptions();
+        const let self = my;
+        const int port = my.port;
+        return await serveAsyncCore(self, port, options);
+    };
+
+    // The transport options for the async serve path, built by a
+    // synchronous method so the object reaches the async serve loop
+    // as a return value (see makeRequestBuffer's note).
+    fn buildTransportOptions() -> TransportOptions {
+        const let options = new TransportOptions();
+        options.maxRequestBytes = my.maxRequestBytes;
+        if my.maxRequestBytes < options.maxHeaderBytes { options.maxHeaderBytes = my.maxRequestBytes; };
+        options.timeoutMs = my.timeoutMs;
+        options.maxConnections = my.maxConnections;
+        return options;
     };
 };

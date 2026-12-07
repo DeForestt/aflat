@@ -806,6 +806,10 @@ static std::string generateReadmeContent(const std::string &projectName) {
   out << "- `HTTP/Endpoints` - Sugar classes for registering "
          "GET/POST/PUT/DELETE/etc. handlers "
          "(libraries/std/src/HTTP/Endpoints.af).\n";
+  out << "- `HTTP/AsyncEndpoints` - Async sugar classes with the same "
+         "verb names and decorator shape, signing AsyncEndpoint for "
+         "listenAsync() servers "
+         "(libraries/std/src/HTTP/AsyncEndpoints.af).\n";
   out << "- `HTTP/Server` - Middleware-aware server that dispatches endpoints, "
          "supports wildcards, and formats "
          "error responses (libraries/std/src/HTTP/Server.af).\n";
@@ -2679,6 +2683,7 @@ bool runConfig(cfg::Config &config, const std::string &libPath, char pmode) {
       "HTTP_Endpoint.s",
       "HTTP_Server.s",
       "HTTP_Endpoints.s",
+      "HTTP_AsyncEndpoints.s",
       "HTTP_Middleware.s",
       "Web_Content.s",
       "Web_Content_Bind.s",

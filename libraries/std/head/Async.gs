@@ -8,3 +8,4 @@ int af_io_read_begin(int descriptor, adr buffer, int length, long offset, adr ou
 int af_io_write_begin(int descriptor, adr buffer, int length, long offset, adr output);
 long af_io_operation_result(adr operation);
 void af_io_operation_release(adr operation);
+int af_io_poll_begin(int descriptor, int events, long timeout, adr output);
