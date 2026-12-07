@@ -119,6 +119,43 @@ static int classInstanceByteSize(gen::CodeGenerator &generator,
   return cl->instanceSize;
 }
 
+// Format expressions lower to a call to uni_string's own _fUCstr, which
+// returns the constructed uni_string directly. That overload is keyed
+// `uni_string._fUCstr` in the name table, a key only a named import of
+// the function mints; a program that merely imports the uni_string
+// class (the common case) has no such import. Register the function on
+// first use by running the import machinery for just that name, so the
+// call resolves in every compile that can see the uni_string type.
+static void ensureUniStringFormatFunction(gen::CodeGenerator &generator,
+                                          asmc::File &OutputFile) {
+  if (generator.nameTable()["uni_string._fUCstr"] != nullptr)
+    return;
+  auto *imp = new ast::Import();
+  imp->path = "uni_string";
+  imp->imports = {"_fUCstr"};
+  imp->hasFunctions = true;
+  imp->logicalLine = generator.logicalLine();
+  // Imports normally run at module top level, where the generator has no
+  // class scope. A format expression can first appear inside a method
+  // body; without this, the extracted function would register in the
+  // enclosing class's name table instead of the global one.
+  // Transform grafts and generic instantiations generate code in
+  // pushed environments whose name table starts empty, while the
+  // import dedup record (includedClasses) is carried across. The dedup
+  // would then skip registration as "already included" even though
+  // this environment has no such function. Drop the stale record so
+  // the import below actually registers the function here.
+  if (generator.includedClasses().contains("uni_string::_fUCstr"))
+    generator.includedClasses().remove("uni_string::_fUCstr");
+  auto *saveScope = generator.scope();
+  generator.scope() = nullptr;
+  OutputFile << generator.GenSTMT(imp);
+  generator.scope() = saveScope;
+  if (generator.nameTable()["uni_string._fUCstr"] == nullptr)
+    generator.alert("Cannot Find Function: uni_string._fUCstr", true,
+                    __FILE__, __LINE__);
+}
+
 static std::string inferMapElementType(gen::CodeGenerator &generator,
                                        ast::Expr *element) {
   // Callback maps commonly contain lambdas with different signatures.
@@ -1210,23 +1247,36 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
       output = this->GenExpr(call, OutputFile);
       output.type = "adr";
     } else {
+      // Call uni_string's _fUCstr, which builds and returns the string
+      // itself. The previous shape called std's adr-returning _fUCstr
+      // and wrapped its buffer in `new uni_string(...)`, whose init
+      // copies the buffer -- and the buffer was never freed, leaking
+      // len+1 bytes on every format construction.
+      ensureUniStringFormatFunction(*this, OutputFile);
       ast::CallExpr *ownedCall = new ast::CallExpr();
       ownedCall->call = new ast::Call();
-      ownedCall->call->ident = "_fUCstr";
+      ownedCall->call->ident = "uni_string._fUCstr";
       ownedCall->call->logicalLine = logicalLine();
       ownedCall->logicalLine = logicalLine();
       ownedCall->call->Args.push(strLit);
       ownedCall->call->Args.push(list);
 
-      ast::NewExpr *ownedStr = new ast::NewExpr();
-      ownedStr->logicalLine = logicalLine();
-      ownedStr->type.typeName = "uni_string";
-      ownedStr->args.push(ownedCall);
-      output = this->GenExpr(ownedStr, OutputFile);
+      output = this->GenExpr(ownedCall, OutputFile);
       if (auto *uniType = this->findTypeByBareName("uni_string"))
         output.type = (*uniType)->Ident;
       else
         output.type = "uni_string";
+      // A format result has always been an owned heap value: it can be
+      // bound, stored into owning fields, and returned from plain
+      // functions, none of which a stack-origin value may do. Box the
+      // local call's result so format expressions keep that shape --
+      // except when the destination is itself stack-local (a local
+      // return or local binding), which requires the stack value.
+      if (!preferLocalReturn &&
+          output.storageOrigin == StorageOrigin::Stack &&
+          output.needsDrop && output.transferable &&
+          output.stackCleanupNodeOffset != 0)
+        this->heapBox(output, OutputFile);
     }
   } else if (dynamic_cast<ast::FloatLiteral *>(expr) != nullptr) {
     ast::FloatLiteral *floatLit = dynamic_cast<ast::FloatLiteral *>(expr);

@@ -685,6 +685,75 @@ asmc::File gen::CodeGenerator::emitStackCleanupTransfer(const Expr &expr) {
   return file;
 }
 
+void gen::CodeGenerator::heapBox(Expr &expr, asmc::File &file) {
+  auto **entry = getType(expr.type, file);
+  auto *objectType = entry == nullptr ? nullptr : *entry;
+  auto *unionType = dynamic_cast<gen::Union *>(objectType);
+  auto *classType = dynamic_cast<gen::Class *>(objectType);
+  const int bytes = unionType != nullptr
+                        ? unionType->largestSize + 4
+                        : (classType != nullptr
+                               ? classType->instanceSize
+                               : (objectType == nullptr ? 0 : objectType->size));
+  if (bytes <= 0)
+    alert("cannot determine the storage size of type " + expr.type, true,
+          __FILE__, __LINE__);
+
+  ast::Function *af_malloc = nameTable()["af_malloc"];
+  if (af_malloc == nullptr)
+    alert("Please import std library in order to heap-box a local "
+          "value.\n\n -> .needs <std> \n\n",
+          true, __FILE__, __LINE__);
+
+  // Preserve the stack object's address across the allocation call. The
+  // value's access may itself be a stack slot, so route through %rax --
+  // a direct slot-to-slot mov is not encodable.
+  ast::Type ptrType("adr", asmc::QWord);
+  const int sourceSlot =
+      scope::ScopeManager::getInstance()->assign("", ptrType, false, false);
+  auto *loadSource = new asmc::Mov();
+  loadSource->logicalLine = logicalLine();
+  loadSource->size = asmc::QWord;
+  loadSource->from = expr.access;
+  loadSource->to = "%rax";
+  file.text << loadSource;
+  auto *saveSource = new asmc::Mov();
+  saveSource->logicalLine = logicalLine();
+  saveSource->size = asmc::QWord;
+  saveSource->from = "%rax";
+  saveSource->to = "-" + std::to_string(sourceSlot) + "(%rbp)";
+  file.text << saveSource;
+
+  auto *callMalloc = new ast::CallExpr();
+  callMalloc->logicalLine = logicalLine();
+  callMalloc->call = new ast::Call;
+  callMalloc->call->logicalLine = logicalLine();
+  callMalloc->call->ident = af_malloc->ident.ident;
+  auto *sizeLiteral = new ast::IntLiteral();
+  sizeLiteral->val = bytes;
+  sizeLiteral->logicalLine = logicalLine();
+  callMalloc->call->Args.push(sizeLiteral);
+  GenExpr(callMalloc, file);
+
+  // The box pointer stays in %rax, where a `new` expression's result
+  // would be: memMove preserves the registers it uses and the cleanup
+  // transfer below does not touch %rax, so the pointer is still live
+  // for the consumer. Leaving it in a frame slot instead would break
+  // consumers that copy the access into another slot (a slot-to-slot
+  // mov is not encodable).
+  file << memMove("-" + std::to_string(sourceSlot) + "(%rbp)", "%rax",
+                  bytes);
+  // The box now owns the object's contents; disable the stack original's
+  // cleanup record so its owner does not drop them a second time.
+  file << emitStackCleanupTransfer(expr);
+
+  expr.access = "%rax";
+  expr.storageOrigin = StorageOrigin::Heap;
+  expr.stackObjectOffset = 0;
+  expr.stackCleanupNodeOffset = 0;
+  expr.owned = true;
+}
+
 asmc::File
 gen::CodeGenerator::emitStackCleanupRegistration(const StackCleanup &cleanup,
                                                  const std::string &typeName) {

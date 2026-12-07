@@ -632,7 +632,7 @@ private adr append_char(immutable adr out, immutable char c) {
     return append_raw(out, buff);
 };
 
-export fn _fUCstr(const adr fmt, * adr args) -> uni_string {
+export fn _fUCstr(const adr fmt, * adr args) -> local uni_string {
     mutable adr out = af_malloc(1);
     out =: '\0';
     const int fmtLen = st.len(fmt);
@@ -729,7 +729,7 @@ export fn _fUCstr(const adr fmt, * adr args) -> uni_string {
         };
     };
 
-    const uni_string result = new uni_string(out);
+    const uni_string result = uni_string(out);
     af_free(out);
-    return $result;
+    return result;
 };

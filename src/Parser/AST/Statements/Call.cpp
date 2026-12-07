@@ -1009,7 +1009,13 @@ gen::GenerationResult Call::generateAttempt(
   if (returnsLocal)
     argsCounter = 1;
 
-  if (hasCallableReceiver) {
+  if (hasCallableReceiver || isConstructor) {
+    // A constructor's instance arrives in %rdi, set by the enclosing
+    // `new` before its arguments are evaluated. Argument expressions may
+    // themselves use the local-return ABI, whose calls restore their own
+    // return destination into %rdi -- clobbering the instance pointer
+    // before the initializer runs. Preserve the receiver in a frame slot
+    // (as for callable receivers) and reload it just before the call.
     ast::Type receiverType("adr", asmc::QWord);
     hiddenReceiverSlot = gen::scope::ScopeManager::getInstance()->assign(
         "", receiverType, false, false);
@@ -1739,6 +1745,15 @@ gen::GenerationResult Call::generateAttempt(
     restoreReceiver->from = "-" + std::to_string(hiddenReceiverSlot) + "(%rbp)";
     restoreReceiver->to =
         generator.intArgs()[returnsLocal ? 1 : 0].get(asmc::QWord);
+    file.text << restoreReceiver;
+  }
+
+  if (isConstructor) {
+    auto restoreReceiver = new asmc::Mov();
+    restoreReceiver->logicalLine = this->logicalLine;
+    restoreReceiver->size = asmc::QWord;
+    restoreReceiver->from = "-" + std::to_string(hiddenReceiverSlot) + "(%rbp)";
+    restoreReceiver->to = generator.registers()["%rdi"]->get(asmc::QWord);
     file.text << restoreReceiver;
   }
 

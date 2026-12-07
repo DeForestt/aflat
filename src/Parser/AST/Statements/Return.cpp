@@ -525,10 +525,34 @@ gen::GenerationResult const Return::generate(gen::CodeGenerator &generator) {
 
   if (parse::PRIMITIVE_TYPES.find(from.type) == parse::PRIMITIVE_TYPES.end()) {
     if (from.storageOrigin == gen::StorageOrigin::Stack && !localReturn &&
-        !generator.currentFunction()->returnLowOwnership)
-      generator.alert("cannot return stack storage as an owned pointer; use "
-                      "a local return",
-                      true, __FILE__, __LINE__);
+        !generator.currentFunction()->returnLowOwnership) {
+      // A stack-origin value that satisfies the consumable predicate (its
+      // ownership lives in its stack cleanup record rather than the owned
+      // flag: needsDrop and transferable, the same test Match uses before
+      // letting an arm sink a payload) escapes a plain return by
+      // heap-boxing: move the object's bytes into a fresh allocation,
+      // transfer the stack cleanup record to the box, and return the heap
+      // pointer as an ordinary owned value. Anything else keeps the error:
+      // a value carrying a loan to a frame-local referent (the loaned
+      // union payload test used below) or the borrowed object itself
+      // (the FunctionInput test the local-return path uses) must not
+      // escape, and a value without a transferable cleanup record would
+      // be dropped twice -- once by the original record and once by the
+      // caller.
+      const bool boxable =
+          from.needsDrop && from.transferable &&
+          from.stackCleanupNodeOffset != 0 &&
+          !(from.loanProvenance == gen::LoanProvenance::Lexical &&
+            containsLoanedUnionPayload(generator, from.type)) &&
+          !(from.loanProvenance == gen::LoanProvenance::FunctionInput &&
+            !from.owned && from.stackObjectOffset == 0);
+      if (!boxable)
+        generator.alert("cannot return stack storage as an owned pointer; "
+                        "use a local return",
+                        true, __FILE__, __LINE__);
+
+      generator.heapBox(from, file);
+    }
     if (!from.owned && from.type != "void" &&
         from.type != "--std--flex--function" &&
         !generator.currentFunction()->returnsLocal &&

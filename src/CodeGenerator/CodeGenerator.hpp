@@ -274,6 +274,13 @@ public:
   StackCleanup registerStackCleanup(int objectOffset);
   void suppressStackCleanup(int objectOffset);
   asmc::File emitStackCleanupTransfer(const Expr &expr);
+  // Move a stack-origin value's bytes into a fresh heap allocation and
+  // transfer its stack cleanup record to the allocation, turning the
+  // expression into an ordinary owned heap value. The caller must have
+  // established that the value's ownership is transferable (the
+  // consumable predicate: needsDrop and transferable with a live cleanup
+  // record). Emits into `file` and rewrites `expr` in place.
+  void heapBox(Expr &expr, asmc::File &file);
   asmc::File emitStackCleanupRegistration(const StackCleanup &cleanup,
                                           const std::string &typeName);
   asmc::File emitStackCleanupHeadReset();
