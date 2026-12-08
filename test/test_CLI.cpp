@@ -1,5 +1,6 @@
 #include "CLI.hpp"
 #include "Configs.hpp"
+#include "Registry.hpp"
 #include "catch.hpp"
 
 #include <cstdlib>
@@ -8,6 +9,7 @@
 #include <iterator>
 
 void buildTemplate(std::string value);
+void libTemplate(std::string value);
 
 TEST_CASE("CLI parses flags", "[cli]") {
   const char *argv[] = {"aflat", "-d", "-t", "-q", "-o", "foo.s", "build"};
@@ -250,4 +252,34 @@ TEST_CASE("CLI docs shows declarations and resolves configured modules",
   CHECK(run("String").find("Guide: ") != std::string::npos);
   CHECK(run("HTTP").find("HTTP.af") != std::string::npos);
   fs::remove_all(project);
+}
+
+TEST_CASE("CLI version flag requires no command", "[cli]") {
+  const char *argv[] = {"aflat", "--version"};
+  CommandLineOptions opts;
+  REQUIRE(parseCommandLine(2, (char **)argv, opts));
+  REQUIRE(opts.showVersion);
+}
+
+TEST_CASE("generated project configs include registry metadata",
+          "[cli][Configs]") {
+  namespace fs = std::filesystem;
+  const auto base = fs::path("tmp/generated_registry_templates");
+  fs::remove_all(base);
+  buildTemplate((base / "application").string());
+  libTemplate((base / "library").string());
+  for (const auto &name : {"application", "library"}) {
+    std::ifstream input(base / name / "aflat.cfg");
+    REQUIRE(input.is_open());
+    std::string content((std::istreambuf_iterator<char>(input)), {});
+    auto config = cfg::getConfig(content);
+    CHECK(config.packageName == name);
+    CHECK(config.packageVersion == "0.1.0");
+    CHECK(config.aflatVersion ==
+          std::string("^") + registry::compilerVersion());
+    CHECK(content.find("[dependencies]") != std::string::npos);
+    CHECK(config.entryPoint ==
+          (std::string(name) == "library" ? "mod" : "main"));
+  }
+  fs::remove_all(base);
 }

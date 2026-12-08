@@ -1816,6 +1816,26 @@ std::string getExePath() {
  * parameters:      std::string value - the name of the project to be created
  * return value:    void
  */
+namespace {
+void writePackageTemplate(std::ostream &out, const std::string &path) {
+  auto name =
+      std::filesystem::path(path).lexically_normal().filename().string();
+  for (char &c : name) {
+    unsigned char ch = static_cast<unsigned char>(c);
+    if (!std::isalnum(ch) && c != '-' && c != '_')
+      c = '-';
+  }
+  if (name.empty() || name == "." || name == "..")
+    name = "my-package";
+  out << "[package]\n";
+  out << "name = \"" << name << "\"\n";
+  out << "version = \"0.1.0\"\n";
+  out << "aflat-version = \"^" << registry::compilerVersion() << "\"\n";
+  out << "repository = \"\"\n";
+  out << "description = \"\"\n\n";
+}
+} // namespace
+
 void buildTemplate(std::string value) {
   std::filesystem::create_directories(value);
   std::filesystem::create_directories(value + "/src");
@@ -1904,10 +1924,11 @@ fn main() -> int {
 
   outfile = std::ofstream(value + "/aflat.cfg");
 
-  // Write the standard Config file in INI format
+  writePackageTemplate(outfile, value);
   outfile << "[build]\n";
-  outfile << "main = main\n";
-  outfile << "test = test/test\n";
+  outfile << "main = \"main\"\n";
+  outfile << "test = \"test/test\"\n";
+  outfile << "\n[dependencies]\n";
   outfile.close();
 
   outfile = std::ofstream(value + "/README.md");
@@ -1933,9 +1954,10 @@ void libTemplate(std::string value) {
   outfile.close();
 
   outfile = std::ofstream(value + "/aflat.cfg");
+  writePackageTemplate(outfile, value);
   outfile << "[build]\n";
-  outfile << "main = mod\n";
-  outfile << "test = test/test\n";
+  outfile << "main = \"mod\"\n";
+  outfile << "test = \"test/test\"\n";
   outfile << "\n[dependencies]\n";
   outfile << "mod = \"./src/mod.af\"\n";
   outfile.close();
