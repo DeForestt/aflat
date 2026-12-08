@@ -2173,6 +2173,20 @@ parse::Parser::Impl::parseExpr(links::LinkedList<lex::Token *> &tokens) {
     output = longLiteral;
   } else if (dynamic_cast<lex::LObj *>(tokens.peek()) != nullptr) {
     auto obj = *dynamic_cast<lex::LObj *>(tokens.pop());
+    // `async fn` in expression position is an async anonymous
+    // function. The statement parser claims `async` as a modifier for
+    // named declarations, but an expression sees the raw tokens: when
+    // `async` is immediately followed by `fn`, fold the pair into the
+    // lambda parse below and mark the synthesized function async. An
+    // `async` not followed by `fn` stays an ordinary identifier.
+    bool exprAsyncLambda = false;
+    if (obj.meta == "async" &&
+        dynamic_cast<lex::LObj *>(tokens.peek()) != nullptr &&
+        dynamic_cast<lex::LObj *>(tokens.peek())->meta == "fn") {
+      tokens.pop();
+      obj.meta = "fn";
+      exprAsyncLambda = true;
+    }
     links::LinkedList<std::string> modList;
     links::LinkedList<ast::Expr *> indices;
     auto clean = false;
@@ -2370,6 +2384,7 @@ parse::Parser::Impl::parseExpr(links::LinkedList<lex::Token *> &tokens) {
         throw err::Exception("Expected '(' after fn on line " +
                              std::to_string(obj.lineCount));
       lambda->function = new ast::Function();
+      lambda->function->isAsync = exprAsyncLambda;
       lambda->function->req = 0;
       lambda->function->args = this->parseArgs(
           tokens, ',', ')', lambda->function->argTypes, lambda->function->req,
@@ -2411,11 +2426,11 @@ parse::Parser::Impl::parseExpr(links::LinkedList<lex::Token *> &tokens) {
       auto openCurl = dynamic_cast<lex::OpSym *>(tokens.peek());
       if (openCurl != nullptr && openCurl->Sym == '{') {
         tokens.pop();
-        asyncContexts.push_back(false);
+        asyncContexts.push_back(exprAsyncLambda);
         lambda->function->statement = this->parseStmt(tokens, false);
         asyncContexts.pop_back();
       } else {
-        asyncContexts.push_back(false);
+        asyncContexts.push_back(exprAsyncLambda);
         lambda->function->statement = this->parseStmt(tokens, true);
         asyncContexts.pop_back();
       }

@@ -2146,6 +2146,10 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
     auto saveLambdaReturns = lambdaReturns() = "void";
     auto saveLambdaSize = lambdaSize() = asmc::QWord;
 
+    if (func->isAsync && func->autoType)
+      alert("async anonymous functions require an explicit return type",
+            true, __FILE__, __LINE__);
+
     if (func->autoType) {
       ;
       returnType().typeName = "--std--flex--function";
@@ -2163,7 +2167,12 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
 
     nameTable().pop();
 
-    auto typeName = lambdaReturns() + "~";
+    // An async lambda's value is a task factory like a named async
+    // function's: calling it yields task<R>, which is what `await`
+    // and `run` consume. Mirror the named-function value synthesis.
+    const std::string valueReturn =
+        func->isAsync ? "task<" + lambdaReturns() + ">" : lambdaReturns();
+    auto typeName = valueReturn + "~";
     for (auto arg : func->argTypes) {
       typeName += arg.typeName;
       typeName += "__af_fp_arg__";
@@ -2176,8 +2185,8 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
     typeName += "~";
     auto type = new ast::Type(typeName, asmc::QWord);
     type->fPointerArgs.argTypes = func->argTypes;
-    type->fPointerArgs.returnType =
-        new ast::Type(lambdaReturns(), lambdaSize());
+    type->fPointerArgs.returnType = new ast::Type(
+        valueReturn, func->isAsync ? asmc::QWord : lambdaSize());
     type->fPointerArgs.isFPointer = true;
     type->fPointerArgs.requiredArgs = func->req;
     type->fPointerArgs.returnImmutable = func->returnImmutable;

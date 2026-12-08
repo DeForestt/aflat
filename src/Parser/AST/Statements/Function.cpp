@@ -517,7 +517,11 @@ gen::GenerationResult const Function::generate(gen::CodeGenerator &generator) {
       registerGenericFunction();
       return {asmc::File(), std::nullopt};
     }
-    const bool asyncMethod = generator.scope() != nullptr && !globalLocked;
+    // A lambda is a free function even when it textually sits inside
+    // a class: it captures no receiver, so it never takes the method
+    // treatment (an extra captured `my` argument in the task ABI).
+    const bool asyncMethod =
+        !this->isLambda && generator.scope() != nullptr && !globalLocked;
     const bool hiddenDefinition =
         this->hidden ||
         (generator.scope() != nullptr && generator.scope()->hidden);
