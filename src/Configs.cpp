@@ -165,17 +165,15 @@ cfg::Config cfg::getConfig(std::string content) {
     while (std::getline(ss, line)) {
       line = utils::remove_char(line, '\t');
 
+      if (line.empty() || line[0] == ';' || line[0] == '#')
+        continue;
+
       auto copy = line.substr(1);
       copy = utils::remove_char(copy, ' ');
 
       auto lowerCaseCopy = copy;
       std::transform(lowerCaseCopy.begin(), lowerCaseCopy.end(),
                      lowerCaseCopy.begin(), ::tolower);
-
-      if (line.empty())
-        continue;
-      if ((line[0] == ';' || line[0] == '#'))
-        continue;
 
       if (line[0] == 'm') {
         std::string module = copy;
@@ -191,7 +189,7 @@ cfg::Config cfg::getConfig(std::string content) {
       } else if (line[0] == 'v') {
         config.aflatVersion = copy;
       } else if (line.substr(0, 3) == "set") {
-        auto setting = line.substr(4);
+        auto setting = line.size() > 4 ? line.substr(4) : std::string();
         if (setting == "debug") {
           config.debug = true;
         } else if (setting == "compatibility") {
@@ -201,7 +199,7 @@ cfg::Config cfg::getConfig(std::string content) {
         } else if (setting == "nolink") {
           config.link = false;
         } else if (setting.substr(0, 3) == "mut") {
-          auto mut = setting.substr(4);
+          auto mut = setting.size() > 4 ? setting.substr(4) : std::string();
           if (mut == "promiscuous") {
             config.mutability = cfg::Mutability::Promiscuous;
           } else if (mut == "strict") {
