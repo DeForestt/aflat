@@ -1,0 +1,83 @@
+.needs <std>
+.needs <Async.gs>
+import {print} from "uni_string" under uni;
+
+// Async anonymous functions: `async fn` in expression position.
+// Before this feature the expression parser read `async` as an
+// identifier ("variable not found async" / mangled argument lists);
+// only named declarations could be async. Every position a sync
+// lambda can occupy is exercised below, plus the shapes async
+// serving actually uses.
+
+fn apply(const task<i32><i32> f, const i32 x) -> i32 {
+    return run f(x);
+};
+
+async fn callHook(const adr raw, const i32 x) -> i32 {
+    const task<i32><i32> hook = raw;
+    return await hook(x);
+};
+
+async fn awaiter() -> i32 {
+    const let h = async fn (const i32 v) -> i32 {
+        pause beginTimer(1);
+        return v + 100;
+    };
+    return await h(1);
+};
+
+shared class Box {
+    mutable i32 value = 0;
+};
+
+fn main() -> i32 {
+    // Bound to an inferred local, driven with `run`.
+    const let g = async fn (const i32 v) -> i32 {
+        pause beginTimer(1);
+        return v * 2;
+    };
+    const i32 a = run g(21);
+
+    // Passed inline as an argument to a task-typed parameter.
+    const i32 b = apply(async fn (const i32 v) -> i32 {
+        pause beginTimer(1);
+        return v + 1;
+    }, 41);
+
+    // Bound to a declared task-typed local.
+    const task<i32><i32> typed = async fn (const i32 v) -> i32 {
+        return v * 3;
+    };
+    const i32 c = run typed(14);
+
+    // Awaited from inside an async function.
+    const i32 d = run awaiter();
+
+    // Passed as a bare adr and re-typed at the use site -- the
+    // shape hook tables and endpoint registries store.
+    const i32 e = run callHook(async fn (const i32 v) -> i32 {
+        pause beginTimer(1);
+        return v * 2;
+    }, 21);
+
+    // A void async lambda mutating through an argument -- the
+    // async middleware hook shape.
+    const let box = new Box();
+    const let stamp = async fn (const Box bx) -> void {
+        pause beginTimer(1);
+        bx.value = 42;
+    };
+    run stamp(box);
+
+    // A sync lambda in the same program, unchanged.
+    const let s = fn (const i32 v) -> i32 { return v + 1; };
+    const i32 f = s(41);
+
+    if (a == 42) & (b == 42) & (c == 42) & (d == 101) & (e == 42) &
+       (box.value == 42) & (f == 42) {
+        uni.print("async lambda ok\n");
+        return 0;
+    };
+    uni.print(`async lambda FAILED a={a} b={b} c={c} d={d} e={e} box={box.value} f={f}\n`);
+    return 1;
+};
