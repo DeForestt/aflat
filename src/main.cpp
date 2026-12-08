@@ -40,6 +40,7 @@
 #include "Parser/Parser.hpp"
 #include "PreProcessor.hpp"
 #include "Progress.hpp"
+#include "Registry.hpp"
 #include "Scanner.hpp"
 
 std::string preProcess(std::string input);
@@ -1150,10 +1151,14 @@ public:
 };
 
 #ifndef AFLAT_TEST
-int main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) try {
   CommandLineOptions cli;
   if (!parseCommandLine(argc, argv, cli)) {
     return 1;
+  }
+  if (cli.showVersion) {
+    std::cout << "aflat " << registry::compilerVersion() << "\n";
+    return 0;
   }
   gQuiet = cli.quiet;
   gCoverage = cli.coverage;
@@ -1173,6 +1178,9 @@ int main(int argc, char *argv[]) {
 
   std::string value = cli.command;
 
+  if (value == "login" || value == "register" || value == "launch" ||
+      value == "publish")
+    return registry::command(value, cli.args, cli.configFile);
   if (value == "make") {
     if (cli.args.empty() || cli.args.size() > 2) {
       printUsage(argv[0]);
@@ -1307,39 +1315,80 @@ int main(int argc, char *argv[]) {
   }
   if (value == "install") {
     if (cli.args.empty()) {
-      printUsage(argv[0]);
+      cfg::loadConfig(cli.configFile, cli.updateDeps, cli.cleanDeps);
+      return 0;
+    }
+    if (cli.args.size() > 2) {
+      std::cerr << "Usage: aflat install <package-or-git-url> [version]\n";
       return 1;
     }
-    std::string repoUrl = cli.args[0];
+    std::string source = cli.args[0];
+    bool git =
+        source.find('/') != std::string::npos ||
+        (source.size() >= 4 && source.substr(source.size() - 4) == ".git");
+    if (git && cli.args.size() == 2) {
+      std::cerr << "Versions are supported only for registry packages\n";
+      return 1;
+    }
     std::string name = cli.installName;
     if (name.empty()) {
-      size_t slash = repoUrl.find_last_of('/');
-      name = slash == std::string::npos ? repoUrl : repoUrl.substr(slash + 1);
+      auto slash = source.find_last_of('/');
+      name = slash == std::string::npos ? source : source.substr(slash + 1);
       if (name.size() > 4 && name.substr(name.size() - 4) == ".git")
-        name = name.substr(0, name.size() - 4);
+        name.resize(name.size() - 4);
     }
-
-    std::ifstream cfgIn(cli.configFile);
-    std::string cfgContent((std::istreambuf_iterator<char>(cfgIn)),
-                           std::istreambuf_iterator<char>());
-    cfgIn.close();
-
-    const std::string depHeader = "[dependencies]";
-    const std::string entry = name + " = \"" + repoUrl + "\"\n";
-
-    if (cfgContent.find(depHeader) == std::string::npos) {
-      if (!cfgContent.empty() && cfgContent.back() != '\n')
-        cfgContent += '\n';
-      cfgContent += depHeader + "\n" + entry;
+    if (name.empty() || name == "." || name == ".." ||
+        !std::all_of(name.begin(), name.end(), [](unsigned char c) {
+          return std::isalnum(c) || c == '-' || c == '_' || c == '.';
+        })) {
+      std::cerr << "Invalid dependency name\n";
+      return 1;
+    }
+    if (source.find_first_of("\"\\\n\r") != std::string::npos ||
+        (cli.args.size() == 2 &&
+         cli.args[1].find_first_of("\"\\\n\r") != std::string::npos)) {
+      std::cerr << "Invalid dependency value\n";
+      return 1;
+    }
+    if (!git)
+      registry::resolve(source, cli.args.size() == 2 ? cli.args[1] : "");
+    std::ifstream in(cli.configFile);
+    if (!in) {
+      std::cerr << "Cannot open " << cli.configFile << "\n";
+      return 1;
+    }
+    std::string content((std::istreambuf_iterator<char>(in)), {});
+    auto existing = cfg::getConfig(content);
+    if (existing.dependencies.count(name) ||
+        existing.registryDependencies.count(name)) {
+      std::cerr << "Dependency already exists: " << name << "\n";
+      return 1;
+    }
+    std::string entry = name + " = ";
+    if (cli.args.size() == 2 && !git)
+      entry += "{ package = \"" + source + "\", version = \"" + cli.args[1] +
+               "\" }\n";
+    else
+      entry += "\"" + source + "\"\n";
+    auto header = content.find("[dependencies]");
+    if (header == std::string::npos) {
+      if (!content.empty() && content.back() != '\n')
+        content += '\n';
+      content += "\n[dependencies]\n" + entry;
     } else {
-      if (!cfgContent.empty() && cfgContent.back() != '\n')
-        cfgContent += '\n';
-      cfgContent += entry;
+      auto lineEnd = content.find('\n', header);
+      if (lineEnd == std::string::npos) {
+        content += '\n';
+        lineEnd = content.size() - 1;
+      }
+      content.insert(lineEnd + 1, entry);
     }
-
-    std::ofstream cfgOut(cli.configFile, std::ios::trunc);
-    cfgOut << cfgContent;
-    cfgOut.close();
+    std::ofstream out(cli.configFile, std::ios::trunc);
+    out << content;
+    out.close();
+    if (!out)
+      throw std::runtime_error("Cannot write " + cli.configFile);
+    cfg::loadConfig(cli.configFile, cli.updateDeps, cli.cleanDeps);
     return 0;
   }
   if (value == "readme") {
@@ -1451,6 +1500,9 @@ int main(int argc, char *argv[]) {
     return 1;
   }
   return 0;
+} catch (const std::exception &e) {
+  std::cerr << e.what() << "\n";
+  return 1;
 }
 #endif
 
@@ -1764,6 +1816,26 @@ std::string getExePath() {
  * parameters:      std::string value - the name of the project to be created
  * return value:    void
  */
+namespace {
+void writePackageTemplate(std::ostream &out, const std::string &path) {
+  auto name =
+      std::filesystem::path(path).lexically_normal().filename().string();
+  for (char &c : name) {
+    unsigned char ch = static_cast<unsigned char>(c);
+    if (!std::isalnum(ch) && c != '-' && c != '_')
+      c = '-';
+  }
+  if (name.empty() || name == "." || name == "..")
+    name = "my-package";
+  out << "[package]\n";
+  out << "name = \"" << name << "\"\n";
+  out << "version = \"0.1.0\"\n";
+  out << "aflat-version = \"^" << registry::compilerVersion() << "\"\n";
+  out << "repository = \"\"\n";
+  out << "description = \"\"\n\n";
+}
+} // namespace
+
 void buildTemplate(std::string value) {
   std::filesystem::create_directories(value);
   std::filesystem::create_directories(value + "/src");
@@ -1852,10 +1924,11 @@ fn main() -> int {
 
   outfile = std::ofstream(value + "/aflat.cfg");
 
-  // Write the standard Config file in INI format
+  writePackageTemplate(outfile, value);
   outfile << "[build]\n";
-  outfile << "main = main\n";
-  outfile << "test = test/test\n";
+  outfile << "main = \"main\"\n";
+  outfile << "test = \"test/test\"\n";
+  outfile << "\n[dependencies]\n";
   outfile.close();
 
   outfile = std::ofstream(value + "/README.md");
@@ -1881,9 +1954,10 @@ void libTemplate(std::string value) {
   outfile.close();
 
   outfile = std::ofstream(value + "/aflat.cfg");
+  writePackageTemplate(outfile, value);
   outfile << "[build]\n";
-  outfile << "main = mod\n";
-  outfile << "test = test/test\n";
+  outfile << "main = \"mod\"\n";
+  outfile << "test = \"test/test\"\n";
   outfile << "\n[dependencies]\n";
   outfile << "mod = \"./src/mod.af\"\n";
   outfile.close();

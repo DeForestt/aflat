@@ -6,6 +6,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     cmake \
     libboost-dev \
+    libcurl4-openssl-dev \
+    pkg-config \
     bash \
     curl \
     ca-certificates \
@@ -30,6 +32,8 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     libc6-dev \
+    libcurl4 \
+    ca-certificates \
     bash \
     && rm -rf /var/lib/apt/lists/*
 

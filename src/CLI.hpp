@@ -5,6 +5,7 @@
 #include <vector>
 
 struct CommandLineOptions {
+  bool showVersion = false;
   bool debug = false;
   bool traceAlerts = false;
   bool quiet = false;

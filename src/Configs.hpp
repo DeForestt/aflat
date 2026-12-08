@@ -7,7 +7,13 @@ namespace cfg {
 
 enum Mutability { Promiscuous = 0, Strict = 1, Safe = 2 };
 
+struct RegistryDependency {
+  std::string package, version;
+};
+
 struct Config {
+  std::string packageName, packageVersion, repositoryUrl, description;
+  std::unordered_map<std::string, RegistryDependency> registryDependencies;
   std::string aflatVersion;
   std::vector<std::string> modules;
   std::vector<std::string> cFiles;

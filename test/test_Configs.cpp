@@ -122,3 +122,13 @@ TEST_CASE("Subconfig modules", "[Configs]") {
   REQUIRE(config.modules.size() == 1);
   REQUIRE(config.modules[0] == "lib/foo");
 };
+
+TEST_CASE("Legacy config ignores empty lines and incomplete settings",
+          "[Configs]") {
+  const auto config =
+      cfg::getConfig("; legacy config\n\nm logger\n\t\nset\nset mut\ne main\n");
+  REQUIRE(config.modules.size() == 1);
+  REQUIRE(config.modules[0] == "logger");
+  REQUIRE(config.entryPoint == "main");
+  REQUIRE(config.mutability == cfg::Mutability::Strict);
+}

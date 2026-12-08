@@ -1,11 +1,42 @@
+#include "Registry.hpp"
+#include <algorithm>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <stdexcept>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #include "Configs.hpp"
 
+namespace {
+int runGit(const std::vector<std::string> &args) {
+  pid_t pid = fork();
+  if (pid < 0)
+    return -1;
+  if (pid == 0) {
+    std::vector<char *> argv;
+    argv.push_back(const_cast<char *>("git"));
+    for (const auto &arg : args)
+      argv.push_back(const_cast<char *>(arg.c_str()));
+    argv.push_back(nullptr);
+    execvp("git", argv.data());
+    _exit(127);
+  }
+  int status = 0;
+  if (waitpid(pid, &status, 0) < 0 || !WIFEXITED(status))
+    return -1;
+  return WEXITSTATUS(status);
+}
+bool safeName(const std::string &name) {
+  return !name.empty() && name != "." && name != ".." &&
+         std::all_of(name.begin(), name.end(), [](unsigned char c) {
+           return std::isalnum(c) || c == '-' || c == '_' || c == '.';
+         });
+}
+} // namespace
 namespace cfg {
 
 Config loadConfig(const std::string &cfgFile, bool updateDeps, bool cleanDeps) {
@@ -14,6 +45,74 @@ Config loadConfig(const std::string &cfgFile, bool updateDeps, bool cleanDeps) {
                       (std::istreambuf_iterator<char>()));
 
   cfg::Config config = cfg::getConfig(content);
+
+  for (const auto &item : config.registryDependencies) {
+    const auto &name = item.first;
+    if (!safeName(name))
+      throw std::runtime_error("Invalid dependency name: " + name);
+    auto cfgPath = std::filesystem::path(name + ".aflat.cfg");
+    auto srcPath = std::filesystem::path("src") / name;
+    auto marker = std::filesystem::path(".aflat/registry") / name;
+    if (cleanDeps) {
+      if (std::filesystem::exists(marker)) {
+        std::filesystem::remove(cfgPath);
+        std::filesystem::remove_all(srcPath);
+        std::filesystem::remove(marker);
+      }
+      continue;
+    }
+    auto release = registry::resolve(item.second.package, item.second.version);
+    if (release.url.empty() || release.url.front() == '-' ||
+        release.commit.size() < 7 || release.commit.size() > 64 ||
+        !std::all_of(release.commit.begin(), release.commit.end(),
+                     [](unsigned char c) { return std::isxdigit(c); }))
+      throw std::runtime_error(
+          "Registry returned an invalid repository or commit for " + name);
+    std::ifstream old(marker);
+    std::string current;
+    std::getline(old, current);
+    if (!updateDeps && current == release.url + " " + release.commit &&
+        std::filesystem::exists(srcPath) && std::filesystem::exists(cfgPath))
+      continue;
+    if ((!std::filesystem::exists(marker)) &&
+        (std::filesystem::exists(srcPath) || std::filesystem::exists(cfgPath)))
+      throw std::runtime_error(
+          "Refusing to overwrite existing dependency files for " + name);
+    auto baseTmp = std::filesystem::path(".aflat/tmp/git");
+    std::filesystem::create_directories(baseTmp);
+    auto tmpDir = baseTmp / (name + "-" + std::to_string(getpid()));
+    if (std::filesystem::exists(tmpDir))
+      throw std::runtime_error("Temporary dependency path already exists: " +
+                               tmpDir.string());
+    if (runGit({"clone", "--no-checkout", "--", release.url,
+                tmpDir.string()}) != 0 ||
+        runGit({"-C", tmpDir.string(), "checkout", "--detach",
+                release.commit}) != 0) {
+      std::filesystem::remove_all(tmpDir);
+      throw std::runtime_error("Failed to fetch published commit for " + name);
+    }
+    auto source = tmpDir / "src";
+    auto depCfg = tmpDir / "aflat.cfg";
+    if (!std::filesystem::is_directory(source) ||
+        !std::filesystem::is_regular_file(depCfg)) {
+      std::filesystem::remove_all(tmpDir);
+      throw std::runtime_error("Package " + name + " needs src/ and aflat.cfg");
+    }
+    std::filesystem::remove_all(srcPath);
+    std::filesystem::create_directories(srcPath.parent_path());
+    std::filesystem::copy(source, srcPath,
+                          std::filesystem::copy_options::recursive);
+    std::filesystem::copy_file(
+        depCfg, cfgPath, std::filesystem::copy_options::overwrite_existing);
+    std::filesystem::remove_all(tmpDir);
+    std::filesystem::create_directories(marker.parent_path());
+    std::ofstream out(marker);
+    out << release.url << " " << release.commit << "\n";
+    if (!out)
+      throw std::runtime_error("Cannot save dependency state");
+    std::cout << "Installed " << item.second.package << " " << release.version
+              << " (" << release.commit << ")\n";
+  }
 
   for (const auto &dep : config.dependencies) {
     const auto &name = dep.first;
@@ -90,6 +189,10 @@ Config loadConfig(const std::string &cfgFile, bool updateDeps, bool cleanDeps) {
     std::string subContent((std::istreambuf_iterator<char>(mifs)),
                            (std::istreambuf_iterator<char>()));
     cfg::Config sub = cfg::getConfig(subContent);
+    if (!sub.registryDependencies.empty())
+      throw std::runtime_error(
+          "Transitive registry dependencies are not yet supported (" + id +
+          ")");
     for (auto &mod : sub.modules) {
       config.modules.push_back(id + "/" + mod);
     }

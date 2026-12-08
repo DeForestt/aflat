@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <sstream>
+#include <stdexcept>
 
 #include "Utils.hpp"
 
@@ -14,7 +15,7 @@ cfg::Config cfg::getConfig(std::string content) {
   bool ini = false;
   while (std::getline(detect, line)) {
     line = trim(line);
-    if (line.empty() || line[0] == ';')
+    if (line.empty() || (line[0] == ';' || line[0] == '#'))
       continue;
     if (!line.empty() && line[0] == '[')
       ini = true;
@@ -25,8 +26,25 @@ cfg::Config cfg::getConfig(std::string content) {
   std::string section;
   if (ini) {
     while (std::getline(ss, line)) {
+      bool quoted = false;
+      char quote = 0;
+      for (size_t i = 0; i < line.size(); ++i) {
+        if (quoted && line[i] == '\\' && quote == '"') {
+          ++i;
+          continue;
+        }
+        if (quoted && line[i] == quote)
+          quoted = false;
+        else if (!quoted && (line[i] == '"' || line[i] == '\'')) {
+          quoted = true;
+          quote = line[i];
+        } else if (!quoted && line[i] == '#') {
+          line.resize(i);
+          break;
+        }
+      }
       line = trim(line);
-      if (line.empty() || line[0] == ';')
+      if (line.empty() || (line[0] == ';' || line[0] == '#'))
         continue;
       if (line.front() == '[' && line.back() == ']') {
         section = line.substr(1, line.size() - 2);
@@ -48,7 +66,18 @@ cfg::Config cfg::getConfig(std::string content) {
       std::transform(lowerKey.begin(), lowerKey.end(), lowerKey.begin(),
                      ::tolower);
 
-      if (section == "build") {
+      if (section == "package") {
+        if (lowerKey == "name")
+          config.packageName = value;
+        else if (lowerKey == "version")
+          config.packageVersion = value;
+        else if (lowerKey == "repository" || lowerKey == "repositoryurl")
+          config.repositoryUrl = value;
+        else if (lowerKey == "description")
+          config.description = value;
+        else if (lowerKey == "aflatversion" || lowerKey == "aflat-version")
+          config.aflatVersion = value;
+      } else if (section == "build") {
         if (lowerKey == "output") {
           config.outPutFile = value;
         } else if (lowerKey == "debug") {
@@ -81,6 +110,43 @@ cfg::Config cfg::getConfig(std::string content) {
         }
       } else if (section == "dependencies") {
         if (!value.empty()) {
+          if (value.front() == '{') {
+            if (value.back() != '}')
+              throw std::runtime_error("Invalid dependency: " + key);
+            RegistryDependency dep{key, ""};
+            std::stringstream fields(value.substr(1, value.size() - 2));
+            std::string field;
+            while (std::getline(fields, field, ',')) {
+              auto pos = field.find('=');
+              if (pos == std::string::npos)
+                throw std::runtime_error("Invalid dependency: " + key);
+              auto fieldName = trim(field.substr(0, pos));
+              auto fieldValue = trim(field.substr(pos + 1));
+              if (fieldValue.size() < 2 ||
+                  (fieldValue.front() != '"' && fieldValue.front() != '\'') ||
+                  fieldValue.back() != fieldValue.front())
+                throw std::runtime_error("Dependency values must be quoted: " +
+                                         key);
+              fieldValue = fieldValue.substr(1, fieldValue.size() - 2);
+              if (fieldName == "package")
+                dep.package = fieldValue;
+              else if (fieldName == "version")
+                dep.version = fieldValue;
+              else
+                throw std::runtime_error("Unknown dependency field: " +
+                                         fieldName);
+            }
+            if (dep.package.empty())
+              throw std::runtime_error("Empty package name: " + key);
+            config.registryDependencies[key] = dep;
+            continue;
+          }
+          if (value.find('/') == std::string::npos &&
+              (value.size() < 3 || value.substr(value.size() - 3) != ".af") &&
+              (value.size() < 4 || value.substr(value.size() - 4) != ".git")) {
+            config.registryDependencies[key] = {value, ""};
+            continue;
+          }
           config.dependencies[key] = value;
           if (value.size() < 4 || value.substr(value.size() - 4) != ".git") {
             std::string mod = value;
@@ -99,17 +165,15 @@ cfg::Config cfg::getConfig(std::string content) {
     while (std::getline(ss, line)) {
       line = utils::remove_char(line, '\t');
 
+      if (line.empty() || line[0] == ';' || line[0] == '#')
+        continue;
+
       auto copy = line.substr(1);
       copy = utils::remove_char(copy, ' ');
 
       auto lowerCaseCopy = copy;
       std::transform(lowerCaseCopy.begin(), lowerCaseCopy.end(),
                      lowerCaseCopy.begin(), ::tolower);
-
-      if (line.empty())
-        continue;
-      if (line[0] == ';')
-        continue;
 
       if (line[0] == 'm') {
         std::string module = copy;
@@ -125,7 +189,7 @@ cfg::Config cfg::getConfig(std::string content) {
       } else if (line[0] == 'v') {
         config.aflatVersion = copy;
       } else if (line.substr(0, 3) == "set") {
-        auto setting = line.substr(4);
+        auto setting = line.size() > 4 ? line.substr(4) : std::string();
         if (setting == "debug") {
           config.debug = true;
         } else if (setting == "compatibility") {
@@ -135,7 +199,7 @@ cfg::Config cfg::getConfig(std::string content) {
         } else if (setting == "nolink") {
           config.link = false;
         } else if (setting.substr(0, 3) == "mut") {
-          auto mut = setting.substr(4);
+          auto mut = setting.size() > 4 ? setting.substr(4) : std::string();
           if (mut == "promiscuous") {
             config.mutability = cfg::Mutability::Promiscuous;
           } else if (mut == "strict") {

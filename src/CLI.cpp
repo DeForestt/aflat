@@ -7,6 +7,7 @@
 bool parseCommandLine(int argc, char **argv, CommandLineOptions &opts) {
   optind = 1; // reset getopt state for repeated calls
   static option longOptions[] = {{"help", no_argument, nullptr, 'h'},
+                                 {"version", no_argument, nullptr, 'V'},
                                  {"output", required_argument, nullptr, 'o'},
                                  {"debug", no_argument, nullptr, 'd'},
                                  {"quiet", no_argument, nullptr, 'q'},
@@ -25,9 +26,12 @@ bool parseCommandLine(int argc, char **argv, CommandLineOptions &opts) {
                                  {nullptr, 0, nullptr, 0}};
 
   int opt;
-  while ((opt = getopt_long(argc, argv, "hdo:tc:qjUKn:LNC", longOptions,
+  while ((opt = getopt_long(argc, argv, "hVdo:tc:qjUKn:LNC", longOptions,
                             nullptr)) != -1) {
     switch (opt) {
+    case 'V':
+      opts.showVersion = true;
+      break;
     case 'o':
       opts.outputFile = optarg;
       break;
@@ -80,6 +84,9 @@ bool parseCommandLine(int argc, char **argv, CommandLineOptions &opts) {
     }
   }
 
+  if (opts.showVersion)
+    return true;
+
   if (optind >= argc) {
     printUsage(argv[0]);
     return false;
@@ -103,6 +110,10 @@ void printUsage(const char *prog) {
       << "  add <module>        Add a header/src pair\n"
       << "  file <name>         Add a single source file\n"
       << "  module <name>       Add a folder-based module (mod.af)\n"
+      << "  login               Save a registry token\n"
+      << "  register            Provision a registry key\n"
+      << "  launch              Register a package\n"
+      << "  publish             Publish a package version\n"
       << "  install <repo>      Add git dependency (use --name to set module)\n"
       << "  readme [dir] [name] Generate README scaffolding\n"
       << "  docs <lib|file>     Show declarations (use --all for private)\n"
@@ -126,5 +137,6 @@ void printUsage(const char *prog) {
       << "      --no-jobs      Disable concurrent module builds\n"
       << "  -L, --lib           Create a library project with make\n"
       << "      --coverage      Collect source line coverage when testing\n"
+      << "  -V, --version       Display the compiler version\n"
       << "  -h, --help          Display this help message\n";
 }
