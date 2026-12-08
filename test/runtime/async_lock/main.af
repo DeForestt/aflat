@@ -1,0 +1,119 @@
+.needs <std>
+.needs <Async.gs>
+import {print} from "uni_string" under uni;
+import AsyncLock, AsyncLockGuard from "concurrency";
+
+// AsyncLock ownership is per unit of work, not per thread.
+//
+// The OS lock underneath AsyncLock is a recursive pthread mutex: it keys
+// ownership to the thread, and every task on one scheduler thread is the
+// same thread to it, so before the fix a second task "re-entered" the
+// first task's hold and walked straight in -- tryLock never failed and
+// the yield loop never ran. Phase 1 is that failure, reproduced: four
+// tasks share one counter under one lock, yielding inside the guard
+// between the read and the write. Any exclusion failure loses updates.
+//
+// Phase 2 pins the ownership semantics: the owner is the head of the
+// await chain, so a helper task awaited under a held guard re-enters by
+// count (events 1-4), while an independent task waits for BOTH holds to
+// release before it gets in (event 5 lands last).
+//
+// The lock lives in an owner object, the way aflat_db's Pager owns its
+// operationLock -- safe classes are not passed as bare arguments.
+
+shared class Ctx {
+    AsyncLock lock = new AsyncLock();
+    mutable i32 value = 0;
+    mutable i32 log = 0;
+    mutable i32 done = 0;
+
+    void del() {
+        delete my.lock;
+    };
+
+    void endScope() {
+        my.del();
+        af_free(my);
+    };
+};
+
+fn logAppend(const Ctx ctx, const i32 digit) -> void {
+    ctx.log = (ctx.log * 10) + digit;
+};
+
+async fn bump(const Ctx ctx) -> void {
+    const AsyncLockGuard __g = await ctx.lock.guard();
+    const i32 seen = ctx.value;
+    yield;
+    ctx.value = seen + 1;
+};
+
+async fn worker(const Ctx ctx, const i32 iters) -> void {
+    mutable i32 i = 0;
+    while i < iters {
+        await bump(ctx);
+        i = i + 1;
+    };
+    ctx.done = ctx.done + 1;
+};
+
+async fn innerHold(const Ctx ctx) -> void {
+    const AsyncLockGuard __g = await ctx.lock.guard();
+    logAppend(ctx, 2);
+    yield;
+    logAppend(ctx, 3);
+};
+
+async fn nestedHolder(const Ctx ctx) -> void {
+    const AsyncLockGuard __g = await ctx.lock.guard();
+    logAppend(ctx, 1);
+    await innerHold(ctx);
+    yield;
+    logAppend(ctx, 4);
+    ctx.done = ctx.done + 1;
+};
+
+async fn waiter(const Ctx ctx) -> void {
+    const AsyncLockGuard __g = await ctx.lock.guard();
+    logAppend(ctx, 5);
+    ctx.done = ctx.done + 1;
+};
+
+async fn drive() -> i32 {
+    const let ctx = new Ctx();
+    detach worker(ctx, 250);
+    detach worker(ctx, 250);
+    detach worker(ctx, 250);
+    detach worker(ctx, 250);
+    mutable i32 spins = 0;
+    while (ctx.done < 4) & (spins < 20000) {
+        pause beginTimer(1);
+        spins = spins + 1;
+    };
+    if ctx.value != 1000 {
+        uni.print(`async lock FAILED phase1 value={ctx.value} done={ctx.done}\n`);
+        return 1;
+    };
+
+    const let ctx2 = new Ctx();
+    detach nestedHolder(ctx2);
+    detach waiter(ctx2);
+    spins = 0;
+    while (ctx2.done < 2) & (spins < 20000) {
+        pause beginTimer(1);
+        spins = spins + 1;
+    };
+    if ctx2.log != 12345 {
+        uni.print(`async lock FAILED phase2 log={ctx2.log} done={ctx2.done}\n`);
+        return 1;
+    };
+
+    // The lock is fully released and reusable.
+    const AsyncLockGuard __g = await ctx2.lock.guard();
+    uni.print("async lock ok\n");
+    return 0;
+};
+
+fn main() -> i32 {
+    return run drive();
+};

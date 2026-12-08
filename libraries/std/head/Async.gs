@@ -3,6 +3,7 @@ int af_task_status(adr task);
 void af_task_cancel(adr task);
 void af_task_detach(adr task);
 adr af_task_current_waker();
+adr af_task_root_waker();
 void af_task_wake(adr task);
 int af_io_read_begin(int descriptor, adr buffer, int length, long offset, adr output);
 int af_io_write_begin(int descriptor, adr buffer, int length, long offset, adr output);
