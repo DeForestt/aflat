@@ -257,3 +257,40 @@ still use heap wrappers. See [Ownership.md](Ownership.md) for examples and limit
   see up-to-date workflow details.
 
 ## Have fun!
+
+### Registry packages
+
+Registry dependencies can use a package name or an inline table with an exact
+version (or a `^`/`~` requirement):
+
+```toml
+[package]
+name = "my-package"
+version = "0.1.0"
+repository = "https://github.com/example/my-package.git"
+description = "My package"
+aflat-version = "^0.9.0"
+
+[dependencies]
+flat-log = "flat-log"
+aflatdb = { package = "aflatdb", version = "0.0.1" }
+```
+
+AFlat selects the highest published version matching the requirement and the
+running compiler version, then checks out the commit recorded by the registry.
+A dependency without a version selects the latest compatible release. Existing
+local source and Git dependencies continue to work. `aflat install` fetches
+configured dependencies; `aflat install <package> [version]` adds and fetches
+one. Use `--name` to choose its local module name.
+
+Run `aflat register` to provision and save a registry key, or `aflat login` to
+save an existing key. `aflat launch` registers a package, and `aflat publish`
+publishes a version; both prompt with defaults from `[package]` and Git where
+available. The credential is saved in `$XDG_CONFIG_HOME/aflat/registry-token`,
+or `~/.config/aflat/registry-token`. Set `AFLAT_REGISTRY_URL` to use a different
+registry (for example, a local test server). Building requires libcurl.
+Transitive registry dependencies are not yet supported and are reported as an error.
+The config parser accepts the forms shown above; it is not a complete TOML parser.
+
+Run `aflat --version` to display the compiler version used for registry
+compatibility checks.
