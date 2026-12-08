@@ -44,7 +44,10 @@ async fn failAsync(const Server server, const HTTPMessage message, const uni_str
     return res.reject::<HTTPResponse>(new Error("intentional async handler failure"));
 };
 
-fn main() -> i32 {
+// main is async: listenAsync is an async function, so the entry
+// point itself joins the async world and awaits it. (A synchronous
+// main can instead cross with an explicit `run` — see mw_app.af.)
+async fn main() -> i32 {
     const let server = new Server(18081, 1);
     const let __e1 = new AsyncEndpoint(echoAsync, server, "/echo", HTTPMethod.POST);
     const let __e2 = new AsyncEndpoint(waitAsync, server, "/wait", HTTPMethod.GET);
@@ -52,6 +55,6 @@ fn main() -> i32 {
     const let __e4 = new AsyncEndpoint(failAsync, server, "/fail", HTTPMethod.GET);
     // 6 harness requests + 1 for the harness's readiness probe connection.
     server.setMaxConnections(7);
-    server.listenAsync();
+    await server.listenAsync();
     return 0;
 };

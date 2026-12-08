@@ -7,7 +7,7 @@ libraries, then run:
 python3 test/runtime/http_async/run.py
 ```
 
-The harness builds two isolated projects with the repository compiler and
+The harness builds three isolated projects with the repository compiler and
 libraries:
 
 * `async_app.af` — `AsyncEndpoint` handlers served by `Server.listenAsync`,
@@ -16,8 +16,16 @@ libraries:
   handler (the error renders as a 500), and an "instant" handler that
   completes **without ever suspending** — the finding-#33 tripwire: awaiting
   an async function whose `result::<HTTPResponse>` is produced synchronously
-  must still hand dispatch a valid result.
+  must still hand dispatch a valid result. Its `main` is async and awaits
+  `listenAsync` directly.
 * `sync_app.af` — the same routes on the synchronous `listen()` path.
+* `mw_app.af` — middleware on the async path: an async `beforeMetaAsync`
+  hook that suspends on a timer before stamping the message (the stamp
+  proves the dispatcher awaited the hook), a sync-only hook whose stamp
+  must still land inline, a middleware registering both sync and async
+  before hooks where the async key must win, and an async `afterMetaAsync`
+  hook that marks the response with a header. Its `main` is synchronous
+  and crosses into the async serve path with an explicit `run`.
 
 The same six requests are sent to both servers; each response must match its
 expected status/body, and the sync and async responses (status line, headers,

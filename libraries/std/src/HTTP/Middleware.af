@@ -20,6 +20,23 @@ import {Some, None} from "Utils/option" under opt;
 // endpoint metadata existed keeps working unchanged under the legacy
 // keys, and new middleware opts into metadata by registering the
 // Meta keys instead.
+//
+// A third pair serves the async serve path (listenAsync), which
+// accepts both kinds of middleware:
+//   "beforeMetaAsync" / "afterMetaAsync" — async functions with the
+//     Meta parameter lists, awaited by the async dispatcher as part
+//     of the request's task. A hook whose work must wait (a database
+//     lookup, a file read) belongs here: it suspends instead of
+//     blocking the scheduler behind a `run`. Async hooks stamp and
+//     mutate the message (or response) in place and return nothing —
+//     a value crossing an await boundary must be owned, and a stamp
+//     needs no return value.
+// On the async path the async Meta key wins, then the sync Meta key,
+// then the legacy key — a middleware with only sync hooks runs them
+// inline there, since sync hooks only stamp. The sync serve path
+// never runs async hooks: each serve path answers its own kind, as
+// with Endpoint / AsyncEndpoint, so a middleware that registers the
+// Async keys must be served with listenAsync for them to run.
 shared class Middleware {
     const unordered_map::<adr,adr> implementations = implementations(server);
     Middleware init(const any<Server> implementations, * const Server server) {
