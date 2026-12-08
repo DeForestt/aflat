@@ -408,11 +408,11 @@ shared class Server {
     // an async handler's I/O, the others proceed. Blocking or CPU-bound
     // work inside a handler still occupies the scheduler — offload it
     // with async_thread, as in any async function.
-    void listenAsync() {
+    async fn listenAsync() {
         const let preamble = "http:";
         const let slash = '/';
         uni.print(`listening on port: {preamble}{slash}{slash}localhost:{my.port}\n`);
-        const int __status = run my.serveAsync();
+        const int __status = await my.serveAsync();
     };
 
     // Thin wrapper over serveAsyncCore (above): builds the
