@@ -112,7 +112,7 @@ async fn dispatchAsyncCore(const Server server, const adr _msg) -> adr {
         const int matchLen = server.routeMatch(e.path, msg);
         if matchLen < 0 continue;
 
-        data = server.runBefore(data, e.metadata);
+        data = await server.runBeforeAsync(data, e.metadata);
         result::<HTTPResponse> response;
         if msg.endpoint.len() == matchLen {
             response = await e._callAsync(server, data, NULL);
@@ -128,7 +128,7 @@ async fn dispatchAsyncCore(const Server server, const adr _msg) -> adr {
         } else {
             r = $response.expect("HTTP handler response was unexpectedly empty");
         };
-        r = server.runAfter(data, r, e.metadata);
+        r = await server.runAfterAsync(data, r, e.metadata);
         return server.renderResponse(r);
     };
 
@@ -297,8 +297,10 @@ shared class Server {
         return -1;
     };
 
-    // The middleware chain is synchronous in both serve paths: hooks
-    // stamp the message and response, and handlers observe the stamps.
+    // The synchronous middleware chain: hooks stamp the message and
+    // response, and handlers observe the stamps. The async serve
+    // path runs runBeforeAsync / runAfterAsync instead, which await
+    // async hooks and fall back to these same synchronous stamps.
     fn runBefore(const HTTPMessage data, const vector::<uni_string> metadata) -> HTTPMessage {
         mutable HTTPMessage current = data;
         for usize k = 0; k < my.middlewares.count(); k = k + 1 {
@@ -326,6 +328,68 @@ shared class Server {
                 const adr implementation = m.implementations.get("after").or(NULL);
                 if implementation == NULL continue;
                 current = implementation(my, data, current);
+            };
+        };
+        return current;
+    };
+
+    // The async serve path's middleware chain: async land accepts
+    // both kinds of middleware. A middleware that registered an
+    // async hook ("beforeMetaAsync" / "afterMetaAsync") is awaited:
+    // the hook runs as part of the request's task, so a hook whose
+    // work must wait (a database lookup, say) suspends instead of
+    // parking the scheduler behind a `run`. Any other middleware
+    // runs its synchronous hook inline, exactly as on the sync
+    // path — sync hooks only stamp, so they never need to suspend,
+    // and existing middleware keeps working unchanged. Async hooks
+    // stamp and mutate in place and return nothing: a value
+    // crossing an await boundary must be owned, and a stamp needs
+    // no return value. Exactly one before hook and one after hook
+    // run per middleware per request: the async Meta key wins, then
+    // the sync Meta key, then the legacy key.
+    async fn runBeforeAsync(const HTTPMessage data, const vector::<uni_string> metadata) -> HTTPMessage {
+        const let self = my;
+        const let middlewares = self.middlewares;
+        mutable HTTPMessage current = data;
+        for usize k = 0; k < middlewares.count(); k = k + 1 {
+            const Middleware m = middlewares.get(k).expect("Middleware count currupted");
+            const adr asyncImpl = m.implementations.get("beforeMetaAsync").or(NULL);
+            if asyncImpl != NULL {
+                const task<void><Server, HTTPMessage, vector::<uni_string>> hook = asyncImpl;
+                await hook(self, current, metadata);
+            } else {
+                const adr metaImpl = m.implementations.get("beforeMeta").or(NULL);
+                if metaImpl != NULL {
+                    current = metaImpl(self, current, metadata);
+                } else {
+                    const adr implementation = m.implementations.get("before").or(NULL);
+                    if implementation == NULL continue;
+                    current = implementation(self, current);
+                };
+            };
+        };
+        return current;
+    };
+
+    async fn runAfterAsync(const HTTPMessage data, const HTTPResponse response, const vector::<uni_string> metadata) -> HTTPResponse {
+        const let self = my;
+        const let middlewares = self.middlewares;
+        mutable HTTPResponse current = response;
+        for usize j = 0; j < middlewares.count(); j = j + 1 {
+            const Middleware m = middlewares.get(j).expect("Middleware count currupted");
+            const adr asyncImpl = m.implementations.get("afterMetaAsync").or(NULL);
+            if asyncImpl != NULL {
+                const task<void><Server, HTTPMessage, HTTPResponse, vector::<uni_string>> hook = asyncImpl;
+                await hook(self, data, current, metadata);
+            } else {
+                const adr metaImpl = m.implementations.get("afterMeta").or(NULL);
+                if metaImpl != NULL {
+                    current = metaImpl(self, data, current, metadata);
+                } else {
+                    const adr implementation = m.implementations.get("after").or(NULL);
+                    if implementation == NULL continue;
+                    current = implementation(self, data, current);
+                };
             };
         };
         return current;
@@ -408,11 +472,11 @@ shared class Server {
     // an async handler's I/O, the others proceed. Blocking or CPU-bound
     // work inside a handler still occupies the scheduler — offload it
     // with async_thread, as in any async function.
-    void listenAsync() {
+    async fn listenAsync() {
         const let preamble = "http:";
         const let slash = '/';
         uni.print(`listening on port: {preamble}{slash}{slash}localhost:{my.port}\n`);
-        const int __status = run my.serveAsync();
+        const int __status = await my.serveAsync();
     };
 
     // Thin wrapper over serveAsyncCore (above): builds the

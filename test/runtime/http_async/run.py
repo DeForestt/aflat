@@ -11,6 +11,13 @@ Builds two fixture projects with the repository compiler:
   whose result is produced synchronously must still hand dispatch a
   valid result::<HTTPResponse>.
 * sync_app.af -- the same routes on the synchronous listen() path.
+* mw_app.af -- middleware on the async path: an async before hook
+  that suspends before stamping (the stamp proves the dispatcher
+  awaited it), a sync-only hook whose stamp must still land, a
+  duel-registered hook pair where the async key must win, and an
+  async after hook that marks the response. Its main is synchronous
+  and crosses with an explicit `run`; async_app's main is async and
+  awaits listenAsync directly.
 
 The same six requests are sent to both servers; status line, headers
 and body must match exactly between the sync and async paths
@@ -34,6 +41,9 @@ SUITE = Path(__file__).resolve().parent
 
 ASYNC_PORT = 18081
 SYNC_PORT = 18082
+MW_PORT = 18083
+
+MW_BODY = "async=yes;sync=yes;duel=async;"
 
 # (method, path, body, expected_status, expected_body)
 REQUESTS = [
@@ -177,6 +187,54 @@ def run_sync(project: Path) -> list | None:
         proc.wait(timeout=10)
 
 
+def run_mw(project: Path) -> bool:
+    proc = subprocess.Popen(
+        [str(project / "bin" / "a.out")],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    )
+    try:
+        if not wait_for_port(MW_PORT, proc):
+            out = proc.stdout.read() if proc.stdout else ""
+            print(f"FAIL mw server did not start\n{out}")
+            annotate("http_async mw start", out)
+            return False
+        try:
+            status_line, headers, resp_body = send_request(MW_PORT, "GET", "/mw", None)
+        except OSError as exc:
+            print(f"FAIL mw GET /mw: {exc}")
+            annotate("http_async mw", str(exc))
+            return False
+        status = status_line.split(" ", 2)[1] if " " in status_line else ""
+        if status != "200":
+            print(f"FAIL mw GET /mw: status {status_line!r}, want 200")
+            annotate("http_async mw", status_line)
+            return False
+        if resp_body != MW_BODY:
+            print(f"FAIL mw GET /mw: body {resp_body!r}, want {MW_BODY!r}")
+            annotate("http_async mw", resp_body)
+            return False
+        if not any(h.lower() == "x-mw-after: async" for h in headers):
+            print(f"FAIL mw GET /mw: missing 'X-Mw-After: async' header in {headers!r}")
+            annotate("http_async mw", str(headers))
+            return False
+        try:
+            rc = proc.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            print("FAIL mw server did not exit after maxConnections requests")
+            annotate("http_async mw exit", "still running after bound reached")
+            return False
+        if rc != 0:
+            out = proc.stdout.read() if proc.stdout else ""
+            print(f"FAIL mw server exited {rc}\n{out}")
+            annotate(f"http_async mw exit {rc}", out)
+            return False
+        print("PASS mw: async hooks awaited, sync hook stamped inline, async key wins")
+        return True
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+
+
 def main() -> int:
     if not AFLAT.exists():
         print(f"aflat binary not found at {AFLAT}; build the compiler first")
@@ -185,12 +243,17 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         async_project = Path(tmp) / "async_app"
         sync_project = Path(tmp) / "sync_app"
+        mw_project = Path(tmp) / "mw_app"
         if not build_project(async_project, "async_app.af"):
             ok = False
         if not build_project(sync_project, "sync_app.af"):
             ok = False
+        if not build_project(mw_project, "mw_app.af"):
+            ok = False
         if not ok:
             return 1
+        if not run_mw(mw_project):
+            ok = False
         async_results = run_async(async_project)
         if async_results is None:
             ok = False

@@ -1,0 +1,106 @@
+.needs <std>
+.needs <server>
+.needs <Async.gs>
+import Server from "HTTP/Server";
+import Middleware from "HTTP/Middleware";
+import AsyncEndpoint from "HTTP/Endpoint";
+import HTTPMethod, HTTPMessage, HTTPResponse from "HTTP";
+import result from "Utils/result";
+import uni_string from "uni_string";
+import unordered_map from "Collections/unordered_map";
+import vector from "Collections/Vector";
+import {accept} from "Utils/result" under res;
+
+// Middleware fixture for the async serve path. Three middlewares:
+//   * asyncMw — registers ONLY the async hooks. Its before hook
+//     suspends on a timer before stamping, so the stamp can only
+//     appear if the dispatcher awaited the hook as part of the
+//     request's task. Its after hook suspends, then marks the
+//     response with a header.
+//   * syncMw — registers ONLY a sync beforeMeta hook. The stamp must
+//     still land on the async path: sync hooks only stamp, so the
+//     async chain runs them inline (existing middleware, e.g. the
+//     flat_log logger, keeps working under listenAsync unchanged).
+//   * duelMw — registers BOTH a sync and an async before hook
+//     stamping the same key with different values. The handler must
+//     observe the async value: on the async path the async key wins.
+// The handler echoes the three stamps in its body; the harness
+// asserts the exact body and the after-hook's header.
+// main is synchronous and crosses into the async serve path with an
+// explicit `run` — the boundary lives in the application's entry
+// point, not inside the library.
+
+fn stamp(const HTTPMessage message, const adr key, const adr value) -> void {
+    const uni_string k = new uni_string(key);
+    const uni_string v = new uni_string(value);
+    message.metadata.set(k, $v);
+    return;
+};
+
+async fn asyncBefore(const Server server, const HTTPMessage message, const vector::<uni_string> metadata) -> void {
+    pause beginTimer(20);
+    stamp(message, "mw.async", "yes");
+};
+
+async fn asyncAfter(const Server server, const HTTPMessage message, const HTTPResponse response, const vector::<uni_string> metadata) -> void {
+    pause beginTimer(10);
+    response.addHeader("X-Mw-After", "async");
+};
+
+fn asyncMwHooks(const Server server) -> unordered_map::<adr, adr> {
+    const let map = new unordered_map::<adr, adr>();
+    map.set("beforeMetaAsync", asyncBefore);
+    map.set("afterMetaAsync", asyncAfter);
+    return map;
+};
+
+fn syncBefore(const Server server, const HTTPMessage message, const vector::<uni_string> metadata) -> loan HTTPMessage {
+    stamp(message, "mw.sync", "yes");
+    return message;
+};
+
+fn syncMwHooks(const Server server) -> unordered_map::<adr, adr> {
+    const let map = new unordered_map::<adr, adr>();
+    map.set("beforeMeta", syncBefore);
+    return map;
+};
+
+fn duelSyncBefore(const Server server, const HTTPMessage message, const vector::<uni_string> metadata) -> loan HTTPMessage {
+    stamp(message, "mw.duel", "sync");
+    return message;
+};
+
+async fn duelAsyncBefore(const Server server, const HTTPMessage message, const vector::<uni_string> metadata) -> void {
+    pause beginTimer(5);
+    stamp(message, "mw.duel", "async");
+};
+
+fn duelMwHooks(const Server server) -> unordered_map::<adr, adr> {
+    const let map = new unordered_map::<adr, adr>();
+    map.set("beforeMeta", duelSyncBefore);
+    map.set("beforeMetaAsync", duelAsyncBefore);
+    return map;
+};
+
+async fn mwHandler(const Server server, const HTTPMessage message, const uni_string path) -> result::<HTTPResponse> {
+    const uni_string asyncKey = new uni_string("mw.async");
+    const uni_string syncKey = new uni_string("mw.sync");
+    const uni_string duelKey = new uni_string("mw.duel");
+    const uni_string a = message.metadata.get(asyncKey).or(new uni_string("no"));
+    const uni_string s = message.metadata.get(syncKey).or(new uni_string("no"));
+    const uni_string d = message.metadata.get(duelKey).or(new uni_string("no"));
+    const uni_string body = `async={a};sync={s};duel={d};`;
+    return res.accept::<HTTPResponse>(new HTTPResponse(body.cstr(), "200", "OK"));
+};
+
+fn main() -> i32 {
+    const let server = new Server(18083, 1);
+    const let __m1 = new Middleware(asyncMwHooks, server);
+    const let __m2 = new Middleware(syncMwHooks, server);
+    const let __m3 = new Middleware(duelMwHooks, server);
+    const let __e1 = new AsyncEndpoint(mwHandler, server, "/mw", HTTPMethod.GET);
+    // 1 harness request + 1 for the harness's readiness probe connection.
+    server.setMaxConnections(2);
+    run server.listenAsync();
+    return 0;
+};
