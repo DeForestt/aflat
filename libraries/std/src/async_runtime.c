@@ -1124,6 +1124,29 @@ AF_ENTRY void af_task_pause_suspend(int state, void *frame_base,
 }
 
 AF_ENTRY void *af_task_current_waker(void) { return af_current_task; }
+
+/* The head of the current await chain: the task that nobody in the chain
+ * awaits, i.e. the independently scheduled unit of work (a detached task,
+ * a request task, the program's root task). Tasks fanned out from one
+ * driver are their own roots until awaited, and a task can only be
+ * awaited by one chain at a time, so concurrent units of work always
+ * resolve to distinct roots while everything one unit awaits shares its
+ * root. Used by AsyncLock to key ownership to a unit of work rather than
+ * to a thread or to an individual call frame. */
+AF_ENTRY void *af_task_root_waker(void) {
+  af_task *task = af_current_task;
+  if (task == NULL)
+    return NULL;
+  for (;;) {
+    pthread_mutex_lock(&task->mutex);
+    af_waiter *waiter = task->waiters;
+    af_task *parent = waiter != NULL ? waiter->task : NULL;
+    pthread_mutex_unlock(&task->mutex);
+    if (parent == NULL || parent == task)
+      return task;
+    task = parent;
+  }
+}
 AF_ENTRY void af_task_wake(void *opaque) { af_task_wake_internal(opaque); }
 
 AF_ENTRY int af_task_status(void *opaque) {

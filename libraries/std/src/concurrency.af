@@ -88,28 +88,85 @@ unique class LockGuard {
     };
 };
 
+/** Scope guard returned by `AsyncLock.guard()`. */
+unique class AsyncLockGuard {
+    private loan AsyncLock lock;
+    private adr owner = NULL;
+
+    fn init(const AsyncLock lock, const adr owner) -> Self {
+        my.lock = lock;
+        my.owner = owner;
+        return my;
+    };
+
+    void del() {
+        my.lock.releaseOwned(my.owner);
+    };
+};
+
 /**
  * Task-friendly mutual exclusion.
  *
  * Waiting tasks yield cooperatively instead of blocking an executor thread.
  * The returned guard releases the lock automatically when it leaves scope.
+ *
+ * Ownership is tracked per task, not per thread. The OS lock underneath
+ * (af_lock) is a recursive pthread mutex: it keys ownership to the thread,
+ * and every task on one scheduler thread IS the same thread to it, so a
+ * second task "re-enters" the first task's hold and walks straight in --
+ * tryLock never even fails, and the yield loop never runs. This class
+ * therefore keeps its own owner record plus a hold count, and uses a
+ * plain Lock only to make the brief check-and-set on that record atomic
+ * across worker threads. The owner is the current unit of work: the head
+ * of the current await chain (af_task_root_waker), so a helper task
+ * awaited under a held guard shares its caller's ownership, while an
+ * independently scheduled task is a different owner. The owning unit may
+ * re-enter; its holds nest by count. Every other unit yields until the
+ * count reaches zero.
  */
 shared safe dynamic class AsyncLock {
-    private Lock lock = new Lock();
+    private Lock stateLock = new Lock();
+    private mutable adr owner = NULL;
+    private mutable i32 holds = 0;
 
     fn init() -> Self {
         return my;
     };
 
-    public async fn guard() -> LockGuard {
-        while !my.lock.tryLock() {
+    public async fn guard() -> AsyncLockGuard {
+        const adr task = af_task_root_waker();
+        while true {
+            my.stateLock.lock();
+            if my.holds == 0 {
+                my.owner = task;
+                my.holds = 1;
+                my.stateLock.unlock();
+                return new AsyncLockGuard(my, task);
+            };
+            if my.owner == task {
+                my.holds = my.holds + 1;
+                my.stateLock.unlock();
+                return new AsyncLockGuard(my, task);
+            };
+            my.stateLock.unlock();
             yield;
         };
-        return my.lock.adoptGuard();
+    };
+
+    /** Release one hold recorded for `task`. Called by AsyncLockGuard. */
+    fn releaseOwned(const adr task) -> void {
+        my.stateLock.lock();
+        if (my.holds > 0) & (my.owner == task) {
+            my.holds = my.holds - 1;
+            if my.holds == 0 {
+                my.owner = NULL;
+            };
+        };
+        my.stateLock.unlock();
     };
 
     fn del() -> void {
-        delete my.lock;
+        delete my.stateLock;
     };
 
     fn endScope() -> void {
