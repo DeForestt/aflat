@@ -2147,8 +2147,8 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
     auto saveLambdaSize = lambdaSize() = asmc::QWord;
 
     if (func->isAsync && func->autoType)
-      alert("async anonymous functions require an explicit return type",
-            true, __FILE__, __LINE__);
+      alert("async anonymous functions require an explicit return type", true,
+            __FILE__, __LINE__);
 
     if (func->autoType) {
       ;
@@ -2185,8 +2185,8 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
     typeName += "~";
     auto type = new ast::Type(typeName, asmc::QWord);
     type->fPointerArgs.argTypes = func->argTypes;
-    type->fPointerArgs.returnType = new ast::Type(
-        valueReturn, func->isAsync ? asmc::QWord : lambdaSize());
+    type->fPointerArgs.returnType =
+        new ast::Type(valueReturn, func->isAsync ? asmc::QWord : lambdaSize());
     type->fPointerArgs.isFPointer = true;
     type->fPointerArgs.requiredArgs = func->req;
     type->fPointerArgs.returnImmutable = func->returnImmutable;
