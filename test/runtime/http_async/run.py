@@ -19,7 +19,7 @@ Builds two fixture projects with the repository compiler:
   and crosses with an explicit `run`; async_app's main is async and
   awaits listenAsync directly.
 
-The same six requests are sent to both servers; status line, headers
+The same requests are sent to both servers; status line, headers
 and body must match exactly between the sync and async paths
 (sync/async parity), and each response must match its expected
 status/body.
@@ -51,6 +51,12 @@ REQUESTS = [
     ("GET", "/wait", None, "200", "waited"),
     ("GET", "/instant", None, "200", "instant 4950"),
     ("GET", "/fail", None, "500", None),
+    ("GET", "/error/notFound", None, "404", "notFound"),
+    ("GET", "/error/forbidden", None, "403", "forbidden"),
+    ("GET", "/error/badRequest", None, "400", "badRequest"),
+    ("GET", "/error/notImplemented", None, "501", "notImplemented"),
+    ("GET", "/error/internal", None, "500", "internal"),
+    ("GET", "/error/other", None, "500", "other"),
     ("GET", "/missing", None, "501", None),
     ("GET", "/custom", None, "200", "custom exact"),
     ("GET", "/custom/tail", None, "200", "custom tail"),

@@ -4,7 +4,7 @@
 import Server from "HTTP/Server";
 import GET from "HTTP/AsyncEndpoints";
 import AsyncEndpoint from "HTTP/Endpoint";
-import HTTPMethod, HTTPMessage, HTTPResponse from "HTTP";
+import HTTPMethod, HTTPMessage, HTTPResponse, NotFoundError, ForbiddenError, BadRequestError, NotImplementedError, InternalServerError, OtherHTTPError from "HTTP";
 import result from "Utils/result";
 import Error from "Utils/Error";
 import uni_string from "uni_string";
@@ -45,6 +45,30 @@ async fn failAsync(const Server server, const HTTPMessage message, const uni_str
     return res.reject::<HTTPResponse>(new Error("intentional async handler failure"));
 };
 
+async fn notFoundError(const Server server, const HTTPMessage message, const uni_string path) -> result::<HTTPResponse> {
+    return res.reject::<HTTPResponse>(new NotFoundError("notFound"));
+};
+
+async fn forbiddenError(const Server server, const HTTPMessage message, const uni_string path) -> result::<HTTPResponse> {
+    return res.reject::<HTTPResponse>(new ForbiddenError("forbidden"));
+};
+
+async fn badRequestError(const Server server, const HTTPMessage message, const uni_string path) -> result::<HTTPResponse> {
+    return res.reject::<HTTPResponse>(new BadRequestError("badRequest"));
+};
+
+async fn notImplementedError(const Server server, const HTTPMessage message, const uni_string path) -> result::<HTTPResponse> {
+    return res.reject::<HTTPResponse>(new NotImplementedError("notImplemented"));
+};
+
+async fn internalError(const Server server, const HTTPMessage message, const uni_string path) -> result::<HTTPResponse> {
+    return res.reject::<HTTPResponse>(new InternalServerError("internal"));
+};
+
+async fn otherError(const Server server, const HTTPMessage message, const uni_string path) -> result::<HTTPResponse> {
+    return res.reject::<HTTPResponse>(new OtherHTTPError("other", "418"));
+};
+
 // main is async: listenAsync is an async function, so the entry
 // point itself joins the async world and awaits it. (A synchronous
 // main can instead cross with an explicit `run` — see mw_app.af.)
@@ -72,9 +96,15 @@ async fn main() -> i32 {
     const let __e2 = new AsyncEndpoint(waitAsync, server, "/wait", HTTPMethod.GET);
     const let __e3 = new GET(instantAsync, server, "/instant");
     const let __e4 = new AsyncEndpoint(failAsync, server, "/fail", HTTPMethod.GET);
+    const let __err0 = new AsyncEndpoint(notFoundError, server, "/error/notFound", HTTPMethod.GET);
+    const let __err1 = new AsyncEndpoint(forbiddenError, server, "/error/forbidden", HTTPMethod.GET);
+    const let __err2 = new AsyncEndpoint(badRequestError, server, "/error/badRequest", HTTPMethod.GET);
+    const let __err3 = new AsyncEndpoint(notImplementedError, server, "/error/notImplemented", HTTPMethod.GET);
+    const let __err4 = new AsyncEndpoint(internalError, server, "/error/internal", HTTPMethod.GET);
+    const let __err5 = new AsyncEndpoint(otherError, server, "/error/other", HTTPMethod.GET);
     const let __custom = new Custom(instantAsync, server, "/custom/:*");
-    // 8 harness requests + 1 for the harness's readiness probe connection.
-    server.setMaxConnections(9);
+    // 14 harness requests + 1 for the readiness probe connection.
+    server.setMaxConnections(15);
     await server.listenAsync();
     return 0;
 };
