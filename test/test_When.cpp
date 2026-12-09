@@ -121,22 +121,21 @@ TEST_CASE("statement-level when guards only the prefixed statement",
   ast::Call *guarded = nullptr;
   ast::Call *following = nullptr;
   bool sequenceCarriesWhen = false;
-  std::function<void(ast::Statement *)> walk =
-      [&](ast::Statement *node) {
-        if (node == nullptr)
-          return;
-        if (auto *seq = dynamic_cast<ast::Sequence *>(node)) {
-          if (seq->when.has_value())
-            sequenceCarriesWhen = true;
-          walk(seq->Statement1);
-          walk(seq->Statement2);
-        } else if (auto *call = dynamic_cast<ast::Call *>(node)) {
-          if (call->ident == "af_free")
-            guarded = call;
-          if (call->ident == "other")
-            following = call;
-        }
-      };
+  std::function<void(ast::Statement *)> walk = [&](ast::Statement *node) {
+    if (node == nullptr)
+      return;
+    if (auto *seq = dynamic_cast<ast::Sequence *>(node)) {
+      if (seq->when.has_value())
+        sequenceCarriesWhen = true;
+      walk(seq->Statement1);
+      walk(seq->Statement2);
+    } else if (auto *call = dynamic_cast<ast::Call *>(node)) {
+      if (call->ident == "af_free")
+        guarded = call;
+      if (call->ident == "other")
+        following = call;
+    }
+  };
   walk(stmt);
 
   REQUIRE(guarded != nullptr);
@@ -147,4 +146,55 @@ TEST_CASE("statement-level when guards only the prefixed statement",
   CHECK(guarded->when->predicates[0].typeName == "T");
   CHECK(guarded->when->predicates[0].ident == "adr");
   CHECK_FALSE(following->when.has_value());
+}
+
+TEST_CASE("when signs parses and checks the ancestor chain",
+          "[when][resolution]") {
+  lex::Lexer lexer;
+  auto tokens = lexer.Scan("when (T signs Base) fn foo() -> int {};", 1);
+  tokens.invert();
+  parse::Parser parser;
+  auto *seq = dynamic_cast<ast::Sequence *>(parser.parseStmt(tokens));
+  REQUIRE(seq != nullptr);
+  auto *func = dynamic_cast<ast::Function *>(seq->Statement1);
+  REQUIRE(func != nullptr);
+  REQUIRE(func->when.has_value());
+  auto &pred = func->when->predicates[0];
+  CHECK(pred.op == ast::WhenOperator::SIGNS);
+  CHECK(pred.ident == "Base");
+  func->replaceTypes({{"T", "Child"}, {"Base", "OtherBase"}});
+  CHECK(pred.typeName == "Child");
+  CHECK(pred.ident == "OtherBase");
+  pred.ident = "Base";
+
+  test::mockGen::CodeGenerator gen("mod", parser, "",
+                                   std::filesystem::current_path().string());
+  auto *base = new gen::Class();
+  base->Ident = "Base";
+  auto *child = new gen::Class();
+  child->Ident = "Child";
+  child->parent = base;
+  auto *grandchild = new gen::Class();
+  grandchild->Ident = "Grandchild";
+  grandchild->parent = child;
+  auto *unrelated = new gen::Class();
+  unrelated->Ident = "Unrelated";
+  gen.addType(base);
+  gen.addType(child);
+  gen.addType(grandchild);
+  gen.addType(unrelated);
+
+  pred.typeName = "Child";
+  CHECK(gen.whenSatisfied(*func->when));
+  pred.typeName = "Grandchild";
+  CHECK(gen.whenSatisfied(*func->when));
+  pred.typeName = "Base";
+  CHECK_FALSE(gen.whenSatisfied(*func->when));
+  pred.typeName = "Unrelated";
+  CHECK_FALSE(gen.whenSatisfied(*func->when));
+  pred.typeName = "int";
+  CHECK_FALSE(gen.whenSatisfied(*func->when));
+  pred.typeName = "Child";
+  pred.ident = "Unknown";
+  CHECK_FALSE(gen.whenSatisfied(*func->when));
 }

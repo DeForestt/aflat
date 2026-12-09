@@ -13,7 +13,9 @@ import {printHex, printInt} from "io" under io;
 
 shared class Endpoint {
     contract {
-        const adr imp = imp;
+        adr imp = imp;
+        // Dispatch receives the endpoint, server, request, and remaining path.
+        mutable adr dispatch = Endpoint._call;
         const uni_string path = $path;
         mutable HTTPMethod method;
         vector::<uni_string> metadata = new vector::<uni_string>();
@@ -33,9 +35,9 @@ shared class Endpoint {
         return `{method} {my.path}`;
     };
 
-    result::<HTTPResponse> _call(const Server context, * const HTTPMessage msg) {
+    result::<HTTPResponse> _call(const Server context, const HTTPMessage msg, const uni_string path) {
         const let imp = my.imp;
-        return imp(context, msg);
+        return imp(context, msg, path);
     };
 
     // Endpoints are owned by the Server they register with (init calls
@@ -58,7 +60,9 @@ shared class Endpoint {
 // only its own kind.
 shared class AsyncEndpoint {
     contract {
-        const adr imp = imp;
+        adr imp = imp;
+        // Dispatch receives the endpoint, server, request, and remaining path.
+        mutable adr dispatch = AsyncEndpoint._callAsync;
         const uni_string path = $path;
         mutable HTTPMethod method;
         vector::<uni_string> metadata = new vector::<uni_string>();

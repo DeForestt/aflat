@@ -109,7 +109,9 @@ sha_256_pad:
 	movq	%rax,%rdi
 	movq	%rdi,-120(%rbp)
 	pushq	%rdx
+	movq	%rdi,-128(%rbp)
 	movq	$0,%rsi
+	movq	-128(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___init
 	popq	%rdx
 	popq	%rdi
@@ -124,59 +126,59 @@ sha_256_pad:
 	movq	%rax,-8(%rbp)
 	lea	-88(%rbp),%rax
 	movq	%rax,%rbx
-	movq	%rbx,-128(%rbp)
-	movq	$0,-136(%rbp)
+	movq	%rbx,-136(%rbp)
+	movq	$0,-144(%rbp)
 	movl	$0,%ebx
-	movl	%ebx,-140(%rbp)
-	jmp	.Lio.printInt_ovl16
-.Lio.printInt_ovl15:
-	movq	$0,-148(%rbp)
-	movq	-128(%rbp),%rax
-	pushq	%rdi
-	movq	%rax,%rax
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	%rdi,-156(%rbp)
-	movq	-24(%rbp),%rax
+	movl	%ebx,-148(%rbp)
+	jmp	.Lio.printInt_ovl112
+.Lio.printInt_ovl111:
+	movq	$0,-156(%rbp)
+	movq	-136(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
 	movq	%rdi,-164(%rbp)
-	movl	-140(%rbp),%r15d
-	movl	%r15d,-168(%rbp)
+	movq	-24(%rbp),%rax
+	pushq	%rdi
+	movq	%rax,%rax
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-172(%rbp)
+	movl	-148(%rbp),%r15d
+	movl	%r15d,-176(%rbp)
 	pushq	%rsi
 	movl	%r15d,%eax
 	movl	%eax,%esi
-	movl	-168(%rbp),%esi
-	movq	-164(%rbp),%rdi
+	movl	-176(%rbp),%esi
+	movq	-172(%rbp),%rdi
 	call	pub_uni_string$uni_string_at
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-169(%rbp)
+	movb	%al,-177(%rbp)
 	pushq	%rsi
 	movb	%al,%sil
-	movb	-169(%rbp),%sil
-	movq	-156(%rbp),%rdi
+	movb	-177(%rbp),%sil
+	movq	-164(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-177(%rbp)
-.Lio.printInt_ovl18:
+	movq	%rax,-185(%rbp)
+.Lio.printInt_ovl114:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$1,%edx
-	movl	-140(%rbp),%r15d
+	movl	-148(%rbp),%r15d
 	movl	%r15d,%edi
 	addl	%edx,%edi
 	movl	%edi,%eax
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,%ebx
-	movl	%ebx,-140(%rbp)
-.Lio.printInt_ovl16:
+	movl	%ebx,-148(%rbp)
+.Lio.printInt_ovl112:
 	pushq	%rdi
 	pushq	%rdx
 	movq	-24(%rbp),%rax
@@ -184,71 +186,71 @@ sha_256_pad:
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-148(%rbp)
-	movq	-148(%rbp),%rdi
+	movq	%rdi,-156(%rbp)
+	movq	-156(%rbp),%rdi
 	call	pub_uni_string$uni_string_len
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,%edx
-	movl	-140(%rbp),%r15d
+	movl	-148(%rbp),%r15d
 	movl	%r15d,%edi
 	cmpl	%edx,%edi
 	setl	%al
 	popq	%rdx
 	popq	%rdi
 	cmpb	$1,%al
-	je	.Lio.printInt_ovl15
-.Lio.printInt_ovl17:
-	movq	-128(%rbp),%rax
+	je	.Lio.printInt_ovl111
+.Lio.printInt_ovl113:
+	movq	-136(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-136(%rbp)
-	movb	$128,-137(%rbp)
+	movq	%rdi,-144(%rbp)
+	movb	$128,-145(%rbp)
 	pushq	%rsi
 	movb	$128,%al
 	movb	%al,%sil
-	movb	-137(%rbp),%sil
-	movq	-136(%rbp),%rdi
+	movb	-145(%rbp),%sil
+	movq	-144(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-145(%rbp)
-	jmp	.Lresult.accept_ovl3.bool237
-.Lresult.accept_ovl3.bool236:
-	movq	$0,-145(%rbp)
-	movq	-128(%rbp),%rax
+	movq	%rax,-153(%rbp)
+	jmp	.Lresult.accept_ovl3.bool403
+.Lresult.accept_ovl3.bool402:
+	movq	$0,-153(%rbp)
+	movq	-136(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-153(%rbp)
-	movb	$0,-154(%rbp)
+	movq	%rdi,-161(%rbp)
+	movb	$0,-162(%rbp)
 	pushq	%rsi
 	movb	$0,%al
 	movb	%al,%sil
-	movb	-154(%rbp),%sil
-	movq	-153(%rbp),%rdi
+	movb	-162(%rbp),%sil
+	movq	-161(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-162(%rbp)
-.Lresult.accept_ovl3.bool237:
+	movq	%rax,-170(%rbp)
+.Lresult.accept_ovl3.bool403:
 	pushq	%rdi
 	pushq	%rdx
 	movq	$56,%rdx
 	pushq	%rdi
 	pushq	%rdx
-	movq	-128(%rbp),%rax
+	movq	-136(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-185(%rbp)
-	movq	-185(%rbp),%rdi
+	movq	%rdi,-193(%rbp)
+	movq	-193(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___count
 	popq	%rdx
 	popq	%rdi
@@ -267,50 +269,50 @@ sha_256_pad:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$1,%al
-	je	.Lresult.accept_ovl3.bool236
-.Lresult.accept_ovl3.bool238:
+	je	.Lresult.accept_ovl3.bool402
+.Lresult.accept_ovl3.bool404:
 	movq	$72057594037927936,%rbx
-	movq	%rbx,-193(%rbp)
-	movq	$0,-201(%rbp)
+	movq	%rbx,-201(%rbp)
+	movq	$0,-209(%rbp)
 	movl	$0,%ebx
-	movl	%ebx,-205(%rbp)
-	jmp	.Lresult.accept_ovl3.bool244
-.Lresult.accept_ovl3.bool243:
-	movq	$0,-213(%rbp)
-	movq	-128(%rbp),%rax
+	movl	%ebx,-213(%rbp)
+	jmp	.Lresult.accept_ovl3.bool410
+.Lresult.accept_ovl3.bool409:
+	movq	$0,-221(%rbp)
+	movq	-136(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-221(%rbp)
+	movq	%rdi,-229(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	movq	-48(%rbp),%r15
 	movq	%r15,%rax
 	pushq	%rax
-	movq	-193(%rbp),%r15
+	movq	-201(%rbp),%r15
 	movq	%r15,%rcx
 	popq	%rax
 	xor	%rdx,%rdx
 	div	%rcx
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-222(%rbp)
+	movb	%al,-230(%rbp)
 	pushq	%rsi
 	movb	%al,%sil
-	movb	-222(%rbp),%sil
-	movq	-221(%rbp),%rdi
+	movb	-230(%rbp),%sil
+	movq	-229(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-230(%rbp)
+	movq	%rax,-238(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	movq	-48(%rbp),%r15
 	movq	%r15,%rax
 	pushq	%rax
-	movq	-193(%rbp),%r15
+	movq	-201(%rbp),%r15
 	movq	%r15,%rcx
 	popq	%rax
 	xor	%rdx,%rdx
@@ -322,7 +324,7 @@ sha_256_pad:
 	movq	%rbx,-48(%rbp)
 	pushq	%rdi
 	pushq	%rdx
-	movq	-193(%rbp),%r15
+	movq	-201(%rbp),%r15
 	movq	%r15,%rax
 	pushq	%rax
 	movq	$256,%rcx
@@ -332,33 +334,33 @@ sha_256_pad:
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-193(%rbp)
-.Lresult.accept_ovl3.bool246:
+	movq	%rbx,-201(%rbp)
+.Lresult.accept_ovl3.bool412:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$1,%edx
-	movl	-205(%rbp),%r15d
+	movl	-213(%rbp),%r15d
 	movl	%r15d,%edi
 	addl	%edx,%edi
 	movl	%edi,%eax
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,%ebx
-	movl	%ebx,-205(%rbp)
-.Lresult.accept_ovl3.bool244:
+	movl	%ebx,-213(%rbp)
+.Lresult.accept_ovl3.bool410:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$8,%edx
-	movl	-205(%rbp),%r15d
+	movl	-213(%rbp),%r15d
 	movl	%r15d,%edi
 	cmpl	%edx,%edi
 	setl	%al
 	popq	%rdx
 	popq	%rdi
 	cmpb	$1,%al
-	je	.Lresult.accept_ovl3.bool243
-.Lresult.accept_ovl3.bool245:
-	movq	-128(%rbp),%r15
+	je	.Lresult.accept_ovl3.bool409
+.Lresult.accept_ovl3.bool411:
+	movq	-136(%rbp),%r15
 	movq	%r15,%rax
 	pushq	%rsi
 	pushq	%rdi
@@ -380,33 +382,33 @@ L_6132159914910758:
 	popq	%rdi
 	popq	%rsi
 	movq	$0,-96(%rbp)
-.stack_cleanup_247:
+.stack_cleanup_413:
 	movq	-8(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_248
+	je	.stack_cleanup_414
 	movq	(%rax),%rcx
 	movq	%rcx,-8(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_247
+	je	.stack_cleanup_413
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_247
-.stack_cleanup_248:
+	jmp	.stack_cleanup_413
+.stack_cleanup_414:
 	movq	-16(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_249:
+.stack_cleanup_415:
 	movq	-8(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_250
+	je	.stack_cleanup_416
 	movq	(%rax),%rcx
 	movq	%rcx,-8(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_249
+	je	.stack_cleanup_415
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_249
-.stack_cleanup_250:
+	jmp	.stack_cleanup_415
+.stack_cleanup_416:
 	leave
 	ret
 rotate_right:
@@ -465,7 +467,7 @@ sha_256_schedule:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$544,%rsp
+	subq	$560,%rsp
 	movq	$0,-8(%rbp)
 	movq	%rdi,-16(%rbp)
 	movq	%rsi,-24(%rbp)
@@ -475,7 +477,9 @@ sha_256_schedule:
 	movq	%rax,%rdi
 	movq	%rdi,-104(%rbp)
 	pushq	%rdx
+	movq	%rdi,-112(%rbp)
 	movq	$0,%rsi
+	movq	-112(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___init
 	popq	%rdx
 	popq	%rdi
@@ -490,19 +494,19 @@ sha_256_schedule:
 	movq	%rax,-8(%rbp)
 	lea	-72(%rbp),%rax
 	movq	%rax,%rbx
-	movq	%rbx,-112(%rbp)
-	movq	$0,-120(%rbp)
+	movq	%rbx,-120(%rbp)
+	movq	$0,-128(%rbp)
 	movq	$0,%rbx
-	movq	%rbx,-128(%rbp)
-	jmp	.Lsha_256_schedule257
-.Lsha_256_schedule256:
-	movq	$0,-136(%rbp)
+	movq	%rbx,-136(%rbp)
+	jmp	.Lsha_256_schedule429
+.Lsha_256_schedule428:
+	movq	$0,-144(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%rdi
 	pushq	%rdx
 	movq	$4,%rdx
-	movq	-128(%rbp),%r15
+	movq	-136(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$4,%rdx
 	imul	%rdx,%rdi
@@ -517,236 +521,236 @@ sha_256_schedule:
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-144(%rbp)
+	movq	%rbx,-152(%rbp)
 	movq	-24(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-152(%rbp)
-	lea	-160(%rbp),%rax
-	movq	%rax,-192(%rbp)
-	lea	-184(%rbp),%rax
-	movq	-136(%rbp),%rcx
+	movq	%rdi,-160(%rbp)
+	lea	-168(%rbp),%rax
+	movq	%rax,-200(%rbp)
+	lea	-192(%rbp),%rax
+	movq	-144(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-160(%rbp),%rcx
+	lea	-168(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-136(%rbp)
-	lea	-160(%rbp),%rax
-	movq	-144(%rbp),%r15
-	movq	%r15,-200(%rbp)
+	movq	%rax,-144(%rbp)
+	lea	-168(%rbp),%rax
+	movq	-152(%rbp),%r15
+	movq	%r15,-208(%rbp)
 	pushq	%rdx
 	movq	%r15,%rax
 	movq	%rax,%rdx
-	movq	-200(%rbp),%rdx
-	movq	-152(%rbp),%rsi
-	movq	-192(%rbp),%rdi
+	movq	-208(%rbp),%rdx
+	movq	-160(%rbp),%rsi
+	movq	-200(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-208(%rbp)
-	movq	-208(%rbp),%rax
+	movq	%rax,-216(%rbp)
+	movq	-216(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-216(%rbp)
-	movq	-216(%rbp),%rdi
+	movq	%rdi,-224(%rbp)
+	movq	-224(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__byte__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-217(%rbp)
-	movb	-217(%rbp),%al
+	movb	%al,-225(%rbp)
+	movb	-225(%rbp),%al
 	movb	%al,%bl
-	movb	%bl,-218(%rbp)
+	movb	%bl,-226(%rbp)
 	movq	-24(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-226(%rbp)
-	lea	-234(%rbp),%rax
-	movq	%rax,-266(%rbp)
-	lea	-258(%rbp),%rax
-	movq	-136(%rbp),%rcx
+	movq	%rdi,-234(%rbp)
+	lea	-242(%rbp),%rax
+	movq	%rax,-274(%rbp)
+	lea	-266(%rbp),%rax
+	movq	-144(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-234(%rbp),%rcx
+	lea	-242(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-136(%rbp)
-	lea	-234(%rbp),%rax
+	movq	%rax,-144(%rbp)
+	lea	-242(%rbp),%rax
 	pushq	%rdi
 	pushq	%rdx
 	movq	$1,%rdx
-	movq	-144(%rbp),%r15
+	movq	-152(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$1,%rdx
 	addq	%rdx,%rdi
 	movq	%rdi,%rax
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,-274(%rbp)
-	pushq	%rdx
-	movq	%rax,%rdx
-	movq	-274(%rbp),%rdx
-	movq	-226(%rbp),%rsi
-	movq	-266(%rbp),%rdi
-	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___get
-	popq	%rdx
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,-282(%rbp)
-	movq	-282(%rbp),%rax
+	pushq	%rdx
+	movq	%rax,%rdx
+	movq	-282(%rbp),%rdx
+	movq	-234(%rbp),%rsi
+	movq	-274(%rbp),%rdi
+	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___get
+	popq	%rdx
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,-290(%rbp)
+	movq	-290(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-290(%rbp)
-	movq	-290(%rbp),%rdi
+	movq	%rdi,-298(%rbp)
+	movq	-298(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__byte__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-291(%rbp)
-	movb	-291(%rbp),%al
+	movb	%al,-299(%rbp)
+	movb	-299(%rbp),%al
 	movb	%al,%bl
-	movb	%bl,-292(%rbp)
+	movb	%bl,-300(%rbp)
 	movq	-24(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-300(%rbp)
-	lea	-308(%rbp),%rax
-	movq	%rax,-340(%rbp)
-	lea	-332(%rbp),%rax
-	movq	-136(%rbp),%rcx
+	movq	%rdi,-308(%rbp)
+	lea	-316(%rbp),%rax
+	movq	%rax,-348(%rbp)
+	lea	-340(%rbp),%rax
+	movq	-144(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-308(%rbp),%rcx
+	lea	-316(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-136(%rbp)
-	lea	-308(%rbp),%rax
+	movq	%rax,-144(%rbp)
+	lea	-316(%rbp),%rax
 	pushq	%rdi
 	pushq	%rdx
 	movq	$2,%rdx
-	movq	-144(%rbp),%r15
+	movq	-152(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$2,%rdx
 	addq	%rdx,%rdi
 	movq	%rdi,%rax
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,-348(%rbp)
-	pushq	%rdx
-	movq	%rax,%rdx
-	movq	-348(%rbp),%rdx
-	movq	-300(%rbp),%rsi
-	movq	-340(%rbp),%rdi
-	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___get
-	popq	%rdx
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,-356(%rbp)
-	movq	-356(%rbp),%rax
+	pushq	%rdx
+	movq	%rax,%rdx
+	movq	-356(%rbp),%rdx
+	movq	-308(%rbp),%rsi
+	movq	-348(%rbp),%rdi
+	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___get
+	popq	%rdx
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,-364(%rbp)
+	movq	-364(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-364(%rbp)
-	movq	-364(%rbp),%rdi
+	movq	%rdi,-372(%rbp)
+	movq	-372(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__byte__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-365(%rbp)
-	movb	-365(%rbp),%al
+	movb	%al,-373(%rbp)
+	movb	-373(%rbp),%al
 	movb	%al,%bl
-	movb	%bl,-366(%rbp)
+	movb	%bl,-374(%rbp)
 	movq	-24(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-374(%rbp)
-	lea	-382(%rbp),%rax
-	movq	%rax,-414(%rbp)
-	lea	-406(%rbp),%rax
-	movq	-136(%rbp),%rcx
+	movq	%rdi,-382(%rbp)
+	lea	-390(%rbp),%rax
+	movq	%rax,-422(%rbp)
+	lea	-414(%rbp),%rax
+	movq	-144(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-382(%rbp),%rcx
+	lea	-390(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-136(%rbp)
-	lea	-382(%rbp),%rax
+	movq	%rax,-144(%rbp)
+	lea	-390(%rbp),%rax
 	pushq	%rdi
 	pushq	%rdx
 	movq	$3,%rdx
-	movq	-144(%rbp),%r15
+	movq	-152(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$3,%rdx
 	addq	%rdx,%rdi
 	movq	%rdi,%rax
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-422(%rbp)
+	movq	%rax,-430(%rbp)
 	pushq	%rdx
 	movq	%rax,%rdx
-	movq	-422(%rbp),%rdx
-	movq	-374(%rbp),%rsi
-	movq	-414(%rbp),%rdi
+	movq	-430(%rbp),%rdx
+	movq	-382(%rbp),%rsi
+	movq	-422(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-430(%rbp)
-	movq	-430(%rbp),%rax
+	movq	%rax,-438(%rbp)
+	movq	-438(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-438(%rbp)
-	movq	-438(%rbp),%rdi
+	movq	%rdi,-446(%rbp)
+	movq	-446(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__byte__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-439(%rbp)
-	movb	-439(%rbp),%al
+	movb	%al,-447(%rbp)
+	movb	-447(%rbp),%al
 	movb	%al,%bl
-	movb	%bl,-440(%rbp)
-	movb	-218(%rbp),%r15b
-	movb	%r15b,%al
-	andq	$255,%rax
-	movl	%eax,%ebx
-	movl	%ebx,-444(%rbp)
-	movb	-292(%rbp),%r15b
-	movb	%r15b,%al
-	andq	$255,%rax
-	movl	%eax,%ebx
-	movl	%ebx,-448(%rbp)
-	movb	-366(%rbp),%r15b
+	movb	%bl,-448(%rbp)
+	movb	-226(%rbp),%r15b
 	movb	%r15b,%al
 	andq	$255,%rax
 	movl	%eax,%ebx
 	movl	%ebx,-452(%rbp)
-	movb	-440(%rbp),%r15b
+	movb	-300(%rbp),%r15b
 	movb	%r15b,%al
 	andq	$255,%rax
 	movl	%eax,%ebx
 	movl	%ebx,-456(%rbp)
-	movq	-112(%rbp),%rax
+	movb	-374(%rbp),%r15b
+	movb	%r15b,%al
+	andq	$255,%rax
+	movl	%eax,%ebx
+	movl	%ebx,-460(%rbp)
+	movb	-448(%rbp),%r15b
+	movb	%r15b,%al
+	andq	$255,%rax
+	movl	%eax,%ebx
+	movl	%ebx,-464(%rbp)
+	movq	-120(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-464(%rbp)
+	movq	%rdi,-472(%rbp)
 	pushq	%rdi
 	pushq	%rdx
-	movl	-456(%rbp),%r15d
+	movl	-464(%rbp),%r15d
 	movl	%r15d,%edx
 	pushq	%rdi
 	pushq	%rdx
@@ -755,7 +759,7 @@ sha_256_schedule:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$8,%edx
-	movl	-452(%rbp),%r15d
+	movl	-460(%rbp),%r15d
 	movl	%r15d,%edi
 	movl	%edx,%ecx
 	sall	%cl,%edi
@@ -766,7 +770,7 @@ sha_256_schedule:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$16,%edx
-	movl	-448(%rbp),%r15d
+	movl	-456(%rbp),%r15d
 	movl	%r15d,%edi
 	movl	%edx,%ecx
 	sall	%cl,%edi
@@ -782,7 +786,7 @@ sha_256_schedule:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$24,%edx
-	movl	-444(%rbp),%r15d
+	movl	-452(%rbp),%r15d
 	movl	%r15d,%edi
 	movl	%edx,%ecx
 	sall	%cl,%edi
@@ -799,33 +803,33 @@ sha_256_schedule:
 	movl	%edi,%eax
 	popq	%rdx
 	popq	%rdi
-	movl	%eax,-468(%rbp)
+	movl	%eax,-476(%rbp)
 	pushq	%rsi
 	movl	%eax,%esi
-	movl	-468(%rbp),%esi
-	movq	-464(%rbp),%rdi
+	movl	-476(%rbp),%esi
+	movq	-472(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-476(%rbp)
-.stack_cleanup_514:
-	movq	-136(%rbp),%rax
+	movq	%rax,-484(%rbp)
+.stack_cleanup_846:
+	movq	-144(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_515
+	je	.stack_cleanup_847
 	movq	(%rax),%rcx
-	movq	%rcx,-136(%rbp)
+	movq	%rcx,-144(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_514
+	je	.stack_cleanup_846
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_514
-.stack_cleanup_515:
-.Lsha_256_schedule259:
+	jmp	.stack_cleanup_846
+.stack_cleanup_847:
+.Lsha_256_schedule431:
 	pushq	%rdi
 	pushq	%rdx
 	movq	$1,%rdx
-	movq	-128(%rbp),%r15
+	movq	-136(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$1,%rdx
 	addq	%rdx,%rdi
@@ -833,12 +837,12 @@ sha_256_schedule:
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-128(%rbp)
-.Lsha_256_schedule257:
+	movq	%rbx,-136(%rbp)
+.Lsha_256_schedule429:
 	pushq	%rdi
 	pushq	%rdx
 	movq	$16,%rdx
-	movq	-128(%rbp),%r15
+	movq	-136(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$16,%rdx
 	cmpq	%rdx,%rdi
@@ -846,196 +850,196 @@ sha_256_schedule:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$1,%al
-	je	.Lsha_256_schedule256
-.Lsha_256_schedule258:
-	movq	$0,-120(%rbp)
+	je	.Lsha_256_schedule428
+.Lsha_256_schedule430:
+	movq	$0,-128(%rbp)
 	movq	$16,%rbx
-	movq	%rbx,-128(%rbp)
-	jmp	.Lresult.accept_ovl3.bool517
-.Lresult.accept_ovl3.bool516:
-	movq	$0,-136(%rbp)
-	movq	-112(%rbp),%rax
+	movq	%rbx,-136(%rbp)
+	jmp	.Lresult.accept_ovl3.bool849
+.Lresult.accept_ovl3.bool848:
+	movq	$0,-144(%rbp)
+	movq	-120(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-144(%rbp)
-	lea	-152(%rbp),%rax
-	movq	%rax,-184(%rbp)
-	lea	-176(%rbp),%rax
-	movq	-136(%rbp),%rcx
+	movq	%rdi,-152(%rbp)
+	lea	-160(%rbp),%rax
+	movq	%rax,-192(%rbp)
+	lea	-184(%rbp),%rax
+	movq	-144(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-152(%rbp),%rcx
+	lea	-160(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-136(%rbp)
-	lea	-152(%rbp),%rax
+	movq	%rax,-144(%rbp)
+	lea	-160(%rbp),%rax
 	pushq	%rdi
 	pushq	%rdx
 	movq	$15,%rdx
-	movq	-128(%rbp),%r15
+	movq	-136(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$15,%rdx
 	subq	%rdx,%rdi
 	movq	%rdi,%rax
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,-192(%rbp)
-	pushq	%rdx
-	movq	%rax,%rdx
-	movq	-192(%rbp),%rdx
-	movq	-144(%rbp),%rsi
-	movq	-184(%rbp),%rdi
-	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
-	popq	%rdx
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,-200(%rbp)
-	movq	-200(%rbp),%rax
+	pushq	%rdx
+	movq	%rax,%rdx
+	movq	-200(%rbp),%rdx
+	movq	-152(%rbp),%rsi
+	movq	-192(%rbp),%rdi
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
+	popq	%rdx
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,-208(%rbp)
+	movq	-208(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-208(%rbp)
-	movq	-208(%rbp),%rdi
+	movq	%rdi,-216(%rbp)
+	movq	-216(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movl	%eax,-212(%rbp)
-	movl	-212(%rbp),%eax
+	movl	%eax,-220(%rbp)
+	movl	-220(%rbp),%eax
 	movl	%eax,%ebx
-	movl	%ebx,-216(%rbp)
-	movq	-112(%rbp),%rax
+	movl	%ebx,-224(%rbp)
+	movq	-120(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-224(%rbp)
-	lea	-232(%rbp),%rax
-	movq	%rax,-264(%rbp)
-	lea	-256(%rbp),%rax
-	movq	-136(%rbp),%rcx
+	movq	%rdi,-232(%rbp)
+	lea	-240(%rbp),%rax
+	movq	%rax,-272(%rbp)
+	lea	-264(%rbp),%rax
+	movq	-144(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-232(%rbp),%rcx
+	lea	-240(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-136(%rbp)
-	lea	-232(%rbp),%rax
+	movq	%rax,-144(%rbp)
+	lea	-240(%rbp),%rax
 	pushq	%rdi
 	pushq	%rdx
 	movq	$2,%rdx
-	movq	-128(%rbp),%r15
+	movq	-136(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$2,%rdx
 	subq	%rdx,%rdi
 	movq	%rdi,%rax
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-272(%rbp)
+	movq	%rax,-280(%rbp)
 	pushq	%rdx
 	movq	%rax,%rdx
-	movq	-272(%rbp),%rdx
-	movq	-224(%rbp),%rsi
-	movq	-264(%rbp),%rdi
+	movq	-280(%rbp),%rdx
+	movq	-232(%rbp),%rsi
+	movq	-272(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-280(%rbp)
-	movq	-280(%rbp),%rax
+	movq	%rax,-288(%rbp)
+	movq	-288(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-288(%rbp)
-	movq	-288(%rbp),%rdi
+	movq	%rdi,-296(%rbp)
+	movq	-296(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movl	%eax,-292(%rbp)
-	movl	-292(%rbp),%eax
+	movl	%eax,-300(%rbp)
+	movl	-300(%rbp),%eax
 	movl	%eax,%ebx
-	movl	%ebx,-296(%rbp)
+	movl	%ebx,-304(%rbp)
 	pushq	%rdx
-	movl	-216(%rbp),%r15d
-	movl	%r15d,-300(%rbp)
+	movl	-224(%rbp),%r15d
+	movl	%r15d,-308(%rbp)
 	pushq	%rdi
 	movl	%r15d,%eax
 	movl	%eax,%edi
-	movl	$7,-304(%rbp)
+	movl	$7,-312(%rbp)
 	pushq	%rsi
 	movl	$7,%eax
 	movl	%eax,%esi
-	movl	-300(%rbp),%edi
-	movl	-304(%rbp),%esi
+	movl	-308(%rbp),%edi
+	movl	-312(%rbp),%esi
 	call	rotate_right
 	popq	%rsi
 	popq	%rdi
 	popq	%rdx
 	movl	%eax,%ebx
-	movl	%ebx,-308(%rbp)
+	movl	%ebx,-316(%rbp)
 	pushq	%rdx
-	movl	-216(%rbp),%r15d
-	movl	%r15d,-312(%rbp)
+	movl	-224(%rbp),%r15d
+	movl	%r15d,-320(%rbp)
 	pushq	%rdi
 	movl	%r15d,%eax
 	movl	%eax,%edi
-	movl	$18,-316(%rbp)
+	movl	$18,-324(%rbp)
 	pushq	%rsi
 	movl	$18,%eax
 	movl	%eax,%esi
-	movl	-312(%rbp),%edi
-	movl	-316(%rbp),%esi
+	movl	-320(%rbp),%edi
+	movl	-324(%rbp),%esi
 	call	rotate_right
 	popq	%rsi
 	popq	%rdi
 	popq	%rdx
 	movl	%eax,%ebx
-	movl	%ebx,-320(%rbp)
+	movl	%ebx,-328(%rbp)
 	pushq	%rdx
-	movl	-296(%rbp),%r15d
-	movl	%r15d,-324(%rbp)
+	movl	-304(%rbp),%r15d
+	movl	%r15d,-332(%rbp)
 	pushq	%rdi
 	movl	%r15d,%eax
 	movl	%eax,%edi
-	movl	$17,-328(%rbp)
+	movl	$17,-336(%rbp)
 	pushq	%rsi
 	movl	$17,%eax
 	movl	%eax,%esi
-	movl	-324(%rbp),%edi
-	movl	-328(%rbp),%esi
+	movl	-332(%rbp),%edi
+	movl	-336(%rbp),%esi
 	call	rotate_right
 	popq	%rsi
 	popq	%rdi
 	popq	%rdx
 	movl	%eax,%ebx
-	movl	%ebx,-332(%rbp)
+	movl	%ebx,-340(%rbp)
 	pushq	%rdx
-	movl	-296(%rbp),%r15d
-	movl	%r15d,-336(%rbp)
+	movl	-304(%rbp),%r15d
+	movl	%r15d,-344(%rbp)
 	pushq	%rdi
 	movl	%r15d,%eax
 	movl	%eax,%edi
-	movl	$19,-340(%rbp)
+	movl	$19,-348(%rbp)
 	pushq	%rsi
 	movl	$19,%eax
 	movl	%eax,%esi
-	movl	-336(%rbp),%edi
-	movl	-340(%rbp),%esi
+	movl	-344(%rbp),%edi
+	movl	-348(%rbp),%esi
 	call	rotate_right
 	popq	%rsi
 	popq	%rdi
 	popq	%rdx
 	movl	%eax,%ebx
-	movl	%ebx,-344(%rbp)
+	movl	%ebx,-352(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%rdi
 	pushq	%rdx
 	movl	$3,%edx
-	movl	-216(%rbp),%r15d
+	movl	-224(%rbp),%r15d
 	movl	%r15d,%edi
 	movl	%edx,%ecx
 	shrl	%cl,%edi
@@ -1045,9 +1049,9 @@ sha_256_schedule:
 	movl	%eax,%edx
 	pushq	%rdi
 	pushq	%rdx
-	movl	-320(%rbp),%r15d
+	movl	-328(%rbp),%r15d
 	movl	%r15d,%edx
-	movl	-308(%rbp),%r15d
+	movl	-316(%rbp),%r15d
 	movl	%r15d,%edi
 	xorl	%edx,%edi
 	movl	%edi,%eax
@@ -1059,13 +1063,13 @@ sha_256_schedule:
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,%ebx
-	movl	%ebx,-348(%rbp)
+	movl	%ebx,-356(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%rdi
 	pushq	%rdx
 	movl	$10,%edx
-	movl	-296(%rbp),%r15d
+	movl	-304(%rbp),%r15d
 	movl	%r15d,%edi
 	movl	%edx,%ecx
 	shrl	%cl,%edi
@@ -1075,9 +1079,9 @@ sha_256_schedule:
 	movl	%eax,%edx
 	pushq	%rdi
 	pushq	%rdx
-	movl	-344(%rbp),%r15d
+	movl	-352(%rbp),%r15d
 	movl	%r15d,%edx
-	movl	-332(%rbp),%r15d
+	movl	-340(%rbp),%r15d
 	movl	%r15d,%edi
 	xorl	%edx,%edi
 	movl	%edi,%eax
@@ -1089,124 +1093,124 @@ sha_256_schedule:
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,%ebx
-	movl	%ebx,-352(%rbp)
-	movq	-112(%rbp),%rax
+	movl	%ebx,-360(%rbp)
+	movq	-120(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-360(%rbp)
-	lea	-368(%rbp),%rax
-	movq	%rax,-400(%rbp)
-	lea	-392(%rbp),%rax
-	movq	-136(%rbp),%rcx
+	movq	%rdi,-368(%rbp)
+	lea	-376(%rbp),%rax
+	movq	%rax,-408(%rbp)
+	lea	-400(%rbp),%rax
+	movq	-144(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-368(%rbp),%rcx
+	lea	-376(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-136(%rbp)
-	lea	-368(%rbp),%rax
+	movq	%rax,-144(%rbp)
+	lea	-376(%rbp),%rax
 	pushq	%rdi
 	pushq	%rdx
 	movq	$7,%rdx
-	movq	-128(%rbp),%r15
+	movq	-136(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$7,%rdx
 	subq	%rdx,%rdi
 	movq	%rdi,%rax
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,-408(%rbp)
-	pushq	%rdx
-	movq	%rax,%rdx
-	movq	-408(%rbp),%rdx
-	movq	-360(%rbp),%rsi
-	movq	-400(%rbp),%rdi
-	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
-	popq	%rdx
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,-416(%rbp)
-	movq	-416(%rbp),%rax
+	pushq	%rdx
+	movq	%rax,%rdx
+	movq	-416(%rbp),%rdx
+	movq	-368(%rbp),%rsi
+	movq	-408(%rbp),%rdi
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
+	popq	%rdx
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,-424(%rbp)
+	movq	-424(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-424(%rbp)
-	movq	-424(%rbp),%rdi
+	movq	%rdi,-432(%rbp)
+	movq	-432(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movl	%eax,-428(%rbp)
-	movl	-428(%rbp),%eax
+	movl	%eax,-436(%rbp)
+	movl	-436(%rbp),%eax
 	movl	%eax,%ebx
-	movl	%ebx,-432(%rbp)
-	movq	-112(%rbp),%rax
+	movl	%ebx,-440(%rbp)
+	movq	-120(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-440(%rbp)
-	lea	-448(%rbp),%rax
-	movq	%rax,-480(%rbp)
-	lea	-472(%rbp),%rax
-	movq	-136(%rbp),%rcx
+	movq	%rdi,-448(%rbp)
+	lea	-456(%rbp),%rax
+	movq	%rax,-488(%rbp)
+	lea	-480(%rbp),%rax
+	movq	-144(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-448(%rbp),%rcx
+	lea	-456(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-136(%rbp)
-	lea	-448(%rbp),%rax
+	movq	%rax,-144(%rbp)
+	lea	-456(%rbp),%rax
 	pushq	%rdi
 	pushq	%rdx
 	movq	$16,%rdx
-	movq	-128(%rbp),%r15
+	movq	-136(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$16,%rdx
 	subq	%rdx,%rdi
 	movq	%rdi,%rax
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-488(%rbp)
+	movq	%rax,-496(%rbp)
 	pushq	%rdx
 	movq	%rax,%rdx
-	movq	-488(%rbp),%rdx
-	movq	-440(%rbp),%rsi
-	movq	-480(%rbp),%rdi
+	movq	-496(%rbp),%rdx
+	movq	-448(%rbp),%rsi
+	movq	-488(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-496(%rbp)
-	movq	-496(%rbp),%rax
+	movq	%rax,-504(%rbp)
+	movq	-504(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-504(%rbp)
-	movq	-504(%rbp),%rdi
+	movq	%rdi,-512(%rbp)
+	movq	-512(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movl	%eax,-508(%rbp)
-	movl	-508(%rbp),%eax
+	movl	%eax,-516(%rbp)
+	movl	-516(%rbp),%eax
 	movl	%eax,%ebx
-	movl	%ebx,-512(%rbp)
+	movl	%ebx,-520(%rbp)
 	pushq	%rdi
 	pushq	%rdx
-	movl	-512(%rbp),%r15d
+	movl	-520(%rbp),%r15d
 	movl	%r15d,%eax
 	movq	%rax,%rdx
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%rdi
 	pushq	%rdx
-	movl	-348(%rbp),%r15d
+	movl	-356(%rbp),%r15d
 	movl	%r15d,%eax
 	movq	%rax,%rdx
-	movl	-432(%rbp),%r15d
+	movl	-440(%rbp),%r15d
 	movl	%r15d,%eax
 	movq	%rax,%rdi
 	addq	%rdx,%rdi
@@ -1214,7 +1218,7 @@ sha_256_schedule:
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rdx
-	movl	-352(%rbp),%r15d
+	movl	-360(%rbp),%r15d
 	movl	%r15d,%eax
 	movq	%rax,%rdi
 	addq	%rdx,%rdi
@@ -1227,42 +1231,42 @@ sha_256_schedule:
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-520(%rbp)
-	movq	-112(%rbp),%rax
+	movq	%rbx,-528(%rbp)
+	movq	-120(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-528(%rbp)
-	movq	-520(%rbp),%r15
+	movq	%rdi,-536(%rbp)
+	movq	-528(%rbp),%r15
 	movq	%r15,%rax
-	movl	%eax,-532(%rbp)
+	movl	%eax,-540(%rbp)
 	pushq	%rsi
 	movl	%eax,%esi
-	movl	-532(%rbp),%esi
-	movq	-528(%rbp),%rdi
+	movl	-540(%rbp),%esi
+	movq	-536(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-540(%rbp)
-.stack_cleanup_572:
-	movq	-136(%rbp),%rax
+	movq	%rax,-548(%rbp)
+.stack_cleanup_904:
+	movq	-144(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_573
+	je	.stack_cleanup_905
 	movq	(%rax),%rcx
-	movq	%rcx,-136(%rbp)
+	movq	%rcx,-144(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_572
+	je	.stack_cleanup_904
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_572
-.stack_cleanup_573:
-.Lresult.accept_ovl3.bool519:
+	jmp	.stack_cleanup_904
+.stack_cleanup_905:
+.Lresult.accept_ovl3.bool851:
 	pushq	%rdi
 	pushq	%rdx
 	movq	$1,%rdx
-	movq	-128(%rbp),%r15
+	movq	-136(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$1,%rdx
 	addq	%rdx,%rdi
@@ -1270,12 +1274,12 @@ sha_256_schedule:
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-128(%rbp)
-.Lresult.accept_ovl3.bool517:
+	movq	%rbx,-136(%rbp)
+.Lresult.accept_ovl3.bool849:
 	pushq	%rdi
 	pushq	%rdx
 	movq	$64,%rdx
-	movq	-128(%rbp),%r15
+	movq	-136(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$64,%rdx
 	cmpq	%rdx,%rdi
@@ -1283,9 +1287,9 @@ sha_256_schedule:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$1,%al
-	je	.Lresult.accept_ovl3.bool516
-.Lresult.accept_ovl3.bool518:
-	movq	-112(%rbp),%r15
+	je	.Lresult.accept_ovl3.bool848
+.Lresult.accept_ovl3.bool850:
+	movq	-120(%rbp),%r15
 	movq	%r15,%rax
 	pushq	%rsi
 	pushq	%rdi
@@ -1307,33 +1311,33 @@ L_2172416578592736:
 	popq	%rdi
 	popq	%rsi
 	movq	$0,-80(%rbp)
-.stack_cleanup_574:
+.stack_cleanup_906:
 	movq	-8(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_575
+	je	.stack_cleanup_907
 	movq	(%rax),%rcx
 	movq	%rcx,-8(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_574
+	je	.stack_cleanup_906
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_574
-.stack_cleanup_575:
+	jmp	.stack_cleanup_906
+.stack_cleanup_907:
 	movq	-16(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_576:
+.stack_cleanup_908:
 	movq	-8(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_577
+	je	.stack_cleanup_909
 	movq	(%rax),%rcx
 	movq	%rcx,-8(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_576
+	je	.stack_cleanup_908
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_576
-.stack_cleanup_577:
+	jmp	.stack_cleanup_908
+.stack_cleanup_909:
 	leave
 	ret
 sha_256_compress:
@@ -1354,1516 +1358,1527 @@ sha_256_compress:
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	40(%rax),%rdx
+.zero_init_910:
+	cmpq	%rdx,%rcx
+	je	.zero_init_911
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_910
+.zero_init_911:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
+	movq	%rdi,-48(%rbp)
 	movq	$0,%rsi
+	movq	-48(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___init
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-48(%rbp)
-	movq	-48(%rbp),%rax
+	movq	%rax,-56(%rbp)
+	movq	-56(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-56(%rbp)
-	movl	$1116352408,-60(%rbp)
+	movq	%rdi,-64(%rbp)
+	movl	$1116352408,-68(%rbp)
 	pushq	%rsi
 	movl	$1116352408,%eax
 	movl	%eax,%esi
-	movl	-60(%rbp),%esi
-	movq	-56(%rbp),%rdi
+	movl	-68(%rbp),%esi
+	movq	-64(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-68(%rbp)
-	movq	-68(%rbp),%rax
+	movq	%rax,-76(%rbp)
+	movq	-76(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-76(%rbp)
-	movl	$1899447441,-80(%rbp)
+	movq	%rdi,-84(%rbp)
+	movl	$1899447441,-88(%rbp)
 	pushq	%rsi
 	movl	$1899447441,%eax
 	movl	%eax,%esi
-	movl	-80(%rbp),%esi
-	movq	-76(%rbp),%rdi
+	movl	-88(%rbp),%esi
+	movq	-84(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-88(%rbp)
-	movq	-88(%rbp),%rax
+	movq	%rax,-96(%rbp)
+	movq	-96(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-96(%rbp)
-	movl	$3049323471,-100(%rbp)
+	movq	%rdi,-104(%rbp)
+	movl	$3049323471,-108(%rbp)
 	pushq	%rsi
 	movl	$3049323471,%eax
 	movl	%eax,%esi
-	movl	-100(%rbp),%esi
-	movq	-96(%rbp),%rdi
+	movl	-108(%rbp),%esi
+	movq	-104(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-108(%rbp)
-	movq	-108(%rbp),%rax
+	movq	%rax,-116(%rbp)
+	movq	-116(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-116(%rbp)
-	movl	$3921009573,-120(%rbp)
+	movq	%rdi,-124(%rbp)
+	movl	$3921009573,-128(%rbp)
 	pushq	%rsi
 	movl	$3921009573,%eax
 	movl	%eax,%esi
-	movl	-120(%rbp),%esi
-	movq	-116(%rbp),%rdi
+	movl	-128(%rbp),%esi
+	movq	-124(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-128(%rbp)
-	movq	-128(%rbp),%rax
+	movq	%rax,-136(%rbp)
+	movq	-136(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-136(%rbp)
-	movl	$961987163,-140(%rbp)
+	movq	%rdi,-144(%rbp)
+	movl	$961987163,-148(%rbp)
 	pushq	%rsi
 	movl	$961987163,%eax
 	movl	%eax,%esi
-	movl	-140(%rbp),%esi
-	movq	-136(%rbp),%rdi
+	movl	-148(%rbp),%esi
+	movq	-144(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-148(%rbp)
-	movq	-148(%rbp),%rax
+	movq	%rax,-156(%rbp)
+	movq	-156(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-156(%rbp)
-	movl	$1508970993,-160(%rbp)
+	movq	%rdi,-164(%rbp)
+	movl	$1508970993,-168(%rbp)
 	pushq	%rsi
 	movl	$1508970993,%eax
 	movl	%eax,%esi
-	movl	-160(%rbp),%esi
-	movq	-156(%rbp),%rdi
+	movl	-168(%rbp),%esi
+	movq	-164(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-168(%rbp)
-	movq	-168(%rbp),%rax
+	movq	%rax,-176(%rbp)
+	movq	-176(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-176(%rbp)
-	movl	$2453635748,-180(%rbp)
+	movq	%rdi,-184(%rbp)
+	movl	$2453635748,-188(%rbp)
 	pushq	%rsi
 	movl	$2453635748,%eax
 	movl	%eax,%esi
-	movl	-180(%rbp),%esi
-	movq	-176(%rbp),%rdi
+	movl	-188(%rbp),%esi
+	movq	-184(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-188(%rbp)
-	movq	-188(%rbp),%rax
+	movq	%rax,-196(%rbp)
+	movq	-196(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-196(%rbp)
-	movl	$2870763221,-200(%rbp)
+	movq	%rdi,-204(%rbp)
+	movl	$2870763221,-208(%rbp)
 	pushq	%rsi
 	movl	$2870763221,%eax
 	movl	%eax,%esi
-	movl	-200(%rbp),%esi
-	movq	-196(%rbp),%rdi
+	movl	-208(%rbp),%esi
+	movq	-204(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-208(%rbp)
-	movq	-208(%rbp),%rax
+	movq	%rax,-216(%rbp)
+	movq	-216(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-216(%rbp)
-	movl	$3624381080,-220(%rbp)
+	movq	%rdi,-224(%rbp)
+	movl	$3624381080,-228(%rbp)
 	pushq	%rsi
 	movl	$3624381080,%eax
 	movl	%eax,%esi
-	movl	-220(%rbp),%esi
-	movq	-216(%rbp),%rdi
+	movl	-228(%rbp),%esi
+	movq	-224(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-228(%rbp)
-	movq	-228(%rbp),%rax
+	movq	%rax,-236(%rbp)
+	movq	-236(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-236(%rbp)
-	movl	$310598401,-240(%rbp)
+	movq	%rdi,-244(%rbp)
+	movl	$310598401,-248(%rbp)
 	pushq	%rsi
 	movl	$310598401,%eax
 	movl	%eax,%esi
-	movl	-240(%rbp),%esi
-	movq	-236(%rbp),%rdi
+	movl	-248(%rbp),%esi
+	movq	-244(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-248(%rbp)
-	movq	-248(%rbp),%rax
+	movq	%rax,-256(%rbp)
+	movq	-256(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-256(%rbp)
-	movl	$607225278,-260(%rbp)
+	movq	%rdi,-264(%rbp)
+	movl	$607225278,-268(%rbp)
 	pushq	%rsi
 	movl	$607225278,%eax
 	movl	%eax,%esi
-	movl	-260(%rbp),%esi
-	movq	-256(%rbp),%rdi
+	movl	-268(%rbp),%esi
+	movq	-264(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-268(%rbp)
-	movq	-268(%rbp),%rax
+	movq	%rax,-276(%rbp)
+	movq	-276(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-276(%rbp)
-	movl	$1426881987,-280(%rbp)
+	movq	%rdi,-284(%rbp)
+	movl	$1426881987,-288(%rbp)
 	pushq	%rsi
 	movl	$1426881987,%eax
 	movl	%eax,%esi
-	movl	-280(%rbp),%esi
-	movq	-276(%rbp),%rdi
+	movl	-288(%rbp),%esi
+	movq	-284(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-288(%rbp)
-	movq	-288(%rbp),%rax
+	movq	%rax,-296(%rbp)
+	movq	-296(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-296(%rbp)
-	movl	$1925078388,-300(%rbp)
+	movq	%rdi,-304(%rbp)
+	movl	$1925078388,-308(%rbp)
 	pushq	%rsi
 	movl	$1925078388,%eax
 	movl	%eax,%esi
-	movl	-300(%rbp),%esi
-	movq	-296(%rbp),%rdi
+	movl	-308(%rbp),%esi
+	movq	-304(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-308(%rbp)
-	movq	-308(%rbp),%rax
+	movq	%rax,-316(%rbp)
+	movq	-316(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-316(%rbp)
-	movl	$2162078206,-320(%rbp)
+	movq	%rdi,-324(%rbp)
+	movl	$2162078206,-328(%rbp)
 	pushq	%rsi
 	movl	$2162078206,%eax
 	movl	%eax,%esi
-	movl	-320(%rbp),%esi
-	movq	-316(%rbp),%rdi
+	movl	-328(%rbp),%esi
+	movq	-324(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-328(%rbp)
-	movq	-328(%rbp),%rax
+	movq	%rax,-336(%rbp)
+	movq	-336(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-336(%rbp)
-	movl	$2614888103,-340(%rbp)
+	movq	%rdi,-344(%rbp)
+	movl	$2614888103,-348(%rbp)
 	pushq	%rsi
 	movl	$2614888103,%eax
 	movl	%eax,%esi
-	movl	-340(%rbp),%esi
-	movq	-336(%rbp),%rdi
+	movl	-348(%rbp),%esi
+	movq	-344(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-348(%rbp)
-	movq	-348(%rbp),%rax
+	movq	%rax,-356(%rbp)
+	movq	-356(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-356(%rbp)
-	movl	$3248222580,-360(%rbp)
+	movq	%rdi,-364(%rbp)
+	movl	$3248222580,-368(%rbp)
 	pushq	%rsi
 	movl	$3248222580,%eax
 	movl	%eax,%esi
-	movl	-360(%rbp),%esi
-	movq	-356(%rbp),%rdi
+	movl	-368(%rbp),%esi
+	movq	-364(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-368(%rbp)
-	movq	-368(%rbp),%rax
+	movq	%rax,-376(%rbp)
+	movq	-376(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-376(%rbp)
-	movl	$3835390401,-380(%rbp)
+	movq	%rdi,-384(%rbp)
+	movl	$3835390401,-388(%rbp)
 	pushq	%rsi
 	movl	$3835390401,%eax
 	movl	%eax,%esi
-	movl	-380(%rbp),%esi
-	movq	-376(%rbp),%rdi
+	movl	-388(%rbp),%esi
+	movq	-384(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-388(%rbp)
-	movq	-388(%rbp),%rax
+	movq	%rax,-396(%rbp)
+	movq	-396(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-396(%rbp)
-	movl	$4022224774,-400(%rbp)
+	movq	%rdi,-404(%rbp)
+	movl	$4022224774,-408(%rbp)
 	pushq	%rsi
 	movl	$4022224774,%eax
 	movl	%eax,%esi
-	movl	-400(%rbp),%esi
-	movq	-396(%rbp),%rdi
+	movl	-408(%rbp),%esi
+	movq	-404(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-408(%rbp)
-	movq	-408(%rbp),%rax
+	movq	%rax,-416(%rbp)
+	movq	-416(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-416(%rbp)
-	movl	$264347078,-420(%rbp)
+	movq	%rdi,-424(%rbp)
+	movl	$264347078,-428(%rbp)
 	pushq	%rsi
 	movl	$264347078,%eax
 	movl	%eax,%esi
-	movl	-420(%rbp),%esi
-	movq	-416(%rbp),%rdi
+	movl	-428(%rbp),%esi
+	movq	-424(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-428(%rbp)
-	movq	-428(%rbp),%rax
+	movq	%rax,-436(%rbp)
+	movq	-436(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-436(%rbp)
-	movl	$604807628,-440(%rbp)
+	movq	%rdi,-444(%rbp)
+	movl	$604807628,-448(%rbp)
 	pushq	%rsi
 	movl	$604807628,%eax
 	movl	%eax,%esi
-	movl	-440(%rbp),%esi
-	movq	-436(%rbp),%rdi
+	movl	-448(%rbp),%esi
+	movq	-444(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-448(%rbp)
-	movq	-448(%rbp),%rax
+	movq	%rax,-456(%rbp)
+	movq	-456(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-456(%rbp)
-	movl	$770255983,-460(%rbp)
+	movq	%rdi,-464(%rbp)
+	movl	$770255983,-468(%rbp)
 	pushq	%rsi
 	movl	$770255983,%eax
 	movl	%eax,%esi
-	movl	-460(%rbp),%esi
-	movq	-456(%rbp),%rdi
+	movl	-468(%rbp),%esi
+	movq	-464(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-468(%rbp)
-	movq	-468(%rbp),%rax
+	movq	%rax,-476(%rbp)
+	movq	-476(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-476(%rbp)
-	movl	$1249150122,-480(%rbp)
+	movq	%rdi,-484(%rbp)
+	movl	$1249150122,-488(%rbp)
 	pushq	%rsi
 	movl	$1249150122,%eax
 	movl	%eax,%esi
-	movl	-480(%rbp),%esi
-	movq	-476(%rbp),%rdi
+	movl	-488(%rbp),%esi
+	movq	-484(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-488(%rbp)
-	movq	-488(%rbp),%rax
+	movq	%rax,-496(%rbp)
+	movq	-496(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-496(%rbp)
-	movl	$1555081692,-500(%rbp)
+	movq	%rdi,-504(%rbp)
+	movl	$1555081692,-508(%rbp)
 	pushq	%rsi
 	movl	$1555081692,%eax
 	movl	%eax,%esi
-	movl	-500(%rbp),%esi
-	movq	-496(%rbp),%rdi
+	movl	-508(%rbp),%esi
+	movq	-504(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-508(%rbp)
-	movq	-508(%rbp),%rax
+	movq	%rax,-516(%rbp)
+	movq	-516(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-516(%rbp)
-	movl	$1996064986,-520(%rbp)
+	movq	%rdi,-524(%rbp)
+	movl	$1996064986,-528(%rbp)
 	pushq	%rsi
 	movl	$1996064986,%eax
 	movl	%eax,%esi
-	movl	-520(%rbp),%esi
-	movq	-516(%rbp),%rdi
+	movl	-528(%rbp),%esi
+	movq	-524(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-528(%rbp)
-	movq	-528(%rbp),%rax
+	movq	%rax,-536(%rbp)
+	movq	-536(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-536(%rbp)
-	movl	$2554220882,-540(%rbp)
+	movq	%rdi,-544(%rbp)
+	movl	$2554220882,-548(%rbp)
 	pushq	%rsi
 	movl	$2554220882,%eax
 	movl	%eax,%esi
-	movl	-540(%rbp),%esi
-	movq	-536(%rbp),%rdi
+	movl	-548(%rbp),%esi
+	movq	-544(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-548(%rbp)
-	movq	-548(%rbp),%rax
+	movq	%rax,-556(%rbp)
+	movq	-556(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-556(%rbp)
-	movl	$2821834349,-560(%rbp)
+	movq	%rdi,-564(%rbp)
+	movl	$2821834349,-568(%rbp)
 	pushq	%rsi
 	movl	$2821834349,%eax
 	movl	%eax,%esi
-	movl	-560(%rbp),%esi
-	movq	-556(%rbp),%rdi
+	movl	-568(%rbp),%esi
+	movq	-564(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-568(%rbp)
-	movq	-568(%rbp),%rax
+	movq	%rax,-576(%rbp)
+	movq	-576(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-576(%rbp)
-	movl	$2952996808,-580(%rbp)
+	movq	%rdi,-584(%rbp)
+	movl	$2952996808,-588(%rbp)
 	pushq	%rsi
 	movl	$2952996808,%eax
 	movl	%eax,%esi
-	movl	-580(%rbp),%esi
-	movq	-576(%rbp),%rdi
+	movl	-588(%rbp),%esi
+	movq	-584(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-588(%rbp)
-	movq	-588(%rbp),%rax
+	movq	%rax,-596(%rbp)
+	movq	-596(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-596(%rbp)
-	movl	$3210313671,-600(%rbp)
+	movq	%rdi,-604(%rbp)
+	movl	$3210313671,-608(%rbp)
 	pushq	%rsi
 	movl	$3210313671,%eax
 	movl	%eax,%esi
-	movl	-600(%rbp),%esi
-	movq	-596(%rbp),%rdi
+	movl	-608(%rbp),%esi
+	movq	-604(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-608(%rbp)
-	movq	-608(%rbp),%rax
+	movq	%rax,-616(%rbp)
+	movq	-616(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-616(%rbp)
-	movl	$3336571891,-620(%rbp)
+	movq	%rdi,-624(%rbp)
+	movl	$3336571891,-628(%rbp)
 	pushq	%rsi
 	movl	$3336571891,%eax
 	movl	%eax,%esi
-	movl	-620(%rbp),%esi
-	movq	-616(%rbp),%rdi
+	movl	-628(%rbp),%esi
+	movq	-624(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-628(%rbp)
-	movq	-628(%rbp),%rax
+	movq	%rax,-636(%rbp)
+	movq	-636(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-636(%rbp)
-	movl	$3584528711,-640(%rbp)
+	movq	%rdi,-644(%rbp)
+	movl	$3584528711,-648(%rbp)
 	pushq	%rsi
 	movl	$3584528711,%eax
 	movl	%eax,%esi
-	movl	-640(%rbp),%esi
-	movq	-636(%rbp),%rdi
+	movl	-648(%rbp),%esi
+	movq	-644(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-648(%rbp)
-	movq	-648(%rbp),%rax
+	movq	%rax,-656(%rbp)
+	movq	-656(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-656(%rbp)
-	movl	$113926993,-660(%rbp)
+	movq	%rdi,-664(%rbp)
+	movl	$113926993,-668(%rbp)
 	pushq	%rsi
 	movl	$113926993,%eax
 	movl	%eax,%esi
-	movl	-660(%rbp),%esi
-	movq	-656(%rbp),%rdi
+	movl	-668(%rbp),%esi
+	movq	-664(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-668(%rbp)
-	movq	-668(%rbp),%rax
+	movq	%rax,-676(%rbp)
+	movq	-676(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-676(%rbp)
-	movl	$338241895,-680(%rbp)
+	movq	%rdi,-684(%rbp)
+	movl	$338241895,-688(%rbp)
 	pushq	%rsi
 	movl	$338241895,%eax
 	movl	%eax,%esi
-	movl	-680(%rbp),%esi
-	movq	-676(%rbp),%rdi
+	movl	-688(%rbp),%esi
+	movq	-684(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-688(%rbp)
-	movq	-688(%rbp),%rax
+	movq	%rax,-696(%rbp)
+	movq	-696(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-696(%rbp)
-	movl	$666307205,-700(%rbp)
+	movq	%rdi,-704(%rbp)
+	movl	$666307205,-708(%rbp)
 	pushq	%rsi
 	movl	$666307205,%eax
 	movl	%eax,%esi
-	movl	-700(%rbp),%esi
-	movq	-696(%rbp),%rdi
+	movl	-708(%rbp),%esi
+	movq	-704(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-708(%rbp)
-	movq	-708(%rbp),%rax
+	movq	%rax,-716(%rbp)
+	movq	-716(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-716(%rbp)
-	movl	$773529912,-720(%rbp)
+	movq	%rdi,-724(%rbp)
+	movl	$773529912,-728(%rbp)
 	pushq	%rsi
 	movl	$773529912,%eax
 	movl	%eax,%esi
-	movl	-720(%rbp),%esi
-	movq	-716(%rbp),%rdi
+	movl	-728(%rbp),%esi
+	movq	-724(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-728(%rbp)
-	movq	-728(%rbp),%rax
+	movq	%rax,-736(%rbp)
+	movq	-736(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-736(%rbp)
-	movl	$1294757372,-740(%rbp)
+	movq	%rdi,-744(%rbp)
+	movl	$1294757372,-748(%rbp)
 	pushq	%rsi
 	movl	$1294757372,%eax
 	movl	%eax,%esi
-	movl	-740(%rbp),%esi
-	movq	-736(%rbp),%rdi
+	movl	-748(%rbp),%esi
+	movq	-744(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-748(%rbp)
-	movq	-748(%rbp),%rax
+	movq	%rax,-756(%rbp)
+	movq	-756(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-756(%rbp)
-	movl	$1396182291,-760(%rbp)
+	movq	%rdi,-764(%rbp)
+	movl	$1396182291,-768(%rbp)
 	pushq	%rsi
 	movl	$1396182291,%eax
 	movl	%eax,%esi
-	movl	-760(%rbp),%esi
-	movq	-756(%rbp),%rdi
+	movl	-768(%rbp),%esi
+	movq	-764(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-768(%rbp)
-	movq	-768(%rbp),%rax
+	movq	%rax,-776(%rbp)
+	movq	-776(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-776(%rbp)
-	movl	$1695183700,-780(%rbp)
+	movq	%rdi,-784(%rbp)
+	movl	$1695183700,-788(%rbp)
 	pushq	%rsi
 	movl	$1695183700,%eax
 	movl	%eax,%esi
-	movl	-780(%rbp),%esi
-	movq	-776(%rbp),%rdi
+	movl	-788(%rbp),%esi
+	movq	-784(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-788(%rbp)
-	movq	-788(%rbp),%rax
+	movq	%rax,-796(%rbp)
+	movq	-796(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-796(%rbp)
-	movl	$1986661051,-800(%rbp)
+	movq	%rdi,-804(%rbp)
+	movl	$1986661051,-808(%rbp)
 	pushq	%rsi
 	movl	$1986661051,%eax
 	movl	%eax,%esi
-	movl	-800(%rbp),%esi
-	movq	-796(%rbp),%rdi
+	movl	-808(%rbp),%esi
+	movq	-804(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-808(%rbp)
-	movq	-808(%rbp),%rax
+	movq	%rax,-816(%rbp)
+	movq	-816(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-816(%rbp)
-	movl	$2177026350,-820(%rbp)
+	movq	%rdi,-824(%rbp)
+	movl	$2177026350,-828(%rbp)
 	pushq	%rsi
 	movl	$2177026350,%eax
 	movl	%eax,%esi
-	movl	-820(%rbp),%esi
-	movq	-816(%rbp),%rdi
+	movl	-828(%rbp),%esi
+	movq	-824(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-828(%rbp)
-	movq	-828(%rbp),%rax
+	movq	%rax,-836(%rbp)
+	movq	-836(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-836(%rbp)
-	movl	$2456956037,-840(%rbp)
+	movq	%rdi,-844(%rbp)
+	movl	$2456956037,-848(%rbp)
 	pushq	%rsi
 	movl	$2456956037,%eax
 	movl	%eax,%esi
-	movl	-840(%rbp),%esi
-	movq	-836(%rbp),%rdi
+	movl	-848(%rbp),%esi
+	movq	-844(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-848(%rbp)
-	movq	-848(%rbp),%rax
+	movq	%rax,-856(%rbp)
+	movq	-856(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-856(%rbp)
-	movl	$2730485921,-860(%rbp)
+	movq	%rdi,-864(%rbp)
+	movl	$2730485921,-868(%rbp)
 	pushq	%rsi
 	movl	$2730485921,%eax
 	movl	%eax,%esi
-	movl	-860(%rbp),%esi
-	movq	-856(%rbp),%rdi
+	movl	-868(%rbp),%esi
+	movq	-864(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-868(%rbp)
-	movq	-868(%rbp),%rax
+	movq	%rax,-876(%rbp)
+	movq	-876(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-876(%rbp)
-	movl	$2820302411,-880(%rbp)
+	movq	%rdi,-884(%rbp)
+	movl	$2820302411,-888(%rbp)
 	pushq	%rsi
 	movl	$2820302411,%eax
 	movl	%eax,%esi
-	movl	-880(%rbp),%esi
-	movq	-876(%rbp),%rdi
+	movl	-888(%rbp),%esi
+	movq	-884(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-888(%rbp)
-	movq	-888(%rbp),%rax
+	movq	%rax,-896(%rbp)
+	movq	-896(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-896(%rbp)
-	movl	$3259730800,-900(%rbp)
+	movq	%rdi,-904(%rbp)
+	movl	$3259730800,-908(%rbp)
 	pushq	%rsi
 	movl	$3259730800,%eax
 	movl	%eax,%esi
-	movl	-900(%rbp),%esi
-	movq	-896(%rbp),%rdi
+	movl	-908(%rbp),%esi
+	movq	-904(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-908(%rbp)
-	movq	-908(%rbp),%rax
+	movq	%rax,-916(%rbp)
+	movq	-916(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-916(%rbp)
-	movl	$3345764771,-920(%rbp)
+	movq	%rdi,-924(%rbp)
+	movl	$3345764771,-928(%rbp)
 	pushq	%rsi
 	movl	$3345764771,%eax
 	movl	%eax,%esi
-	movl	-920(%rbp),%esi
-	movq	-916(%rbp),%rdi
+	movl	-928(%rbp),%esi
+	movq	-924(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-928(%rbp)
-	movq	-928(%rbp),%rax
+	movq	%rax,-936(%rbp)
+	movq	-936(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-936(%rbp)
-	movl	$3516065817,-940(%rbp)
+	movq	%rdi,-944(%rbp)
+	movl	$3516065817,-948(%rbp)
 	pushq	%rsi
 	movl	$3516065817,%eax
 	movl	%eax,%esi
-	movl	-940(%rbp),%esi
-	movq	-936(%rbp),%rdi
+	movl	-948(%rbp),%esi
+	movq	-944(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-948(%rbp)
-	movq	-948(%rbp),%rax
+	movq	%rax,-956(%rbp)
+	movq	-956(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-956(%rbp)
-	movl	$3600352804,-960(%rbp)
+	movq	%rdi,-964(%rbp)
+	movl	$3600352804,-968(%rbp)
 	pushq	%rsi
 	movl	$3600352804,%eax
 	movl	%eax,%esi
-	movl	-960(%rbp),%esi
-	movq	-956(%rbp),%rdi
+	movl	-968(%rbp),%esi
+	movq	-964(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-968(%rbp)
-	movq	-968(%rbp),%rax
+	movq	%rax,-976(%rbp)
+	movq	-976(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-976(%rbp)
-	movl	$4094571909,-980(%rbp)
+	movq	%rdi,-984(%rbp)
+	movl	$4094571909,-988(%rbp)
 	pushq	%rsi
 	movl	$4094571909,%eax
 	movl	%eax,%esi
-	movl	-980(%rbp),%esi
-	movq	-976(%rbp),%rdi
+	movl	-988(%rbp),%esi
+	movq	-984(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-988(%rbp)
-	movq	-988(%rbp),%rax
+	movq	%rax,-996(%rbp)
+	movq	-996(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-996(%rbp)
-	movl	$275423344,-1000(%rbp)
+	movq	%rdi,-1004(%rbp)
+	movl	$275423344,-1008(%rbp)
 	pushq	%rsi
 	movl	$275423344,%eax
 	movl	%eax,%esi
-	movl	-1000(%rbp),%esi
-	movq	-996(%rbp),%rdi
+	movl	-1008(%rbp),%esi
+	movq	-1004(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1008(%rbp)
-	movq	-1008(%rbp),%rax
+	movq	%rax,-1016(%rbp)
+	movq	-1016(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1016(%rbp)
-	movl	$430227734,-1020(%rbp)
+	movq	%rdi,-1024(%rbp)
+	movl	$430227734,-1028(%rbp)
 	pushq	%rsi
 	movl	$430227734,%eax
 	movl	%eax,%esi
-	movl	-1020(%rbp),%esi
-	movq	-1016(%rbp),%rdi
+	movl	-1028(%rbp),%esi
+	movq	-1024(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1028(%rbp)
-	movq	-1028(%rbp),%rax
+	movq	%rax,-1036(%rbp)
+	movq	-1036(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1036(%rbp)
-	movl	$506948616,-1040(%rbp)
+	movq	%rdi,-1044(%rbp)
+	movl	$506948616,-1048(%rbp)
 	pushq	%rsi
 	movl	$506948616,%eax
 	movl	%eax,%esi
-	movl	-1040(%rbp),%esi
-	movq	-1036(%rbp),%rdi
+	movl	-1048(%rbp),%esi
+	movq	-1044(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1048(%rbp)
-	movq	-1048(%rbp),%rax
+	movq	%rax,-1056(%rbp)
+	movq	-1056(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1056(%rbp)
-	movl	$659060556,-1060(%rbp)
+	movq	%rdi,-1064(%rbp)
+	movl	$659060556,-1068(%rbp)
 	pushq	%rsi
 	movl	$659060556,%eax
 	movl	%eax,%esi
-	movl	-1060(%rbp),%esi
-	movq	-1056(%rbp),%rdi
+	movl	-1068(%rbp),%esi
+	movq	-1064(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1068(%rbp)
-	movq	-1068(%rbp),%rax
+	movq	%rax,-1076(%rbp)
+	movq	-1076(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1076(%rbp)
-	movl	$883997877,-1080(%rbp)
+	movq	%rdi,-1084(%rbp)
+	movl	$883997877,-1088(%rbp)
 	pushq	%rsi
 	movl	$883997877,%eax
 	movl	%eax,%esi
-	movl	-1080(%rbp),%esi
-	movq	-1076(%rbp),%rdi
+	movl	-1088(%rbp),%esi
+	movq	-1084(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1088(%rbp)
-	movq	-1088(%rbp),%rax
+	movq	%rax,-1096(%rbp)
+	movq	-1096(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1096(%rbp)
-	movl	$958139571,-1100(%rbp)
+	movq	%rdi,-1104(%rbp)
+	movl	$958139571,-1108(%rbp)
 	pushq	%rsi
 	movl	$958139571,%eax
 	movl	%eax,%esi
-	movl	-1100(%rbp),%esi
-	movq	-1096(%rbp),%rdi
+	movl	-1108(%rbp),%esi
+	movq	-1104(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1108(%rbp)
-	movq	-1108(%rbp),%rax
+	movq	%rax,-1116(%rbp)
+	movq	-1116(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1116(%rbp)
-	movl	$1322822218,-1120(%rbp)
+	movq	%rdi,-1124(%rbp)
+	movl	$1322822218,-1128(%rbp)
 	pushq	%rsi
 	movl	$1322822218,%eax
 	movl	%eax,%esi
-	movl	-1120(%rbp),%esi
-	movq	-1116(%rbp),%rdi
+	movl	-1128(%rbp),%esi
+	movq	-1124(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1128(%rbp)
-	movq	-1128(%rbp),%rax
+	movq	%rax,-1136(%rbp)
+	movq	-1136(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1136(%rbp)
-	movl	$1537002063,-1140(%rbp)
+	movq	%rdi,-1144(%rbp)
+	movl	$1537002063,-1148(%rbp)
 	pushq	%rsi
 	movl	$1537002063,%eax
 	movl	%eax,%esi
-	movl	-1140(%rbp),%esi
-	movq	-1136(%rbp),%rdi
+	movl	-1148(%rbp),%esi
+	movq	-1144(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1148(%rbp)
-	movq	-1148(%rbp),%rax
+	movq	%rax,-1156(%rbp)
+	movq	-1156(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1156(%rbp)
-	movl	$1747873779,-1160(%rbp)
+	movq	%rdi,-1164(%rbp)
+	movl	$1747873779,-1168(%rbp)
 	pushq	%rsi
 	movl	$1747873779,%eax
 	movl	%eax,%esi
-	movl	-1160(%rbp),%esi
-	movq	-1156(%rbp),%rdi
+	movl	-1168(%rbp),%esi
+	movq	-1164(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1168(%rbp)
-	movq	-1168(%rbp),%rax
+	movq	%rax,-1176(%rbp)
+	movq	-1176(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1176(%rbp)
-	movl	$1955562222,-1180(%rbp)
+	movq	%rdi,-1184(%rbp)
+	movl	$1955562222,-1188(%rbp)
 	pushq	%rsi
 	movl	$1955562222,%eax
 	movl	%eax,%esi
-	movl	-1180(%rbp),%esi
-	movq	-1176(%rbp),%rdi
+	movl	-1188(%rbp),%esi
+	movq	-1184(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1188(%rbp)
-	movq	-1188(%rbp),%rax
+	movq	%rax,-1196(%rbp)
+	movq	-1196(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1196(%rbp)
-	movl	$2024104815,-1200(%rbp)
+	movq	%rdi,-1204(%rbp)
+	movl	$2024104815,-1208(%rbp)
 	pushq	%rsi
 	movl	$2024104815,%eax
 	movl	%eax,%esi
-	movl	-1200(%rbp),%esi
-	movq	-1196(%rbp),%rdi
+	movl	-1208(%rbp),%esi
+	movq	-1204(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1208(%rbp)
-	movq	-1208(%rbp),%rax
+	movq	%rax,-1216(%rbp)
+	movq	-1216(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1216(%rbp)
-	movl	$2227730452,-1220(%rbp)
+	movq	%rdi,-1224(%rbp)
+	movl	$2227730452,-1228(%rbp)
 	pushq	%rsi
 	movl	$2227730452,%eax
 	movl	%eax,%esi
-	movl	-1220(%rbp),%esi
-	movq	-1216(%rbp),%rdi
+	movl	-1228(%rbp),%esi
+	movq	-1224(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1228(%rbp)
-	movq	-1228(%rbp),%rax
+	movq	%rax,-1236(%rbp)
+	movq	-1236(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1236(%rbp)
-	movl	$2361852424,-1240(%rbp)
+	movq	%rdi,-1244(%rbp)
+	movl	$2361852424,-1248(%rbp)
 	pushq	%rsi
 	movl	$2361852424,%eax
 	movl	%eax,%esi
-	movl	-1240(%rbp),%esi
-	movq	-1236(%rbp),%rdi
+	movl	-1248(%rbp),%esi
+	movq	-1244(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1248(%rbp)
-	movq	-1248(%rbp),%rax
+	movq	%rax,-1256(%rbp)
+	movq	-1256(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1256(%rbp)
-	movl	$2428436474,-1260(%rbp)
+	movq	%rdi,-1264(%rbp)
+	movl	$2428436474,-1268(%rbp)
 	pushq	%rsi
 	movl	$2428436474,%eax
 	movl	%eax,%esi
-	movl	-1260(%rbp),%esi
-	movq	-1256(%rbp),%rdi
+	movl	-1268(%rbp),%esi
+	movq	-1264(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1268(%rbp)
-	movq	-1268(%rbp),%rax
+	movq	%rax,-1276(%rbp)
+	movq	-1276(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1276(%rbp)
-	movl	$2756734187,-1280(%rbp)
+	movq	%rdi,-1284(%rbp)
+	movl	$2756734187,-1288(%rbp)
 	pushq	%rsi
 	movl	$2756734187,%eax
 	movl	%eax,%esi
-	movl	-1280(%rbp),%esi
-	movq	-1276(%rbp),%rdi
+	movl	-1288(%rbp),%esi
+	movq	-1284(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1288(%rbp)
-	movq	-1288(%rbp),%rax
+	movq	%rax,-1296(%rbp)
+	movq	-1296(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1296(%rbp)
-	movl	$3204031479,-1300(%rbp)
+	movq	%rdi,-1304(%rbp)
+	movl	$3204031479,-1308(%rbp)
 	pushq	%rsi
 	movl	$3204031479,%eax
 	movl	%eax,%esi
-	movl	-1300(%rbp),%esi
-	movq	-1296(%rbp),%rdi
+	movl	-1308(%rbp),%esi
+	movq	-1304(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1308(%rbp)
-	movq	-1308(%rbp),%rax
+	movq	%rax,-1316(%rbp)
+	movq	-1316(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1316(%rbp)
-	movl	$3329325298,-1320(%rbp)
+	movq	%rdi,-1324(%rbp)
+	movl	$3329325298,-1328(%rbp)
 	pushq	%rsi
 	movl	$3329325298,%eax
 	movl	%eax,%esi
-	movl	-1320(%rbp),%esi
-	movq	-1316(%rbp),%rdi
+	movl	-1328(%rbp),%esi
+	movq	-1324(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-1328(%rbp)
+	movq	%rbx,-1336(%rbp)
 	movq	-24(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1336(%rbp)
-	lea	-1344(%rbp),%rax
-	movq	%rax,-1376(%rbp)
-	lea	-1368(%rbp),%rax
+	movq	%rdi,-1344(%rbp)
+	lea	-1352(%rbp),%rax
+	movq	%rax,-1384(%rbp)
+	lea	-1376(%rbp),%rax
 	movq	-8(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-1344(%rbp),%rcx
+	lea	-1352(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
-	lea	-1344(%rbp),%rax
-	movq	$0,-1384(%rbp)
+	lea	-1352(%rbp),%rax
+	movq	$0,-1392(%rbp)
 	pushq	%rdx
 	movq	$0,%rax
 	movq	%rax,%rdx
-	movq	-1384(%rbp),%rdx
-	movq	-1336(%rbp),%rsi
-	movq	-1376(%rbp),%rdi
+	movq	-1392(%rbp),%rdx
+	movq	-1344(%rbp),%rsi
+	movq	-1384(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1392(%rbp)
-	movq	-1392(%rbp),%rax
+	movq	%rax,-1400(%rbp)
+	movq	-1400(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1400(%rbp)
-	movq	-1400(%rbp),%rdi
+	movq	%rdi,-1408(%rbp)
+	movq	-1408(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movl	%eax,-1404(%rbp)
-	movl	-1404(%rbp),%eax
+	movl	%eax,-1412(%rbp)
+	movl	-1412(%rbp),%eax
 	movl	%eax,%ebx
-	movl	%ebx,-1408(%rbp)
+	movl	%ebx,-1416(%rbp)
 	movq	-24(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1416(%rbp)
-	lea	-1424(%rbp),%rax
-	movq	%rax,-1456(%rbp)
-	lea	-1448(%rbp),%rax
+	movq	%rdi,-1424(%rbp)
+	lea	-1432(%rbp),%rax
+	movq	%rax,-1464(%rbp)
+	lea	-1456(%rbp),%rax
 	movq	-8(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-1424(%rbp),%rcx
+	lea	-1432(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
-	lea	-1424(%rbp),%rax
-	movq	$1,-1464(%rbp)
+	lea	-1432(%rbp),%rax
+	movq	$1,-1472(%rbp)
 	pushq	%rdx
 	movq	$1,%rax
 	movq	%rax,%rdx
-	movq	-1464(%rbp),%rdx
-	movq	-1416(%rbp),%rsi
-	movq	-1456(%rbp),%rdi
+	movq	-1472(%rbp),%rdx
+	movq	-1424(%rbp),%rsi
+	movq	-1464(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1472(%rbp)
-	movq	-1472(%rbp),%rax
+	movq	%rax,-1480(%rbp)
+	movq	-1480(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1480(%rbp)
-	movq	-1480(%rbp),%rdi
+	movq	%rdi,-1488(%rbp)
+	movq	-1488(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movl	%eax,-1484(%rbp)
-	movl	-1484(%rbp),%eax
+	movl	%eax,-1492(%rbp)
+	movl	-1492(%rbp),%eax
 	movl	%eax,%ebx
-	movl	%ebx,-1488(%rbp)
+	movl	%ebx,-1496(%rbp)
 	movq	-24(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1496(%rbp)
-	lea	-1504(%rbp),%rax
-	movq	%rax,-1536(%rbp)
-	lea	-1528(%rbp),%rax
+	movq	%rdi,-1504(%rbp)
+	lea	-1512(%rbp),%rax
+	movq	%rax,-1544(%rbp)
+	lea	-1536(%rbp),%rax
 	movq	-8(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-1504(%rbp),%rcx
+	lea	-1512(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
-	lea	-1504(%rbp),%rax
-	movq	$2,-1544(%rbp)
+	lea	-1512(%rbp),%rax
+	movq	$2,-1552(%rbp)
 	pushq	%rdx
 	movq	$2,%rax
 	movq	%rax,%rdx
-	movq	-1544(%rbp),%rdx
-	movq	-1496(%rbp),%rsi
-	movq	-1536(%rbp),%rdi
+	movq	-1552(%rbp),%rdx
+	movq	-1504(%rbp),%rsi
+	movq	-1544(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1552(%rbp)
-	movq	-1552(%rbp),%rax
+	movq	%rax,-1560(%rbp)
+	movq	-1560(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1560(%rbp)
-	movq	-1560(%rbp),%rdi
+	movq	%rdi,-1568(%rbp)
+	movq	-1568(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movl	%eax,-1564(%rbp)
-	movl	-1564(%rbp),%eax
+	movl	%eax,-1572(%rbp)
+	movl	-1572(%rbp),%eax
 	movl	%eax,%ebx
-	movl	%ebx,-1568(%rbp)
+	movl	%ebx,-1576(%rbp)
 	movq	-24(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1576(%rbp)
-	lea	-1584(%rbp),%rax
-	movq	%rax,-1616(%rbp)
-	lea	-1608(%rbp),%rax
+	movq	%rdi,-1584(%rbp)
+	lea	-1592(%rbp),%rax
+	movq	%rax,-1624(%rbp)
+	lea	-1616(%rbp),%rax
 	movq	-8(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-1584(%rbp),%rcx
+	lea	-1592(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
-	lea	-1584(%rbp),%rax
-	movq	$3,-1624(%rbp)
+	lea	-1592(%rbp),%rax
+	movq	$3,-1632(%rbp)
 	pushq	%rdx
 	movq	$3,%rax
 	movq	%rax,%rdx
-	movq	-1624(%rbp),%rdx
-	movq	-1576(%rbp),%rsi
-	movq	-1616(%rbp),%rdi
+	movq	-1632(%rbp),%rdx
+	movq	-1584(%rbp),%rsi
+	movq	-1624(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1632(%rbp)
-	movq	-1632(%rbp),%rax
+	movq	%rax,-1640(%rbp)
+	movq	-1640(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1640(%rbp)
-	movq	-1640(%rbp),%rdi
+	movq	%rdi,-1648(%rbp)
+	movq	-1648(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movl	%eax,-1644(%rbp)
-	movl	-1644(%rbp),%eax
+	movl	%eax,-1652(%rbp)
+	movl	-1652(%rbp),%eax
 	movl	%eax,%ebx
-	movl	%ebx,-1648(%rbp)
+	movl	%ebx,-1656(%rbp)
 	movq	-24(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1656(%rbp)
-	lea	-1664(%rbp),%rax
-	movq	%rax,-1696(%rbp)
-	lea	-1688(%rbp),%rax
+	movq	%rdi,-1664(%rbp)
+	lea	-1672(%rbp),%rax
+	movq	%rax,-1704(%rbp)
+	lea	-1696(%rbp),%rax
 	movq	-8(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-1664(%rbp),%rcx
+	lea	-1672(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
-	lea	-1664(%rbp),%rax
-	movq	$4,-1704(%rbp)
+	lea	-1672(%rbp),%rax
+	movq	$4,-1712(%rbp)
 	pushq	%rdx
 	movq	$4,%rax
 	movq	%rax,%rdx
-	movq	-1704(%rbp),%rdx
-	movq	-1656(%rbp),%rsi
-	movq	-1696(%rbp),%rdi
+	movq	-1712(%rbp),%rdx
+	movq	-1664(%rbp),%rsi
+	movq	-1704(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1712(%rbp)
-	movq	-1712(%rbp),%rax
+	movq	%rax,-1720(%rbp)
+	movq	-1720(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1720(%rbp)
-	movq	-1720(%rbp),%rdi
+	movq	%rdi,-1728(%rbp)
+	movq	-1728(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movl	%eax,-1724(%rbp)
-	movl	-1724(%rbp),%eax
+	movl	%eax,-1732(%rbp)
+	movl	-1732(%rbp),%eax
 	movl	%eax,%ebx
-	movl	%ebx,-1728(%rbp)
+	movl	%ebx,-1736(%rbp)
 	movq	-24(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1736(%rbp)
-	lea	-1744(%rbp),%rax
-	movq	%rax,-1776(%rbp)
-	lea	-1768(%rbp),%rax
+	movq	%rdi,-1744(%rbp)
+	lea	-1752(%rbp),%rax
+	movq	%rax,-1784(%rbp)
+	lea	-1776(%rbp),%rax
 	movq	-8(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-1744(%rbp),%rcx
+	lea	-1752(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
-	lea	-1744(%rbp),%rax
-	movq	$5,-1784(%rbp)
+	lea	-1752(%rbp),%rax
+	movq	$5,-1792(%rbp)
 	pushq	%rdx
 	movq	$5,%rax
 	movq	%rax,%rdx
-	movq	-1784(%rbp),%rdx
-	movq	-1736(%rbp),%rsi
-	movq	-1776(%rbp),%rdi
+	movq	-1792(%rbp),%rdx
+	movq	-1744(%rbp),%rsi
+	movq	-1784(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1792(%rbp)
-	movq	-1792(%rbp),%rax
+	movq	%rax,-1800(%rbp)
+	movq	-1800(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1800(%rbp)
-	movq	-1800(%rbp),%rdi
+	movq	%rdi,-1808(%rbp)
+	movq	-1808(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movl	%eax,-1804(%rbp)
-	movl	-1804(%rbp),%eax
+	movl	%eax,-1812(%rbp)
+	movl	-1812(%rbp),%eax
 	movl	%eax,%ebx
-	movl	%ebx,-1808(%rbp)
+	movl	%ebx,-1816(%rbp)
 	movq	-24(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1816(%rbp)
-	lea	-1824(%rbp),%rax
-	movq	%rax,-1856(%rbp)
-	lea	-1848(%rbp),%rax
+	movq	%rdi,-1824(%rbp)
+	lea	-1832(%rbp),%rax
+	movq	%rax,-1864(%rbp)
+	lea	-1856(%rbp),%rax
 	movq	-8(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-1824(%rbp),%rcx
+	lea	-1832(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
-	lea	-1824(%rbp),%rax
-	movq	$6,-1864(%rbp)
+	lea	-1832(%rbp),%rax
+	movq	$6,-1872(%rbp)
 	pushq	%rdx
 	movq	$6,%rax
 	movq	%rax,%rdx
-	movq	-1864(%rbp),%rdx
-	movq	-1816(%rbp),%rsi
-	movq	-1856(%rbp),%rdi
+	movq	-1872(%rbp),%rdx
+	movq	-1824(%rbp),%rsi
+	movq	-1864(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1872(%rbp)
-	movq	-1872(%rbp),%rax
+	movq	%rax,-1880(%rbp)
+	movq	-1880(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1880(%rbp)
-	movq	-1880(%rbp),%rdi
+	movq	%rdi,-1888(%rbp)
+	movq	-1888(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movl	%eax,-1884(%rbp)
-	movl	-1884(%rbp),%eax
+	movl	%eax,-1892(%rbp)
+	movl	-1892(%rbp),%eax
 	movl	%eax,%ebx
-	movl	%ebx,-1888(%rbp)
+	movl	%ebx,-1896(%rbp)
 	movq	-24(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1896(%rbp)
-	lea	-1904(%rbp),%rax
-	movq	%rax,-1936(%rbp)
-	lea	-1928(%rbp),%rax
+	movq	%rdi,-1904(%rbp)
+	lea	-1912(%rbp),%rax
+	movq	%rax,-1944(%rbp)
+	lea	-1936(%rbp),%rax
 	movq	-8(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-1904(%rbp),%rcx
+	lea	-1912(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
-	lea	-1904(%rbp),%rax
-	movq	$7,-1944(%rbp)
+	lea	-1912(%rbp),%rax
+	movq	$7,-1952(%rbp)
 	pushq	%rdx
 	movq	$7,%rax
 	movq	%rax,%rdx
-	movq	-1944(%rbp),%rdx
-	movq	-1896(%rbp),%rsi
-	movq	-1936(%rbp),%rdi
+	movq	-1952(%rbp),%rdx
+	movq	-1904(%rbp),%rsi
+	movq	-1944(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1952(%rbp)
-	movq	-1952(%rbp),%rax
+	movq	%rax,-1960(%rbp)
+	movq	-1960(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1960(%rbp)
-	movq	-1960(%rbp),%rdi
+	movq	%rdi,-1968(%rbp)
+	movq	-1968(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movl	%eax,-1964(%rbp)
-	movl	-1964(%rbp),%eax
+	movl	%eax,-1972(%rbp)
+	movl	-1972(%rbp),%eax
 	movl	%eax,%ebx
-	movl	%ebx,-1968(%rbp)
-	movq	$0,-1976(%rbp)
+	movl	%ebx,-1976(%rbp)
+	movq	$0,-1984(%rbp)
 	movq	$0,%rbx
-	movq	%rbx,-1984(%rbp)
-	jmp	.Lsha_256_compress584
-.Lsha_256_compress583:
-	movq	$0,-1992(%rbp)
+	movq	%rbx,-1992(%rbp)
+	jmp	.Lsha_256_compress920
+.Lsha_256_compress919:
+	movq	$0,-2000(%rbp)
 	pushq	%rdx
-	movl	-1728(%rbp),%r15d
-	movl	%r15d,-1996(%rbp)
+	movl	-1736(%rbp),%r15d
+	movl	%r15d,-2004(%rbp)
 	pushq	%rdi
 	movl	%r15d,%eax
 	movl	%eax,%edi
-	movl	$6,-2000(%rbp)
+	movl	$6,-2008(%rbp)
 	pushq	%rsi
 	movl	$6,%eax
 	movl	%eax,%esi
-	movl	-1996(%rbp),%edi
-	movl	-2000(%rbp),%esi
+	movl	-2004(%rbp),%edi
+	movl	-2008(%rbp),%esi
 	call	rotate_right
 	popq	%rsi
 	popq	%rdi
 	popq	%rdx
 	movl	%eax,%ebx
-	movl	%ebx,-2004(%rbp)
+	movl	%ebx,-2012(%rbp)
 	pushq	%rdx
-	movl	-1728(%rbp),%r15d
-	movl	%r15d,-2008(%rbp)
+	movl	-1736(%rbp),%r15d
+	movl	%r15d,-2016(%rbp)
 	pushq	%rdi
 	movl	%r15d,%eax
 	movl	%eax,%edi
-	movl	$11,-2012(%rbp)
+	movl	$11,-2020(%rbp)
 	pushq	%rsi
 	movl	$11,%eax
 	movl	%eax,%esi
-	movl	-2008(%rbp),%edi
-	movl	-2012(%rbp),%esi
+	movl	-2016(%rbp),%edi
+	movl	-2020(%rbp),%esi
 	call	rotate_right
 	popq	%rsi
 	popq	%rdi
 	popq	%rdx
 	movl	%eax,%ebx
-	movl	%ebx,-2016(%rbp)
+	movl	%ebx,-2024(%rbp)
 	pushq	%rdx
-	movl	-1728(%rbp),%r15d
-	movl	%r15d,-2020(%rbp)
+	movl	-1736(%rbp),%r15d
+	movl	%r15d,-2028(%rbp)
 	pushq	%rdi
 	movl	%r15d,%eax
 	movl	%eax,%edi
-	movl	$25,-2024(%rbp)
+	movl	$25,-2032(%rbp)
 	pushq	%rsi
 	movl	$25,%eax
 	movl	%eax,%esi
-	movl	-2020(%rbp),%edi
-	movl	-2024(%rbp),%esi
+	movl	-2028(%rbp),%edi
+	movl	-2032(%rbp),%esi
 	call	rotate_right
 	popq	%rsi
 	popq	%rdi
 	popq	%rdx
 	movl	%eax,%ebx
-	movl	%ebx,-2028(%rbp)
+	movl	%ebx,-2036(%rbp)
 	pushq	%rdi
 	pushq	%rdx
-	movl	-2028(%rbp),%r15d
+	movl	-2036(%rbp),%r15d
 	movl	%r15d,%edx
 	pushq	%rdi
 	pushq	%rdx
-	movl	-2016(%rbp),%r15d
+	movl	-2024(%rbp),%r15d
 	movl	%r15d,%edx
-	movl	-2004(%rbp),%r15d
+	movl	-2012(%rbp),%r15d
 	movl	%r15d,%edi
 	xorl	%edx,%edi
 	movl	%edi,%eax
@@ -2875,17 +2890,17 @@ sha_256_compress:
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,%ebx
-	movl	%ebx,-2032(%rbp)
+	movl	%ebx,-2040(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%rdi
 	pushq	%rdx
-	movl	-1888(%rbp),%r15d
+	movl	-1896(%rbp),%r15d
 	movl	%r15d,%edx
 	pushq	%rdi
 	pushq	%rdx
 	movl	$4294967295,%edx
-	movl	-1728(%rbp),%r15d
+	movl	-1736(%rbp),%r15d
 	movl	%r15d,%edi
 	xorl	%edx,%edi
 	movl	%edi,%eax
@@ -2899,9 +2914,9 @@ sha_256_compress:
 	movl	%eax,%edx
 	pushq	%rdi
 	pushq	%rdx
-	movl	-1808(%rbp),%r15d
+	movl	-1816(%rbp),%r15d
 	movl	%r15d,%edx
-	movl	-1728(%rbp),%r15d
+	movl	-1736(%rbp),%r15d
 	movl	%r15d,%edi
 	andl	%edx,%edi
 	movl	%edi,%eax
@@ -2913,98 +2928,98 @@ sha_256_compress:
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,%ebx
-	movl	%ebx,-2036(%rbp)
-	movq	-1328(%rbp),%rax
+	movl	%ebx,-2044(%rbp)
+	movq	-1336(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-2044(%rbp)
-	lea	-2052(%rbp),%rax
-	movq	%rax,-2084(%rbp)
-	lea	-2076(%rbp),%rax
-	movq	-1992(%rbp),%rcx
+	movq	%rdi,-2052(%rbp)
+	lea	-2060(%rbp),%rax
+	movq	%rax,-2092(%rbp)
+	lea	-2084(%rbp),%rax
+	movq	-2000(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-2052(%rbp),%rcx
+	lea	-2060(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-1992(%rbp)
-	lea	-2052(%rbp),%rax
-	movq	-1984(%rbp),%r15
-	movq	%r15,-2092(%rbp)
+	movq	%rax,-2000(%rbp)
+	lea	-2060(%rbp),%rax
+	movq	-1992(%rbp),%r15
+	movq	%r15,-2100(%rbp)
 	pushq	%rdx
 	movq	%r15,%rax
 	movq	%rax,%rdx
-	movq	-2092(%rbp),%rdx
-	movq	-2044(%rbp),%rsi
-	movq	-2084(%rbp),%rdi
+	movq	-2100(%rbp),%rdx
+	movq	-2052(%rbp),%rsi
+	movq	-2092(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-2100(%rbp)
-	movq	-2100(%rbp),%rax
+	movq	%rax,-2108(%rbp)
+	movq	-2108(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-2108(%rbp)
-	movq	-2108(%rbp),%rdi
+	movq	%rdi,-2116(%rbp)
+	movq	-2116(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movl	%eax,-2112(%rbp)
-	movl	-2112(%rbp),%eax
+	movl	%eax,-2120(%rbp)
+	movl	-2120(%rbp),%eax
 	movl	%eax,%ebx
-	movl	%ebx,-2116(%rbp)
+	movl	%ebx,-2124(%rbp)
 	movq	-32(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-2124(%rbp)
-	lea	-2132(%rbp),%rax
-	movq	%rax,-2164(%rbp)
-	lea	-2156(%rbp),%rax
-	movq	-1992(%rbp),%rcx
+	movq	%rdi,-2132(%rbp)
+	lea	-2140(%rbp),%rax
+	movq	%rax,-2172(%rbp)
+	lea	-2164(%rbp),%rax
+	movq	-2000(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-2132(%rbp),%rcx
+	lea	-2140(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-1992(%rbp)
-	lea	-2132(%rbp),%rax
-	movq	-1984(%rbp),%r15
-	movq	%r15,-2172(%rbp)
+	movq	%rax,-2000(%rbp)
+	lea	-2140(%rbp),%rax
+	movq	-1992(%rbp),%r15
+	movq	%r15,-2180(%rbp)
 	pushq	%rdx
 	movq	%r15,%rax
 	movq	%rax,%rdx
-	movq	-2172(%rbp),%rdx
-	movq	-2124(%rbp),%rsi
-	movq	-2164(%rbp),%rdi
+	movq	-2180(%rbp),%rdx
+	movq	-2132(%rbp),%rsi
+	movq	-2172(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-2180(%rbp)
-	movq	-2180(%rbp),%rax
+	movq	%rax,-2188(%rbp)
+	movq	-2188(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-2188(%rbp)
-	movq	-2188(%rbp),%rdi
+	movq	%rdi,-2196(%rbp)
+	movq	-2196(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movl	%eax,-2192(%rbp)
-	movl	-2192(%rbp),%eax
+	movl	%eax,-2200(%rbp)
+	movl	-2200(%rbp),%eax
 	movl	%eax,%ebx
-	movl	%ebx,-2196(%rbp)
+	movl	%ebx,-2204(%rbp)
 	pushq	%rdi
 	pushq	%rdx
-	movl	-2196(%rbp),%r15d
+	movl	-2204(%rbp),%r15d
 	movl	%r15d,%eax
 	movq	%rax,%rdx
 	pushq	%rdi
@@ -3013,18 +3028,10 @@ sha_256_compress:
 	pushq	%rdx
 	pushq	%rdi
 	pushq	%rdx
-	movl	-2116(%rbp),%r15d
+	movl	-2124(%rbp),%r15d
 	movl	%r15d,%eax
 	movq	%rax,%rdx
-	movl	-2036(%rbp),%r15d
-	movl	%r15d,%eax
-	movq	%rax,%rdi
-	addq	%rdx,%rdi
-	movq	%rdi,%rax
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,%rdx
-	movl	-2032(%rbp),%r15d
+	movl	-2044(%rbp),%r15d
 	movl	%r15d,%eax
 	movq	%rax,%rdi
 	addq	%rdx,%rdi
@@ -3032,7 +3039,15 @@ sha_256_compress:
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rdx
-	movl	-1968(%rbp),%r15d
+	movl	-2040(%rbp),%r15d
+	movl	%r15d,%eax
+	movq	%rax,%rdi
+	addq	%rdx,%rdi
+	movq	%rdi,%rax
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,%rdx
+	movl	-1976(%rbp),%r15d
 	movl	%r15d,%eax
 	movq	%rax,%rdi
 	addq	%rdx,%rdi
@@ -3045,140 +3060,140 @@ sha_256_compress:
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-2204(%rbp)
-	movq	-2204(%rbp),%r15
+	movq	%rbx,-2212(%rbp)
+	movq	-2212(%rbp),%r15
 	movq	%r15,%rax
 	movl	%eax,%ebx
-	movl	%ebx,-2208(%rbp)
+	movl	%ebx,-2216(%rbp)
 	pushq	%rdx
-	movl	-1408(%rbp),%r15d
-	movl	%r15d,-2212(%rbp)
+	movl	-1416(%rbp),%r15d
+	movl	%r15d,-2220(%rbp)
 	pushq	%rdi
 	movl	%r15d,%eax
 	movl	%eax,%edi
-	movl	$2,-2216(%rbp)
+	movl	$2,-2224(%rbp)
 	pushq	%rsi
 	movl	$2,%eax
 	movl	%eax,%esi
-	movl	-2212(%rbp),%edi
-	movl	-2216(%rbp),%esi
+	movl	-2220(%rbp),%edi
+	movl	-2224(%rbp),%esi
 	call	rotate_right
 	popq	%rsi
 	popq	%rdi
 	popq	%rdx
 	movl	%eax,%ebx
-	movl	%ebx,-2220(%rbp)
+	movl	%ebx,-2228(%rbp)
 	pushq	%rdx
-	movl	-1408(%rbp),%r15d
-	movl	%r15d,-2224(%rbp)
+	movl	-1416(%rbp),%r15d
+	movl	%r15d,-2232(%rbp)
 	pushq	%rdi
 	movl	%r15d,%eax
 	movl	%eax,%edi
-	movl	$13,-2228(%rbp)
+	movl	$13,-2236(%rbp)
 	pushq	%rsi
 	movl	$13,%eax
 	movl	%eax,%esi
-	movl	-2224(%rbp),%edi
-	movl	-2228(%rbp),%esi
+	movl	-2232(%rbp),%edi
+	movl	-2236(%rbp),%esi
 	call	rotate_right
 	popq	%rsi
 	popq	%rdi
 	popq	%rdx
 	movl	%eax,%ebx
-	movl	%ebx,-2232(%rbp)
+	movl	%ebx,-2240(%rbp)
 	pushq	%rdx
-	movl	-1408(%rbp),%r15d
-	movl	%r15d,-2236(%rbp)
+	movl	-1416(%rbp),%r15d
+	movl	%r15d,-2244(%rbp)
 	pushq	%rdi
 	movl	%r15d,%eax
 	movl	%eax,%edi
-	movl	$22,-2240(%rbp)
+	movl	$22,-2248(%rbp)
 	pushq	%rsi
 	movl	$22,%eax
 	movl	%eax,%esi
-	movl	-2236(%rbp),%edi
-	movl	-2240(%rbp),%esi
+	movl	-2244(%rbp),%edi
+	movl	-2248(%rbp),%esi
 	call	rotate_right
 	popq	%rsi
 	popq	%rdi
 	popq	%rdx
-	movl	%eax,%ebx
-	movl	%ebx,-2244(%rbp)
-	pushq	%rdi
-	pushq	%rdx
-	movl	-2244(%rbp),%r15d
-	movl	%r15d,%edx
-	pushq	%rdi
-	pushq	%rdx
-	movl	-2232(%rbp),%r15d
-	movl	%r15d,%edx
-	movl	-2220(%rbp),%r15d
-	movl	%r15d,%edi
-	xorl	%edx,%edi
-	movl	%edi,%eax
-	popq	%rdx
-	popq	%rdi
-	movl	%eax,%edi
-	xorl	%edx,%edi
-	movl	%edi,%eax
-	popq	%rdx
-	popq	%rdi
-	movl	%eax,%ebx
-	movl	%ebx,-2248(%rbp)
-	pushq	%rdi
-	pushq	%rdx
-	pushq	%rdi
-	pushq	%rdx
-	movl	-1568(%rbp),%r15d
-	movl	%r15d,%edx
-	movl	-1488(%rbp),%r15d
-	movl	%r15d,%edi
-	andl	%edx,%edi
-	movl	%edi,%eax
-	popq	%rdx
-	popq	%rdi
-	movl	%eax,%edx
-	pushq	%rdi
-	pushq	%rdx
-	pushq	%rdi
-	pushq	%rdx
-	movl	-1568(%rbp),%r15d
-	movl	%r15d,%edx
-	movl	-1408(%rbp),%r15d
-	movl	%r15d,%edi
-	andl	%edx,%edi
-	movl	%edi,%eax
-	popq	%rdx
-	popq	%rdi
-	movl	%eax,%edx
-	pushq	%rdi
-	pushq	%rdx
-	movl	-1488(%rbp),%r15d
-	movl	%r15d,%edx
-	movl	-1408(%rbp),%r15d
-	movl	%r15d,%edi
-	andl	%edx,%edi
-	movl	%edi,%eax
-	popq	%rdx
-	popq	%rdi
-	movl	%eax,%edi
-	xorl	%edx,%edi
-	movl	%edi,%eax
-	popq	%rdx
-	popq	%rdi
-	movl	%eax,%edi
-	xorl	%edx,%edi
-	movl	%edi,%eax
-	popq	%rdx
-	popq	%rdi
 	movl	%eax,%ebx
 	movl	%ebx,-2252(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	movl	-2252(%rbp),%r15d
+	movl	%r15d,%edx
+	pushq	%rdi
+	pushq	%rdx
+	movl	-2240(%rbp),%r15d
+	movl	%r15d,%edx
+	movl	-2228(%rbp),%r15d
+	movl	%r15d,%edi
+	xorl	%edx,%edi
+	movl	%edi,%eax
+	popq	%rdx
+	popq	%rdi
+	movl	%eax,%edi
+	xorl	%edx,%edi
+	movl	%edi,%eax
+	popq	%rdx
+	popq	%rdi
+	movl	%eax,%ebx
+	movl	%ebx,-2256(%rbp)
+	pushq	%rdi
+	pushq	%rdx
+	pushq	%rdi
+	pushq	%rdx
+	movl	-1576(%rbp),%r15d
+	movl	%r15d,%edx
+	movl	-1496(%rbp),%r15d
+	movl	%r15d,%edi
+	andl	%edx,%edi
+	movl	%edi,%eax
+	popq	%rdx
+	popq	%rdi
+	movl	%eax,%edx
+	pushq	%rdi
+	pushq	%rdx
+	pushq	%rdi
+	pushq	%rdx
+	movl	-1576(%rbp),%r15d
+	movl	%r15d,%edx
+	movl	-1416(%rbp),%r15d
+	movl	%r15d,%edi
+	andl	%edx,%edi
+	movl	%edi,%eax
+	popq	%rdx
+	popq	%rdi
+	movl	%eax,%edx
+	pushq	%rdi
+	pushq	%rdx
+	movl	-1496(%rbp),%r15d
+	movl	%r15d,%edx
+	movl	-1416(%rbp),%r15d
+	movl	%r15d,%edi
+	andl	%edx,%edi
+	movl	%edi,%eax
+	popq	%rdx
+	popq	%rdi
+	movl	%eax,%edi
+	xorl	%edx,%edi
+	movl	%edi,%eax
+	popq	%rdx
+	popq	%rdi
+	movl	%eax,%edi
+	xorl	%edx,%edi
+	movl	%edi,%eax
+	popq	%rdx
+	popq	%rdi
+	movl	%eax,%ebx
+	movl	%ebx,-2260(%rbp)
+	pushq	%rdi
+	pushq	%rdx
+	movl	-2260(%rbp),%r15d
 	movl	%r15d,%eax
 	movq	%rax,%rdx
-	movl	-2248(%rbp),%r15d
+	movl	-2256(%rbp),%r15d
 	movl	%r15d,%eax
 	movq	%rax,%rdi
 	addq	%rdx,%rdi
@@ -3186,26 +3201,26 @@ sha_256_compress:
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-2260(%rbp)
-	movq	-2260(%rbp),%r15
+	movq	%rbx,-2268(%rbp)
+	movq	-2268(%rbp),%r15
 	movq	%r15,%rax
 	movl	%eax,%ebx
-	movl	%ebx,-2264(%rbp)
-	movl	-1888(%rbp),%r15d
+	movl	%ebx,-2272(%rbp)
+	movl	-1896(%rbp),%r15d
 	movl	%r15d,%ebx
-	movl	%ebx,-1968(%rbp)
-	movl	-1808(%rbp),%r15d
+	movl	%ebx,-1976(%rbp)
+	movl	-1816(%rbp),%r15d
 	movl	%r15d,%ebx
-	movl	%ebx,-1888(%rbp)
-	movl	-1728(%rbp),%r15d
+	movl	%ebx,-1896(%rbp)
+	movl	-1736(%rbp),%r15d
 	movl	%r15d,%ebx
-	movl	%ebx,-1808(%rbp)
+	movl	%ebx,-1816(%rbp)
 	pushq	%rdi
 	pushq	%rdx
-	movl	-2208(%rbp),%r15d
+	movl	-2216(%rbp),%r15d
 	movl	%r15d,%eax
 	movq	%rax,%rdx
-	movl	-1648(%rbp),%r15d
+	movl	-1656(%rbp),%r15d
 	movl	%r15d,%eax
 	movq	%rax,%rdi
 	addq	%rdx,%rdi
@@ -3213,22 +3228,22 @@ sha_256_compress:
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,%ebx
-	movl	%ebx,-1728(%rbp)
-	movl	-1568(%rbp),%r15d
+	movl	%ebx,-1736(%rbp)
+	movl	-1576(%rbp),%r15d
 	movl	%r15d,%ebx
-	movl	%ebx,-1648(%rbp)
-	movl	-1488(%rbp),%r15d
+	movl	%ebx,-1656(%rbp)
+	movl	-1496(%rbp),%r15d
 	movl	%r15d,%ebx
-	movl	%ebx,-1568(%rbp)
-	movl	-1408(%rbp),%r15d
+	movl	%ebx,-1576(%rbp)
+	movl	-1416(%rbp),%r15d
 	movl	%r15d,%ebx
-	movl	%ebx,-1488(%rbp)
+	movl	%ebx,-1496(%rbp)
 	pushq	%rdi
 	pushq	%rdx
-	movl	-2264(%rbp),%r15d
+	movl	-2272(%rbp),%r15d
 	movl	%r15d,%eax
 	movq	%rax,%rdx
-	movl	-2208(%rbp),%r15d
+	movl	-2216(%rbp),%r15d
 	movl	%r15d,%eax
 	movq	%rax,%rdi
 	addq	%rdx,%rdi
@@ -3236,24 +3251,24 @@ sha_256_compress:
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,%ebx
-	movl	%ebx,-1408(%rbp)
-.stack_cleanup_587:
-	movq	-1992(%rbp),%rax
+	movl	%ebx,-1416(%rbp)
+.stack_cleanup_923:
+	movq	-2000(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_588
+	je	.stack_cleanup_924
 	movq	(%rax),%rcx
-	movq	%rcx,-1992(%rbp)
+	movq	%rcx,-2000(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_587
+	je	.stack_cleanup_923
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_587
-.stack_cleanup_588:
-.Lsha_256_compress586:
+	jmp	.stack_cleanup_923
+.stack_cleanup_924:
+.Lsha_256_compress922:
 	pushq	%rdi
 	pushq	%rdx
 	movq	$1,%rdx
-	movq	-1984(%rbp),%r15
+	movq	-1992(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$1,%rdx
 	addq	%rdx,%rdi
@@ -3261,12 +3276,12 @@ sha_256_compress:
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-1984(%rbp)
-.Lsha_256_compress584:
+	movq	%rbx,-1992(%rbp)
+.Lsha_256_compress920:
 	pushq	%rdi
 	pushq	%rdx
 	movq	$64,%rdx
-	movq	-1984(%rbp),%r15
+	movq	-1992(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$64,%rdx
 	cmpq	%rdx,%rdi
@@ -3274,174 +3289,176 @@ sha_256_compress:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$1,%al
-	je	.Lsha_256_compress583
-.Lsha_256_compress585:
-	lea	-2008(%rbp),%rax
+	je	.Lsha_256_compress919
+.Lsha_256_compress921:
+	lea	-2016(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rdi
-	movq	%rdi,-2040(%rbp)
+	movq	%rdi,-2048(%rbp)
 	pushq	%rdx
+	movq	%rdi,-2056(%rbp)
 	movq	$0,%rsi
+	movq	-2056(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___init
 	popq	%rdx
 	popq	%rdi
-	movq	-2040(%rbp),%rax
-	lea	-2032(%rbp),%rax
+	movq	-2048(%rbp),%rax
+	lea	-2040(%rbp),%rax
 	movq	-8(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-2008(%rbp),%rcx
+	lea	-2016(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
-	lea	-2008(%rbp),%rax
+	lea	-2016(%rbp),%rax
 	movq	%rax,%rbx
-	movq	%rbx,-2048(%rbp)
-	movq	-2048(%rbp),%rax
+	movq	%rbx,-2064(%rbp)
+	movq	-2064(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-2056(%rbp)
-	movl	-1408(%rbp),%r15d
-	movl	%r15d,-2060(%rbp)
+	movq	%rdi,-2072(%rbp)
+	movl	-1416(%rbp),%r15d
+	movl	%r15d,-2076(%rbp)
 	pushq	%rsi
 	movl	%r15d,%eax
 	movl	%eax,%esi
-	movl	-2060(%rbp),%esi
-	movq	-2056(%rbp),%rdi
+	movl	-2076(%rbp),%esi
+	movq	-2072(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-2068(%rbp)
-	movq	-2048(%rbp),%rax
+	movq	%rax,-2084(%rbp)
+	movq	-2064(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-2068(%rbp)
-	movl	-1488(%rbp),%r15d
-	movl	%r15d,-2072(%rbp)
+	movq	%rdi,-2084(%rbp)
+	movl	-1496(%rbp),%r15d
+	movl	%r15d,-2088(%rbp)
 	pushq	%rsi
 	movl	%r15d,%eax
 	movl	%eax,%esi
-	movl	-2072(%rbp),%esi
-	movq	-2068(%rbp),%rdi
+	movl	-2088(%rbp),%esi
+	movq	-2084(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-2080(%rbp)
-	movq	-2048(%rbp),%rax
+	movq	%rax,-2096(%rbp)
+	movq	-2064(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-2080(%rbp)
-	movl	-1568(%rbp),%r15d
-	movl	%r15d,-2084(%rbp)
+	movq	%rdi,-2096(%rbp)
+	movl	-1576(%rbp),%r15d
+	movl	%r15d,-2100(%rbp)
 	pushq	%rsi
 	movl	%r15d,%eax
 	movl	%eax,%esi
-	movl	-2084(%rbp),%esi
-	movq	-2080(%rbp),%rdi
+	movl	-2100(%rbp),%esi
+	movq	-2096(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-2092(%rbp)
-	movq	-2048(%rbp),%rax
+	movq	%rax,-2108(%rbp)
+	movq	-2064(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-2092(%rbp)
-	movl	-1648(%rbp),%r15d
-	movl	%r15d,-2096(%rbp)
+	movq	%rdi,-2108(%rbp)
+	movl	-1656(%rbp),%r15d
+	movl	%r15d,-2112(%rbp)
 	pushq	%rsi
 	movl	%r15d,%eax
 	movl	%eax,%esi
-	movl	-2096(%rbp),%esi
-	movq	-2092(%rbp),%rdi
+	movl	-2112(%rbp),%esi
+	movq	-2108(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-2104(%rbp)
-	movq	-2048(%rbp),%rax
+	movq	%rax,-2120(%rbp)
+	movq	-2064(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-2104(%rbp)
-	movl	-1728(%rbp),%r15d
-	movl	%r15d,-2108(%rbp)
+	movq	%rdi,-2120(%rbp)
+	movl	-1736(%rbp),%r15d
+	movl	%r15d,-2124(%rbp)
 	pushq	%rsi
 	movl	%r15d,%eax
 	movl	%eax,%esi
-	movl	-2108(%rbp),%esi
-	movq	-2104(%rbp),%rdi
+	movl	-2124(%rbp),%esi
+	movq	-2120(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-2116(%rbp)
-	movq	-2048(%rbp),%rax
+	movq	%rax,-2132(%rbp)
+	movq	-2064(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-2116(%rbp)
-	movl	-1808(%rbp),%r15d
-	movl	%r15d,-2120(%rbp)
+	movq	%rdi,-2132(%rbp)
+	movl	-1816(%rbp),%r15d
+	movl	%r15d,-2136(%rbp)
 	pushq	%rsi
 	movl	%r15d,%eax
 	movl	%eax,%esi
-	movl	-2120(%rbp),%esi
-	movq	-2116(%rbp),%rdi
+	movl	-2136(%rbp),%esi
+	movq	-2132(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-2128(%rbp)
-	movq	-2048(%rbp),%rax
+	movq	%rax,-2144(%rbp)
+	movq	-2064(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-2128(%rbp)
-	movl	-1888(%rbp),%r15d
-	movl	%r15d,-2132(%rbp)
+	movq	%rdi,-2144(%rbp)
+	movl	-1896(%rbp),%r15d
+	movl	%r15d,-2148(%rbp)
 	pushq	%rsi
 	movl	%r15d,%eax
 	movl	%eax,%esi
-	movl	-2132(%rbp),%esi
-	movq	-2128(%rbp),%rdi
+	movl	-2148(%rbp),%esi
+	movq	-2144(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-2140(%rbp)
-	movq	-2048(%rbp),%rax
+	movq	%rax,-2156(%rbp)
+	movq	-2064(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-2140(%rbp)
-	movl	-1968(%rbp),%r15d
-	movl	%r15d,-2144(%rbp)
+	movq	%rdi,-2156(%rbp)
+	movl	-1976(%rbp),%r15d
+	movl	%r15d,-2160(%rbp)
 	pushq	%rsi
 	movl	%r15d,%eax
 	movl	%eax,%esi
-	movl	-2144(%rbp),%esi
-	movq	-2140(%rbp),%rdi
+	movl	-2160(%rbp),%esi
+	movq	-2156(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-2152(%rbp)
-	movq	-2048(%rbp),%r15
+	movq	%rax,-2168(%rbp)
+	movq	-2064(%rbp),%r15
 	movq	%r15,%rax
 	pushq	%rsi
 	pushq	%rdi
@@ -3462,67 +3479,79 @@ L_4797221630215650:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-2016(%rbp)
-.stack_cleanup_589:
+	movq	$0,-2024(%rbp)
+.stack_cleanup_925:
 	movq	-8(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_590
+	je	.stack_cleanup_926
 	movq	(%rax),%rcx
 	movq	%rcx,-8(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_589
+	je	.stack_cleanup_925
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_589
-.stack_cleanup_590:
+	jmp	.stack_cleanup_925
+.stack_cleanup_926:
 	pushq	%rax
 	pushq	%rdi
 	pushq	%rdx
-	lea	-1328(%rbp),%rax
+	lea	-1336(%rbp),%rax
 	movq	(%rax),%rdi
+	cmpq	$0,%rdi
+	je	.descope_null_skip_927
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del
+.descope_null_skip_927:
 	popq	%rdx
 	popq	%rdi
 	popq	%rax
 	pushq	%rax
 	pushq	%rdi
 	pushq	%rdx
-	lea	-1328(%rbp),%rax
+	lea	-1336(%rbp),%rax
 	movq	(%rax),%rdi
+	cmpq	$0,%rdi
+	je	.descope_null_skip_928
 	call	af_free
+.descope_null_skip_928:
 	popq	%rdx
 	popq	%rdi
 	popq	%rax
 	movq	-16(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_591:
+.stack_cleanup_929:
 	movq	-8(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_592
+	je	.stack_cleanup_930
 	movq	(%rax),%rcx
 	movq	%rcx,-8(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_591
+	je	.stack_cleanup_929
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_591
-.stack_cleanup_592:
+	jmp	.stack_cleanup_929
+.stack_cleanup_930:
 	pushq	%rax
 	pushq	%rdi
 	pushq	%rdx
-	lea	-1328(%rbp),%rax
+	lea	-1336(%rbp),%rax
 	movq	(%rax),%rdi
+	cmpq	$0,%rdi
+	je	.descope_null_skip_931
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del
+.descope_null_skip_931:
 	popq	%rdx
 	popq	%rdi
 	popq	%rax
 	pushq	%rax
 	pushq	%rdi
 	pushq	%rdx
-	lea	-1328(%rbp),%rax
+	lea	-1336(%rbp),%rax
 	movq	(%rax),%rdi
+	cmpq	$0,%rdi
+	je	.descope_null_skip_932
 	call	af_free
+.descope_null_skip_932:
 	popq	%rdx
 	popq	%rdi
 	popq	%rax
@@ -3533,7 +3562,7 @@ sha_256:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$736,%rsp
+	subq	$752,%rsp
 	movq	$0,-8(%rbp)
 	movq	%rdi,-16(%rbp)
 	movq	%rsi,-24(%rbp)
@@ -3570,319 +3599,330 @@ sha_256:
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	40(%rax),%rdx
+.zero_init_933:
+	cmpq	%rdx,%rcx
+	je	.zero_init_934
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_933
+.zero_init_934:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
+	movq	%rdi,-128(%rbp)
 	movq	$0,%rsi
+	movq	-128(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___init
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-128(%rbp)
-	movq	-128(%rbp),%rax
+	movq	%rax,-136(%rbp)
+	movq	-136(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-136(%rbp)
-	movl	$1779033703,-140(%rbp)
+	movq	%rdi,-144(%rbp)
+	movl	$1779033703,-148(%rbp)
 	pushq	%rsi
 	movl	$1779033703,%eax
 	movl	%eax,%esi
-	movl	-140(%rbp),%esi
-	movq	-136(%rbp),%rdi
+	movl	-148(%rbp),%esi
+	movq	-144(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-148(%rbp)
-	movq	-148(%rbp),%rax
+	movq	%rax,-156(%rbp)
+	movq	-156(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-156(%rbp)
-	movl	$3144134277,-160(%rbp)
+	movq	%rdi,-164(%rbp)
+	movl	$3144134277,-168(%rbp)
 	pushq	%rsi
 	movl	$3144134277,%eax
 	movl	%eax,%esi
-	movl	-160(%rbp),%esi
-	movq	-156(%rbp),%rdi
+	movl	-168(%rbp),%esi
+	movq	-164(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-168(%rbp)
-	movq	-168(%rbp),%rax
+	movq	%rax,-176(%rbp)
+	movq	-176(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-176(%rbp)
-	movl	$1013904242,-180(%rbp)
+	movq	%rdi,-184(%rbp)
+	movl	$1013904242,-188(%rbp)
 	pushq	%rsi
 	movl	$1013904242,%eax
 	movl	%eax,%esi
-	movl	-180(%rbp),%esi
-	movq	-176(%rbp),%rdi
+	movl	-188(%rbp),%esi
+	movq	-184(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-188(%rbp)
-	movq	-188(%rbp),%rax
+	movq	%rax,-196(%rbp)
+	movq	-196(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-196(%rbp)
-	movl	$2773480762,-200(%rbp)
+	movq	%rdi,-204(%rbp)
+	movl	$2773480762,-208(%rbp)
 	pushq	%rsi
 	movl	$2773480762,%eax
 	movl	%eax,%esi
-	movl	-200(%rbp),%esi
-	movq	-196(%rbp),%rdi
+	movl	-208(%rbp),%esi
+	movq	-204(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-208(%rbp)
-	movq	-208(%rbp),%rax
+	movq	%rax,-216(%rbp)
+	movq	-216(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-216(%rbp)
-	movl	$1359893119,-220(%rbp)
+	movq	%rdi,-224(%rbp)
+	movl	$1359893119,-228(%rbp)
 	pushq	%rsi
 	movl	$1359893119,%eax
 	movl	%eax,%esi
-	movl	-220(%rbp),%esi
-	movq	-216(%rbp),%rdi
+	movl	-228(%rbp),%esi
+	movq	-224(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-228(%rbp)
-	movq	-228(%rbp),%rax
+	movq	%rax,-236(%rbp)
+	movq	-236(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-236(%rbp)
-	movl	$2600822924,-240(%rbp)
+	movq	%rdi,-244(%rbp)
+	movl	$2600822924,-248(%rbp)
 	pushq	%rsi
 	movl	$2600822924,%eax
 	movl	%eax,%esi
-	movl	-240(%rbp),%esi
-	movq	-236(%rbp),%rdi
+	movl	-248(%rbp),%esi
+	movq	-244(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-248(%rbp)
-	movq	-248(%rbp),%rax
+	movq	%rax,-256(%rbp)
+	movq	-256(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-256(%rbp)
-	movl	$528734635,-260(%rbp)
+	movq	%rdi,-264(%rbp)
+	movl	$528734635,-268(%rbp)
 	pushq	%rsi
 	movl	$528734635,%eax
 	movl	%eax,%esi
-	movl	-260(%rbp),%esi
-	movq	-256(%rbp),%rdi
+	movl	-268(%rbp),%esi
+	movq	-264(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-268(%rbp)
-	movq	-268(%rbp),%rax
+	movq	%rax,-276(%rbp)
+	movq	-276(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-276(%rbp)
-	movl	$1541459225,-280(%rbp)
+	movq	%rdi,-284(%rbp)
+	movl	$1541459225,-288(%rbp)
 	pushq	%rsi
 	movl	$1541459225,%eax
 	movl	%eax,%esi
-	movl	-280(%rbp),%esi
-	movq	-276(%rbp),%rdi
+	movl	-288(%rbp),%esi
+	movq	-284(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back_ovl1
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-288(%rbp)
-	movq	$0,-296(%rbp)
+	movq	%rbx,-296(%rbp)
+	movq	$0,-304(%rbp)
 	movq	$0,%rbx
-	movq	%rbx,-304(%rbp)
-	jmp	.Lsha_256594
-.Lsha_256593:
-	movq	$0,-312(%rbp)
+	movq	%rbx,-312(%rbp)
+	jmp	.Lsha_256936
+.Lsha_256935:
+	movq	$0,-320(%rbp)
 	pushq	%rdx
-	lea	-352(%rbp),%rax
-	movq	%rax,-384(%rbp)
-	lea	-376(%rbp),%rax
-	movq	-312(%rbp),%rcx
+	lea	-360(%rbp),%rax
+	movq	%rax,-392(%rbp)
+	lea	-384(%rbp),%rax
+	movq	-320(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-352(%rbp),%rcx
+	lea	-360(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-312(%rbp)
-	lea	-352(%rbp),%rax
+	movq	%rax,-320(%rbp)
+	lea	-360(%rbp),%rax
 	movq	-112(%rbp),%r15
-	movq	%r15,-392(%rbp)
+	movq	%r15,-400(%rbp)
 	pushq	%rsi
 	movq	%r15,%rax
 	movq	%rax,%rsi
-	movq	-304(%rbp),%r15
-	movq	%r15,-400(%rbp)
+	movq	-312(%rbp),%r15
+	movq	%r15,-408(%rbp)
 	pushq	%rdx
 	movq	%r15,%rax
 	movq	%rax,%rdx
-	movq	-392(%rbp),%rsi
-	movq	-400(%rbp),%rdx
-	movq	-384(%rbp),%rdi
+	movq	-400(%rbp),%rsi
+	movq	-408(%rbp),%rdx
+	movq	-392(%rbp),%rdi
 	call	sha_256_schedule
 	popq	%rdx
 	popq	%rsi
 	popq	%rdx
 	movq	%rax,%rbx
-	movq	%rbx,-408(%rbp)
+	movq	%rbx,-416(%rbp)
 	pushq	%rdx
-	lea	-448(%rbp),%rax
-	movq	%rax,-480(%rbp)
-	lea	-472(%rbp),%rax
-	movq	-312(%rbp),%rcx
+	lea	-456(%rbp),%rax
+	movq	%rax,-488(%rbp)
+	lea	-480(%rbp),%rax
+	movq	-320(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-448(%rbp),%rcx
+	lea	-456(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-312(%rbp)
-	lea	-448(%rbp),%rax
-	movq	-288(%rbp),%r15
-	movq	%r15,-488(%rbp)
+	movq	%rax,-320(%rbp)
+	lea	-456(%rbp),%rax
+	movq	-296(%rbp),%r15
+	movq	%r15,-496(%rbp)
 	pushq	%rsi
 	movq	%r15,%rax
 	movq	%rax,%rsi
-	movq	-408(%rbp),%r15
-	movq	%r15,-496(%rbp)
+	movq	-416(%rbp),%r15
+	movq	%r15,-504(%rbp)
 	pushq	%rdx
 	movq	%r15,%rax
 	movq	%rax,%rdx
-	movq	-488(%rbp),%rsi
-	movq	-496(%rbp),%rdx
-	movq	-480(%rbp),%rdi
+	movq	-496(%rbp),%rsi
+	movq	-504(%rbp),%rdx
+	movq	-488(%rbp),%rdi
 	call	sha_256_compress
 	popq	%rdx
 	popq	%rsi
 	popq	%rdx
 	movq	%rax,%rbx
-	movq	%rbx,-504(%rbp)
-	movq	$0,-512(%rbp)
+	movq	%rbx,-512(%rbp)
+	movq	$0,-520(%rbp)
 	movq	$0,%rbx
-	movq	%rbx,-520(%rbp)
-	jmp	.Lsha_256598
-.Lsha_256597:
-	movq	$0,-528(%rbp)
-	movq	-288(%rbp),%rax
+	movq	%rbx,-528(%rbp)
+	jmp	.Lsha_256940
+.Lsha_256939:
+	movq	$0,-536(%rbp)
+	movq	-296(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-536(%rbp)
-	lea	-544(%rbp),%rax
-	movq	%rax,-576(%rbp)
-	lea	-568(%rbp),%rax
-	movq	-528(%rbp),%rcx
+	movq	%rdi,-544(%rbp)
+	lea	-552(%rbp),%rax
+	movq	%rax,-584(%rbp)
+	lea	-576(%rbp),%rax
+	movq	-536(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-544(%rbp),%rcx
+	lea	-552(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-528(%rbp)
-	lea	-544(%rbp),%rax
-	movq	-520(%rbp),%r15
-	movq	%r15,-584(%rbp)
+	movq	%rax,-536(%rbp)
+	lea	-552(%rbp),%rax
+	movq	-528(%rbp),%r15
+	movq	%r15,-592(%rbp)
 	pushq	%rdx
 	movq	%r15,%rax
 	movq	%rax,%rdx
-	movq	-584(%rbp),%rdx
-	movq	-536(%rbp),%rsi
-	movq	-576(%rbp),%rdi
+	movq	-592(%rbp),%rdx
+	movq	-544(%rbp),%rsi
+	movq	-584(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-592(%rbp)
-	movq	-592(%rbp),%rax
+	movq	%rax,-600(%rbp)
+	movq	-600(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-600(%rbp)
-	movq	-600(%rbp),%rdi
+	movq	%rdi,-608(%rbp)
+	movq	-608(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movl	%eax,-604(%rbp)
-	movl	-604(%rbp),%eax
+	movl	%eax,-612(%rbp)
+	movl	-612(%rbp),%eax
 	movl	%eax,%ebx
-	movl	%ebx,-608(%rbp)
-	movq	-504(%rbp),%rax
+	movl	%ebx,-616(%rbp)
+	movq	-512(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-616(%rbp)
-	lea	-624(%rbp),%rax
-	movq	%rax,-656(%rbp)
-	lea	-648(%rbp),%rax
-	movq	-528(%rbp),%rcx
+	movq	%rdi,-624(%rbp)
+	lea	-632(%rbp),%rax
+	movq	%rax,-664(%rbp)
+	lea	-656(%rbp),%rax
+	movq	-536(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-624(%rbp),%rcx
+	lea	-632(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-528(%rbp)
-	lea	-624(%rbp),%rax
-	movq	-520(%rbp),%r15
-	movq	%r15,-664(%rbp)
+	movq	%rax,-536(%rbp)
+	lea	-632(%rbp),%rax
+	movq	-528(%rbp),%r15
+	movq	%r15,-672(%rbp)
 	pushq	%rdx
 	movq	%r15,%rax
 	movq	%rax,%rdx
-	movq	-664(%rbp),%rdx
-	movq	-616(%rbp),%rsi
-	movq	-656(%rbp),%rdi
+	movq	-672(%rbp),%rdx
+	movq	-624(%rbp),%rsi
+	movq	-664(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-672(%rbp)
-	movq	-672(%rbp),%rax
+	movq	%rax,-680(%rbp)
+	movq	-680(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-680(%rbp)
-	movq	-680(%rbp),%rdi
+	movq	%rdi,-688(%rbp)
+	movq	-688(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movl	%eax,-684(%rbp)
-	movl	-684(%rbp),%eax
+	movl	%eax,-692(%rbp)
+	movl	-692(%rbp),%eax
 	movl	%eax,%ebx
-	movl	%ebx,-688(%rbp)
+	movl	%ebx,-696(%rbp)
 	pushq	%rdi
 	pushq	%rdx
-	movl	-688(%rbp),%r15d
+	movl	-696(%rbp),%r15d
 	movl	%r15d,%eax
 	movq	%rax,%rdx
-	movl	-608(%rbp),%r15d
+	movl	-616(%rbp),%r15d
 	movl	%r15d,%eax
 	movq	%rax,%rdi
 	addq	%rdx,%rdi
@@ -3890,79 +3930,85 @@ sha_256:
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-696(%rbp)
-	movq	-288(%rbp),%rax
+	movq	%rbx,-704(%rbp)
+	movq	-296(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-704(%rbp)
-	movq	-520(%rbp),%r15
-	movq	%r15,-712(%rbp)
+	movq	%rdi,-712(%rbp)
+	movq	-528(%rbp),%r15
+	movq	%r15,-720(%rbp)
 	pushq	%rsi
 	movq	%r15,%rax
 	movq	%rax,%rsi
-	movq	-696(%rbp),%r15
+	movq	-704(%rbp),%r15
 	movq	%r15,%rax
-	movl	%eax,-716(%rbp)
+	movl	%eax,-724(%rbp)
 	pushq	%rdx
 	movl	%eax,%edx
-	movq	-712(%rbp),%rsi
-	movl	-716(%rbp),%edx
-	movq	-704(%rbp),%rdi
+	movq	-720(%rbp),%rsi
+	movl	-724(%rbp),%edx
+	movq	-712(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___set
 	popq	%rdx
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-724(%rbp)
-	movq	-724(%rbp),%rax
+	movq	%rax,-732(%rbp)
+	movq	-732(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-732(%rbp)
-	movq	-732(%rbp),%rdi
+	movq	%rdi,-740(%rbp)
+	movq	-740(%rbp),%rdi
 	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-733(%rbp)
+	movb	%al,-741(%rbp)
 	pushq	%rax
 	pushq	%rdi
 	pushq	%rdx
-	lea	-724(%rbp),%rax
+	lea	-732(%rbp),%rax
 	movq	(%rax),%rdi
+	cmpq	$0,%rdi
+	je	.descope_null_skip_1004
 	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del
+.descope_null_skip_1004:
 	popq	%rdx
 	popq	%rdi
 	popq	%rax
 	pushq	%rax
 	pushq	%rdi
 	pushq	%rdx
-	lea	-724(%rbp),%rax
+	lea	-732(%rbp),%rax
 	movq	(%rax),%rdi
+	cmpq	$0,%rdi
+	je	.descope_null_skip_1005
 	call	af_free
+.descope_null_skip_1005:
 	popq	%rdx
 	popq	%rdi
 	popq	%rax
-	movb	-733(%rbp),%al
-.stack_cleanup_630:
-	movq	-528(%rbp),%rax
+	movb	-741(%rbp),%al
+.stack_cleanup_1006:
+	movq	-536(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_631
+	je	.stack_cleanup_1007
 	movq	(%rax),%rcx
-	movq	%rcx,-528(%rbp)
+	movq	%rcx,-536(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_630
+	je	.stack_cleanup_1006
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_630
-.stack_cleanup_631:
-.Lsha_256600:
+	jmp	.stack_cleanup_1006
+.stack_cleanup_1007:
+.Lsha_256942:
 	pushq	%rdi
 	pushq	%rdx
 	movq	$1,%rdx
-	movq	-520(%rbp),%r15
+	movq	-528(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$1,%rdx
 	addq	%rdx,%rdi
@@ -3970,12 +4016,12 @@ sha_256:
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-520(%rbp)
-.Lsha_256598:
+	movq	%rbx,-528(%rbp)
+.Lsha_256940:
 	pushq	%rdi
 	pushq	%rdx
 	movq	$8,%rdx
-	movq	-520(%rbp),%r15
+	movq	-528(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$8,%rdx
 	cmpq	%rdx,%rdi
@@ -3983,25 +4029,25 @@ sha_256:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$1,%al
-	je	.Lsha_256597
-.Lsha_256599:
-.stack_cleanup_632:
-	movq	-312(%rbp),%rax
+	je	.Lsha_256939
+.Lsha_256941:
+.stack_cleanup_1008:
+	movq	-320(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_633
+	je	.stack_cleanup_1009
 	movq	(%rax),%rcx
-	movq	%rcx,-312(%rbp)
+	movq	%rcx,-320(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_632
+	je	.stack_cleanup_1008
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_632
-.stack_cleanup_633:
-.Lsha_256596:
+	jmp	.stack_cleanup_1008
+.stack_cleanup_1009:
+.Lsha_256938:
 	pushq	%rdi
 	pushq	%rdx
 	movq	$64,%rdx
-	movq	-304(%rbp),%r15
+	movq	-312(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$64,%rdx
 	addq	%rdx,%rdi
@@ -4009,8 +4055,8 @@ sha_256:
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-304(%rbp)
-.Lsha_256594:
+	movq	%rbx,-312(%rbp)
+.Lsha_256936:
 	pushq	%rdi
 	pushq	%rdx
 	movq	-112(%rbp),%rax
@@ -4018,137 +4064,141 @@ sha_256:
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-312(%rbp)
-	movq	-312(%rbp),%rdi
+	movq	%rdi,-320(%rbp)
+	movq	-320(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___count
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rdx
-	movq	-304(%rbp),%r15
+	movq	-312(%rbp),%r15
 	movq	%r15,%rdi
 	cmpq	%rdx,%rdi
 	setb	%al
 	popq	%rdx
 	popq	%rdi
 	cmpb	$1,%al
-	je	.Lsha_256593
-.Lsha_256595:
-	lea	-308(%rbp),%rax
+	je	.Lsha_256935
+.Lsha_256937:
+	lea	-316(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rdi
-	movq	%rdi,-340(%rbp)
+	movq	%rdi,-348(%rbp)
 	pushq	%rdx
-	movq	$.strresult.accept.bool634,-348(%rbp)
+	movq	%rdi,-356(%rbp)
+	movq	$.strresult.accept.bool1010,-364(%rbp)
 	pushq	%rsi
-	movq	$.strresult.accept.bool634,%rax
+	movq	$.strresult.accept.bool1010,%rax
 	movq	%rax,%rsi
-	movq	-348(%rbp),%rsi
+	movq	-364(%rbp),%rsi
+	movq	-356(%rbp),%rdi
 	call	pub_uni_string$uni_string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	-340(%rbp),%rax
-	lea	-332(%rbp),%rax
+	movq	-348(%rbp),%rax
+	lea	-340(%rbp),%rax
 	movq	-8(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-308(%rbp),%rcx
+	lea	-316(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_uni_string$uni_string_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
-	lea	-308(%rbp),%rax
+	lea	-316(%rbp),%rax
 	movq	%rax,%rbx
-	movq	%rbx,-356(%rbp)
-	lea	-376(%rbp),%rax
+	movq	%rbx,-372(%rbp)
+	lea	-392(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rdi
-	movq	%rdi,-408(%rbp)
+	movq	%rdi,-424(%rbp)
 	pushq	%rdx
-	movq	$.strresult.accept.bool635,-416(%rbp)
+	movq	%rdi,-432(%rbp)
+	movq	$.strresult.accept.bool1011,-440(%rbp)
 	pushq	%rsi
-	movq	$.strresult.accept.bool635,%rax
+	movq	$.strresult.accept.bool1011,%rax
 	movq	%rax,%rsi
-	movq	-416(%rbp),%rsi
+	movq	-440(%rbp),%rsi
+	movq	-432(%rbp),%rdi
 	call	pub_uni_string$uni_string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	-408(%rbp),%rax
-	lea	-400(%rbp),%rax
+	movq	-424(%rbp),%rax
+	lea	-416(%rbp),%rax
 	movq	-8(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-376(%rbp),%rcx
+	lea	-392(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_uni_string$uni_string_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
-	lea	-376(%rbp),%rax
+	lea	-392(%rbp),%rax
 	movq	%rax,%rbx
-	movq	%rbx,-424(%rbp)
-	movq	$0,-432(%rbp)
+	movq	%rbx,-448(%rbp)
+	movq	$0,-456(%rbp)
 	movq	$0,%rbx
-	movq	%rbx,-440(%rbp)
-	jmp	.Lresult.accept.bool637
-.Lresult.accept.bool636:
-	movq	$0,-448(%rbp)
-	movq	-288(%rbp),%rax
+	movq	%rbx,-464(%rbp)
+	jmp	.Lresult.accept.bool1013
+.Lresult.accept.bool1012:
+	movq	$0,-472(%rbp)
+	movq	-296(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-456(%rbp)
-	lea	-464(%rbp),%rax
-	movq	%rax,-496(%rbp)
+	movq	%rdi,-480(%rbp)
 	lea	-488(%rbp),%rax
-	movq	-448(%rbp),%rcx
+	movq	%rax,-520(%rbp)
+	lea	-512(%rbp),%rax
+	movq	-472(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-464(%rbp),%rcx
+	lea	-488(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-448(%rbp)
-	lea	-464(%rbp),%rax
-	movq	-440(%rbp),%r15
-	movq	%r15,-504(%rbp)
+	movq	%rax,-472(%rbp)
+	lea	-488(%rbp),%rax
+	movq	-464(%rbp),%r15
+	movq	%r15,-528(%rbp)
 	pushq	%rdx
 	movq	%r15,%rax
 	movq	%rax,%rdx
-	movq	-504(%rbp),%rdx
-	movq	-456(%rbp),%rsi
-	movq	-496(%rbp),%rdi
+	movq	-528(%rbp),%rdx
+	movq	-480(%rbp),%rsi
+	movq	-520(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-512(%rbp)
-	movq	-512(%rbp),%rax
+	movq	%rax,-536(%rbp)
+	movq	-536(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-520(%rbp)
-	movq	-520(%rbp),%rdi
+	movq	%rdi,-544(%rbp)
+	movq	-544(%rbp),%rdi
 	call	pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movl	%eax,-524(%rbp)
-	movl	-524(%rbp),%eax
+	movl	%eax,-548(%rbp)
+	movl	-548(%rbp),%eax
 	movl	%eax,%ebx
-	movl	%ebx,-528(%rbp)
-	movq	$0,-536(%rbp)
+	movl	%ebx,-552(%rbp)
+	movq	$0,-560(%rbp)
 	movl	$28,%ebx
-	movl	%ebx,-540(%rbp)
-	jmp	.Lresult.accept.bool641
-.Lresult.accept.bool640:
-	movq	$0,-548(%rbp)
+	movl	%ebx,-564(%rbp)
+	jmp	.Lresult.accept.bool1017
+.Lresult.accept.bool1016:
+	movq	$0,-572(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	movl	$15,%edx
 	pushq	%rdi
 	pushq	%rdx
-	movl	-540(%rbp),%r15d
+	movl	-564(%rbp),%r15d
 	movl	%r15d,%edx
-	movl	-528(%rbp),%r15d
+	movl	-552(%rbp),%r15d
 	movl	%r15d,%edi
 	movl	%edx,%ecx
 	shrl	%cl,%edi
@@ -4161,81 +4211,81 @@ sha_256:
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,%ebx
-	movl	%ebx,-552(%rbp)
-	movq	-424(%rbp),%rax
+	movl	%ebx,-576(%rbp)
+	movq	-448(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-560(%rbp)
-	movq	-356(%rbp),%rax
+	movq	%rdi,-584(%rbp)
+	movq	-372(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-568(%rbp)
-	movl	-552(%rbp),%r15d
-	movl	%r15d,-572(%rbp)
+	movq	%rdi,-592(%rbp)
+	movl	-576(%rbp),%r15d
+	movl	%r15d,-596(%rbp)
 	pushq	%rsi
 	movl	%r15d,%eax
 	movl	%eax,%esi
-	movl	-572(%rbp),%esi
-	movq	-568(%rbp),%rdi
+	movl	-596(%rbp),%esi
+	movq	-592(%rbp),%rdi
 	call	pub_uni_string$uni_string_at
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-573(%rbp)
+	movb	%al,-597(%rbp)
 	pushq	%rsi
 	movb	%al,%sil
-	movb	-573(%rbp),%sil
-	movq	-560(%rbp),%rdi
+	movb	-597(%rbp),%sil
+	movq	-584(%rbp),%rdi
 	call	pub_uni_string$uni_string_push_in_place
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-.Lresult.accept.bool643:
+.Lresult.accept.bool1019:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$4,%edx
-	movl	-540(%rbp),%r15d
+	movl	-564(%rbp),%r15d
 	movl	%r15d,%edi
 	subl	%edx,%edi
 	movl	%edi,%eax
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,%ebx
-	movl	%ebx,-540(%rbp)
-.Lresult.accept.bool641:
+	movl	%ebx,-564(%rbp)
+.Lresult.accept.bool1017:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$0,%edx
-	movl	-540(%rbp),%r15d
+	movl	-564(%rbp),%r15d
 	movl	%r15d,%edi
 	cmpl	%edx,%edi
 	setge	%al
 	popq	%rdx
 	popq	%rdi
 	cmpb	$1,%al
-	je	.Lresult.accept.bool640
-.Lresult.accept.bool642:
-.stack_cleanup_644:
-	movq	-448(%rbp),%rax
+	je	.Lresult.accept.bool1016
+.Lresult.accept.bool1018:
+.stack_cleanup_1020:
+	movq	-472(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_645
+	je	.stack_cleanup_1021
 	movq	(%rax),%rcx
-	movq	%rcx,-448(%rbp)
+	movq	%rcx,-472(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_644
+	je	.stack_cleanup_1020
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_644
-.stack_cleanup_645:
-.Lresult.accept.bool639:
+	jmp	.stack_cleanup_1020
+.stack_cleanup_1021:
+.Lresult.accept.bool1015:
 	pushq	%rdi
 	pushq	%rdx
 	movq	$1,%rdx
-	movq	-440(%rbp),%r15
+	movq	-464(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$1,%rdx
 	addq	%rdx,%rdi
@@ -4243,12 +4293,12 @@ sha_256:
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-440(%rbp)
-.Lresult.accept.bool637:
+	movq	%rbx,-464(%rbp)
+.Lresult.accept.bool1013:
 	pushq	%rdi
 	pushq	%rdx
 	movq	$8,%rdx
-	movq	-440(%rbp),%r15
+	movq	-464(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$8,%rdx
 	cmpq	%rdx,%rdi
@@ -4256,9 +4306,9 @@ sha_256:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$1,%al
-	je	.Lresult.accept.bool636
-.Lresult.accept.bool638:
-	movq	-424(%rbp),%r15
+	je	.Lresult.accept.bool1012
+.Lresult.accept.bool1014:
+	movq	-448(%rbp),%r15
 	movq	%r15,%rax
 	pushq	%rsi
 	pushq	%rdi
@@ -4279,67 +4329,79 @@ L_7821058550738230:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-384(%rbp)
-.stack_cleanup_646:
+	movq	$0,-400(%rbp)
+.stack_cleanup_1022:
 	movq	-8(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_647
+	je	.stack_cleanup_1023
 	movq	(%rax),%rcx
 	movq	%rcx,-8(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_646
+	je	.stack_cleanup_1022
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_646
-.stack_cleanup_647:
+	jmp	.stack_cleanup_1022
+.stack_cleanup_1023:
 	pushq	%rax
 	pushq	%rdi
 	pushq	%rdx
-	lea	-288(%rbp),%rax
+	lea	-296(%rbp),%rax
 	movq	(%rax),%rdi
+	cmpq	$0,%rdi
+	je	.descope_null_skip_1024
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del
+.descope_null_skip_1024:
 	popq	%rdx
 	popq	%rdi
 	popq	%rax
 	pushq	%rax
 	pushq	%rdi
 	pushq	%rdx
-	lea	-288(%rbp),%rax
+	lea	-296(%rbp),%rax
 	movq	(%rax),%rdi
+	cmpq	$0,%rdi
+	je	.descope_null_skip_1025
 	call	af_free
+.descope_null_skip_1025:
 	popq	%rdx
 	popq	%rdi
 	popq	%rax
 	movq	-16(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_648:
+.stack_cleanup_1026:
 	movq	-8(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_649
+	je	.stack_cleanup_1027
 	movq	(%rax),%rcx
 	movq	%rcx,-8(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_648
+	je	.stack_cleanup_1026
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_648
-.stack_cleanup_649:
+	jmp	.stack_cleanup_1026
+.stack_cleanup_1027:
 	pushq	%rax
 	pushq	%rdi
 	pushq	%rdx
-	lea	-288(%rbp),%rax
+	lea	-296(%rbp),%rax
 	movq	(%rax),%rdi
+	cmpq	$0,%rdi
+	je	.descope_null_skip_1028
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del
+.descope_null_skip_1028:
 	popq	%rdx
 	popq	%rdi
 	popq	%rax
 	pushq	%rax
 	pushq	%rdi
 	pushq	%rdx
-	lea	-288(%rbp),%rax
+	lea	-296(%rbp),%rax
 	movq	(%rax),%rdi
+	cmpq	$0,%rdi
+	je	.descope_null_skip_1029
 	call	af_free
+.descope_null_skip_1029:
 	popq	%rdx
 	popq	%rdi
 	popq	%rax
@@ -4350,12 +4412,12 @@ uuid_v4:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$336,%rsp
+	subq	$432,%rsp
 	movq	$0,-8(%rbp)
 	pushq	%rdx
-	movq	$.struuid_v4650,-16(%rbp)
+	movq	$.struuid_v41030,-16(%rbp)
 	pushq	%rdi
-	movq	$.struuid_v4650,%rax
+	movq	$.struuid_v41030,%rax
 	movq	%rax,%rdi
 	movq	$0,-24(%rbp)
 	pushq	%rsi
@@ -4386,61 +4448,83 @@ uuid_v4:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Luuid_v4651
+	je	.Luuid_v41031
 	pushq	%rdx
 	pushq	%rdx
-	movq	$40,-220(%rbp)
+	movq	$40,-300(%rbp)
 	pushq	%rdi
 	movq	$40,%rax
 	movq	%rax,%rdi
-	movq	-220(%rbp),%rdi
+	movq	-300(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	40(%rax),%rdx
+.zero_init_1071:
+	cmpq	%rdx,%rcx
+	je	.zero_init_1072
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_1071
+.zero_init_1072:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
+	movq	%rdi,-308(%rbp)
 	pushq	%rdx
-	movq	$20,-228(%rbp)
+	movq	$20,-316(%rbp)
 	pushq	%rdi
 	movq	$20,%rax
 	movq	%rax,%rdi
-	movq	-228(%rbp),%rdi
+	movq	-316(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	20(%rax),%rdx
+.zero_init_1075:
+	cmpq	%rdx,%rcx
+	je	.zero_init_1076
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_1075
+.zero_init_1076:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strresult.reject_ovl4.uni_string$uni_string669,-236(%rbp)
+	movq	%rdi,-324(%rbp)
+	movq	$.strresult.reject_ovl4.uni_string$uni_string1077,-332(%rbp)
 	pushq	%rsi
-	movq	$.strresult.reject_ovl4.uni_string$uni_string669,%rax
+	movq	$.strresult.reject_ovl4.uni_string$uni_string1077,%rax
 	movq	%rax,%rsi
-	movq	-236(%rbp),%rsi
+	movq	-332(%rbp),%rsi
+	movq	-324(%rbp),%rdi
 	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-244(%rbp)
+	movq	%rax,-340(%rbp)
 	pushq	%rsi
 	movq	%rax,%rsi
-	movq	-244(%rbp),%rsi
+	movq	-340(%rbp),%rsi
+	movq	-308(%rbp),%rdi
 	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-252(%rbp)
+	movq	%rax,-348(%rbp)
 	pushq	%rdi
 	movq	%rax,%rdi
-	movq	-252(%rbp),%rdi
+	movq	-348(%rbp),%rdi
 	call	result.reject_ovl4.uni_string$uni_string
 	popq	%rdi
 	popq	%rdx
-	movq	%rax,-260(%rbp)
-	movq	-260(%rbp),%rax
+	movq	%rax,-356(%rbp)
+	movq	-356(%rbp),%rax
 	leave
 	ret
-.Luuid_v4651:
+.Luuid_v41031:
 	pushq	%rdx
 	movq	$16,-44(%rbp)
 	pushq	%rdi
@@ -4463,7 +4547,7 @@ uuid_v4:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.reject_ovl4.uni_string$uni_string670
+	je	.Lresult.reject_ovl4.uni_string$uni_string1078
 	pushq	%rdx
 	movl	-36(%rbp),%r15d
 	movl	%r15d,-64(%rbp)
@@ -4476,62 +4560,84 @@ uuid_v4:
 	popq	%rdx
 	pushq	%rdx
 	pushq	%rdx
-	movq	$40,-240(%rbp)
+	movq	$40,-320(%rbp)
 	pushq	%rdi
 	movq	$40,%rax
 	movq	%rax,%rdi
-	movq	-240(%rbp),%rdi
+	movq	-320(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	40(%rax),%rdx
+.zero_init_1114:
+	cmpq	%rdx,%rcx
+	je	.zero_init_1115
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_1114
+.zero_init_1115:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
+	movq	%rdi,-328(%rbp)
 	pushq	%rdx
-	movq	$20,-248(%rbp)
+	movq	$20,-336(%rbp)
 	pushq	%rdi
 	movq	$20,%rax
 	movq	%rax,%rdi
-	movq	-248(%rbp),%rdi
+	movq	-336(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	20(%rax),%rdx
+.zero_init_1118:
+	cmpq	%rdx,%rcx
+	je	.zero_init_1119
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_1118
+.zero_init_1119:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strresult.reject_ovl4.uni_string$uni_string688,-256(%rbp)
+	movq	%rdi,-344(%rbp)
+	movq	$.strresult.reject_ovl4.uni_string$uni_string1120,-352(%rbp)
 	pushq	%rsi
-	movq	$.strresult.reject_ovl4.uni_string$uni_string688,%rax
+	movq	$.strresult.reject_ovl4.uni_string$uni_string1120,%rax
 	movq	%rax,%rsi
-	movq	-256(%rbp),%rsi
+	movq	-352(%rbp),%rsi
+	movq	-344(%rbp),%rdi
 	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-264(%rbp)
+	movq	%rax,-360(%rbp)
 	pushq	%rsi
 	movq	%rax,%rsi
-	movq	-264(%rbp),%rsi
+	movq	-360(%rbp),%rsi
+	movq	-328(%rbp),%rdi
 	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-272(%rbp)
+	movq	%rax,-368(%rbp)
 	pushq	%rdi
 	movq	%rax,%rdi
-	movq	-272(%rbp),%rdi
+	movq	-368(%rbp),%rdi
 	call	result.reject_ovl4.uni_string$uni_string
 	popq	%rdi
 	popq	%rdx
-	movq	%rax,-280(%rbp)
-	movq	-280(%rbp),%rax
+	movq	%rax,-376(%rbp)
+	movq	-376(%rbp),%rax
 	leave
 	ret
-.Lresult.reject_ovl4.uni_string$uni_string670:
+.Lresult.reject_ovl4.uni_string$uni_string1078:
 	movl	$0,%ebx
 	movl	%ebx,-56(%rbp)
-	jmp	.Lresult.reject_ovl4.uni_string$uni_string690
-.Lresult.reject_ovl4.uni_string$uni_string689:
+	jmp	.Lresult.reject_ovl4.uni_string$uni_string1122
+.Lresult.reject_ovl4.uni_string$uni_string1121:
 	movq	$0,-64(%rbp)
 	pushq	%rdi
 	pushq	%rdx
@@ -4591,9 +4697,9 @@ uuid_v4:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.reject_ovl4.uni_string$uni_string692
-	jmp	.Lresult.reject_ovl4.uni_string$uni_string693
-.Lresult.reject_ovl4.uni_string$uni_string692:
+	je	.Lresult.reject_ovl4.uni_string$uni_string1124
+	jmp	.Lresult.reject_ovl4.uni_string$uni_string1125
+.Lresult.reject_ovl4.uni_string$uni_string1124:
 	movq	$0,-100(%rbp)
 	movq	$0,-108(%rbp)
 	pushq	%rdi
@@ -4606,7 +4712,7 @@ uuid_v4:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.reject_ovl4.uni_string$uni_string694
+	je	.Lresult.reject_ovl4.uni_string$uni_string1126
 	pushq	%rdx
 	movl	-36(%rbp),%r15d
 	movl	%r15d,-112(%rbp)
@@ -4629,59 +4735,81 @@ uuid_v4:
 	popq	%rdx
 	pushq	%rdx
 	pushq	%rdx
-	movq	$40,-296(%rbp)
+	movq	$40,-376(%rbp)
 	pushq	%rdi
 	movq	$40,%rax
 	movq	%rax,%rdi
-	movq	-296(%rbp),%rdi
+	movq	-376(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	40(%rax),%rdx
+.zero_init_1162:
+	cmpq	%rdx,%rcx
+	je	.zero_init_1163
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_1162
+.zero_init_1163:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
+	movq	%rdi,-384(%rbp)
 	pushq	%rdx
-	movq	$20,-304(%rbp)
+	movq	$20,-392(%rbp)
 	pushq	%rdi
 	movq	$20,%rax
 	movq	%rax,%rdi
-	movq	-304(%rbp),%rdi
+	movq	-392(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	20(%rax),%rdx
+.zero_init_1166:
+	cmpq	%rdx,%rcx
+	je	.zero_init_1167
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_1166
+.zero_init_1167:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strresult.reject_ovl4.uni_string$uni_string712,-312(%rbp)
+	movq	%rdi,-400(%rbp)
+	movq	$.strresult.reject_ovl4.uni_string$uni_string1168,-408(%rbp)
 	pushq	%rsi
-	movq	$.strresult.reject_ovl4.uni_string$uni_string712,%rax
+	movq	$.strresult.reject_ovl4.uni_string$uni_string1168,%rax
 	movq	%rax,%rsi
-	movq	-312(%rbp),%rsi
+	movq	-408(%rbp),%rsi
+	movq	-400(%rbp),%rdi
 	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-320(%rbp)
+	movq	%rax,-416(%rbp)
 	pushq	%rsi
 	movq	%rax,%rsi
-	movq	-320(%rbp),%rsi
+	movq	-416(%rbp),%rsi
+	movq	-384(%rbp),%rdi
 	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-328(%rbp)
+	movq	%rax,-424(%rbp)
 	pushq	%rdi
 	movq	%rax,%rdi
-	movq	-328(%rbp),%rdi
+	movq	-424(%rbp),%rdi
 	call	result.reject_ovl4.uni_string$uni_string
 	popq	%rdi
 	popq	%rdx
-	movq	%rax,-336(%rbp)
-	movq	-336(%rbp),%rax
+	movq	%rax,-432(%rbp)
+	movq	-432(%rbp),%rax
 	leave
 	ret
-	jmp	.Lresult.reject_ovl4.uni_string$uni_string713
-.Lresult.reject_ovl4.uni_string$uni_string694:
+	jmp	.Lresult.reject_ovl4.uni_string$uni_string1169
+.Lresult.reject_ovl4.uni_string$uni_string1126:
 	movq	$0,-108(%rbp)
 	pushq	%rdi
 	pushq	%rdx
@@ -4695,9 +4823,9 @@ uuid_v4:
 	popq	%rdi
 	movl	%eax,%ebx
 	movl	%ebx,-56(%rbp)
-.Lresult.reject_ovl4.uni_string$uni_string713:
-.Lresult.reject_ovl4.uni_string$uni_string693:
-.Lresult.reject_ovl4.uni_string$uni_string690:
+.Lresult.reject_ovl4.uni_string$uni_string1169:
+.Lresult.reject_ovl4.uni_string$uni_string1125:
+.Lresult.reject_ovl4.uni_string$uni_string1122:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$16,%edx
@@ -4708,8 +4836,8 @@ uuid_v4:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$1,%al
-	je	.Lresult.reject_ovl4.uni_string$uni_string689
-.Lresult.reject_ovl4.uni_string$uni_string691:
+	je	.Lresult.reject_ovl4.uni_string$uni_string1121
+.Lresult.reject_ovl4.uni_string$uni_string1123:
 	pushq	%rdx
 	movl	-36(%rbp),%r15d
 	movl	%r15d,-60(%rbp)
@@ -4725,11 +4853,13 @@ uuid_v4:
 	movq	%rax,%rdi
 	movq	%rdi,-112(%rbp)
 	pushq	%rdx
-	movq	$.strresult.reject_ovl4.uni_string$uni_string714,-120(%rbp)
+	movq	%rdi,-120(%rbp)
+	movq	$.strresult.reject_ovl4.uni_string$uni_string1170,-128(%rbp)
 	pushq	%rsi
-	movq	$.strresult.reject_ovl4.uni_string$uni_string714,%rax
+	movq	$.strresult.reject_ovl4.uni_string$uni_string1170,%rax
 	movq	%rax,%rsi
-	movq	-120(%rbp),%rsi
+	movq	-128(%rbp),%rsi
+	movq	-120(%rbp),%rdi
 	call	pub_uni_string$uni_string_init
 	popq	%rsi
 	popq	%rdx
@@ -4745,46 +4875,48 @@ uuid_v4:
 	movq	%rax,-8(%rbp)
 	lea	-80(%rbp),%rax
 	movq	%rax,%rbx
-	movq	%rbx,-128(%rbp)
-	lea	-148(%rbp),%rax
+	movq	%rbx,-136(%rbp)
+	lea	-156(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rdi
-	movq	%rdi,-180(%rbp)
+	movq	%rdi,-188(%rbp)
 	pushq	%rdx
-	movq	$.strresult.reject_ovl4.uni_string$uni_string715,-188(%rbp)
+	movq	%rdi,-196(%rbp)
+	movq	$.strresult.reject_ovl4.uni_string$uni_string1171,-204(%rbp)
 	pushq	%rsi
-	movq	$.strresult.reject_ovl4.uni_string$uni_string715,%rax
+	movq	$.strresult.reject_ovl4.uni_string$uni_string1171,%rax
 	movq	%rax,%rsi
-	movq	-188(%rbp),%rsi
+	movq	-204(%rbp),%rsi
+	movq	-196(%rbp),%rdi
 	call	pub_uni_string$uni_string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	-180(%rbp),%rax
-	lea	-172(%rbp),%rax
+	movq	-188(%rbp),%rax
+	lea	-180(%rbp),%rax
 	movq	-8(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-148(%rbp),%rcx
+	lea	-156(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_uni_string$uni_string_del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-8(%rbp)
-	lea	-148(%rbp),%rax
+	lea	-156(%rbp),%rax
 	movq	%rax,%rbx
-	movq	%rbx,-196(%rbp)
-	movq	$0,-204(%rbp)
+	movq	%rbx,-212(%rbp)
+	movq	$0,-220(%rbp)
 	movl	$0,%ebx
-	movl	%ebx,-208(%rbp)
-	jmp	.Lresult.reject_ovl4.uni_string$uni_string717
-.Lresult.reject_ovl4.uni_string$uni_string716:
-	movq	$0,-216(%rbp)
-	movq	$0,-224(%rbp)
+	movl	%ebx,-224(%rbp)
+	jmp	.Lresult.reject_ovl4.uni_string$uni_string1173
+.Lresult.reject_ovl4.uni_string$uni_string1172:
+	movq	$0,-232(%rbp)
+	movq	$0,-240(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%rdi
 	pushq	%rdx
 	movl	$10,%edx
-	movl	-208(%rbp),%r15d
+	movl	-224(%rbp),%r15d
 	movl	%r15d,%edi
 	cmpl	%edx,%edi
 	sete	%al
@@ -4798,7 +4930,7 @@ uuid_v4:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$8,%edx
-	movl	-208(%rbp),%r15d
+	movl	-224(%rbp),%r15d
 	movl	%r15d,%edi
 	cmpl	%edx,%edi
 	sete	%al
@@ -4808,7 +4940,7 @@ uuid_v4:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$6,%edx
-	movl	-208(%rbp),%r15d
+	movl	-224(%rbp),%r15d
 	movl	%r15d,%edi
 	cmpl	%edx,%edi
 	sete	%al
@@ -4823,7 +4955,7 @@ uuid_v4:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$4,%edx
-	movl	-208(%rbp),%r15d
+	movl	-224(%rbp),%r15d
 	movl	%r15d,%edi
 	cmpl	%edx,%edi
 	sete	%al
@@ -4840,27 +4972,27 @@ uuid_v4:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.reject_ovl4.uni_string$uni_string720
-	movq	-196(%rbp),%rax
+	je	.Lresult.reject_ovl4.uni_string$uni_string1176
+	movq	-212(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-232(%rbp)
-	movb	$45,-233(%rbp)
+	movq	%rdi,-248(%rbp)
+	movb	$45,-249(%rbp)
 	pushq	%rsi
 	movb	$45,%al
 	movb	%al,%sil
-	movb	-233(%rbp),%sil
-	movq	-232(%rbp),%rdi
+	movb	-249(%rbp),%sil
+	movq	-248(%rbp),%rdi
 	call	pub_uni_string$uni_string_push_in_place
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-.Lresult.reject_ovl4.uni_string$uni_string720:
+.Lresult.reject_ovl4.uni_string$uni_string1176:
 	pushq	%rdi
 	pushq	%rdx
-	movl	-208(%rbp),%r15d
+	movl	-224(%rbp),%r15d
 	movl	%r15d,%edx
 	movq	-52(%rbp),%r15
 	movq	%r15,%rdi
@@ -4871,30 +5003,30 @@ uuid_v4:
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-224(%rbp)
-	movq	-224(%rbp),%rax
+	movq	%rbx,-240(%rbp)
+	movq	-240(%rbp),%rax
 	movb	(%rax),%al
 	movb	%al,%bl
-	movb	%bl,-225(%rbp)
-	movq	$0,-233(%rbp)
+	movb	%bl,-241(%rbp)
+	movq	$0,-249(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	movl	$6,%edx
-	movl	-208(%rbp),%r15d
+	movl	-224(%rbp),%r15d
 	movl	%r15d,%edi
 	cmpl	%edx,%edi
 	sete	%al
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.reject_ovl4.uni_string$uni_string721
+	je	.Lresult.reject_ovl4.uni_string$uni_string1177
 	pushq	%rdi
 	pushq	%rdx
 	movl	$64,%edx
 	pushq	%rdi
 	pushq	%rdx
 	movl	$15,%edx
-	movb	-225(%rbp),%r15b
+	movb	-241(%rbp),%r15b
 	movb	%r15b,%dil
 	andb	%dl,%dil
 	movb	%dil,%al
@@ -4906,29 +5038,29 @@ uuid_v4:
 	popq	%rdx
 	popq	%rdi
 	movb	%al,%bl
-	movb	%bl,-225(%rbp)
-	jmp	.Lresult.reject_ovl4.uni_string$uni_string722
-.Lresult.reject_ovl4.uni_string$uni_string721:
-	movq	$0,-233(%rbp)
-	movq	$0,-241(%rbp)
+	movb	%bl,-241(%rbp)
+	jmp	.Lresult.reject_ovl4.uni_string$uni_string1178
+.Lresult.reject_ovl4.uni_string$uni_string1177:
+	movq	$0,-249(%rbp)
+	movq	$0,-257(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	movl	$8,%edx
-	movl	-208(%rbp),%r15d
+	movl	-224(%rbp),%r15d
 	movl	%r15d,%edi
 	cmpl	%edx,%edi
 	sete	%al
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.reject_ovl4.uni_string$uni_string723
+	je	.Lresult.reject_ovl4.uni_string$uni_string1179
 	pushq	%rdi
 	pushq	%rdx
 	movl	$128,%edx
 	pushq	%rdi
 	pushq	%rdx
 	movl	$63,%edx
-	movb	-225(%rbp),%r15b
+	movb	-241(%rbp),%r15b
 	movb	%r15b,%dil
 	andb	%dl,%dil
 	movb	%dil,%al
@@ -4940,13 +5072,13 @@ uuid_v4:
 	popq	%rdx
 	popq	%rdi
 	movb	%al,%bl
-	movb	%bl,-225(%rbp)
-.Lresult.reject_ovl4.uni_string$uni_string723:
-.Lresult.reject_ovl4.uni_string$uni_string722:
+	movb	%bl,-241(%rbp)
+.Lresult.reject_ovl4.uni_string$uni_string1179:
+.Lresult.reject_ovl4.uni_string$uni_string1178:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$4,%edx
-	movb	-225(%rbp),%r15b
+	movb	-241(%rbp),%r15b
 	movb	%r15b,%dil
 	movb	%dl,%cl
 	shrb	%cl,%dil
@@ -4955,11 +5087,11 @@ uuid_v4:
 	popq	%rdi
 	andq	$255,%rax
 	movl	%eax,%ebx
-	movl	%ebx,-229(%rbp)
+	movl	%ebx,-245(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	movl	$15,%edx
-	movb	-225(%rbp),%r15b
+	movb	-241(%rbp),%r15b
 	movb	%r15b,%dil
 	andb	%dl,%dil
 	movb	%dil,%al
@@ -4967,144 +5099,144 @@ uuid_v4:
 	popq	%rdi
 	andq	$255,%rax
 	movl	%eax,%ebx
-	movl	%ebx,-233(%rbp)
-	movq	-196(%rbp),%rax
+	movl	%ebx,-249(%rbp)
+	movq	-212(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-241(%rbp)
-	movq	-128(%rbp),%rax
+	movq	%rdi,-257(%rbp)
+	movq	-136(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-249(%rbp)
-	movl	-229(%rbp),%r15d
-	movl	%r15d,-253(%rbp)
+	movq	%rdi,-265(%rbp)
+	movl	-245(%rbp),%r15d
+	movl	%r15d,-269(%rbp)
 	pushq	%rsi
 	movl	%r15d,%eax
 	movl	%eax,%esi
-	movl	-253(%rbp),%esi
-	movq	-249(%rbp),%rdi
+	movl	-269(%rbp),%esi
+	movq	-265(%rbp),%rdi
 	call	pub_uni_string$uni_string_at
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-254(%rbp)
+	movb	%al,-270(%rbp)
 	pushq	%rsi
 	movb	%al,%sil
-	movb	-254(%rbp),%sil
-	movq	-241(%rbp),%rdi
+	movb	-270(%rbp),%sil
+	movq	-257(%rbp),%rdi
 	call	pub_uni_string$uni_string_push_in_place
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	-196(%rbp),%rax
+	movq	-212(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-262(%rbp)
-	movq	-128(%rbp),%rax
+	movq	%rdi,-278(%rbp)
+	movq	-136(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-270(%rbp)
-	movl	-233(%rbp),%r15d
-	movl	%r15d,-274(%rbp)
+	movq	%rdi,-286(%rbp)
+	movl	-249(%rbp),%r15d
+	movl	%r15d,-290(%rbp)
 	pushq	%rsi
 	movl	%r15d,%eax
 	movl	%eax,%esi
-	movl	-274(%rbp),%esi
-	movq	-270(%rbp),%rdi
+	movl	-290(%rbp),%esi
+	movq	-286(%rbp),%rdi
 	call	pub_uni_string$uni_string_at
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-275(%rbp)
+	movb	%al,-291(%rbp)
 	pushq	%rsi
 	movb	%al,%sil
-	movb	-275(%rbp),%sil
-	movq	-262(%rbp),%rdi
+	movb	-291(%rbp),%sil
+	movq	-278(%rbp),%rdi
 	call	pub_uni_string$uni_string_push_in_place
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-.Lresult.reject_ovl4.uni_string$uni_string719:
+.Lresult.reject_ovl4.uni_string$uni_string1175:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$1,%edx
-	movl	-208(%rbp),%r15d
+	movl	-224(%rbp),%r15d
 	movl	%r15d,%edi
 	addl	%edx,%edi
 	movl	%edi,%eax
 	popq	%rdx
 	popq	%rdi
 	movl	%eax,%ebx
-	movl	%ebx,-208(%rbp)
-.Lresult.reject_ovl4.uni_string$uni_string717:
+	movl	%ebx,-224(%rbp)
+.Lresult.reject_ovl4.uni_string$uni_string1173:
 	pushq	%rdi
 	pushq	%rdx
 	movl	$16,%edx
-	movl	-208(%rbp),%r15d
+	movl	-224(%rbp),%r15d
 	movl	%r15d,%edi
 	cmpl	%edx,%edi
 	setl	%al
 	popq	%rdx
 	popq	%rdi
 	cmpb	$1,%al
-	je	.Lresult.reject_ovl4.uni_string$uni_string716
-.Lresult.reject_ovl4.uni_string$uni_string718:
+	je	.Lresult.reject_ovl4.uni_string$uni_string1172
+.Lresult.reject_ovl4.uni_string$uni_string1174:
 	pushq	%rdx
 	movq	-52(%rbp),%r15
-	movq	%r15,-204(%rbp)
-	pushq	%rdi
-	movq	%r15,%rax
-	movq	%rax,%rdi
-	movq	-204(%rbp),%rdi
-	call	af_free
-	popq	%rdi
-	popq	%rdx
-	pushq	%rdx
-	movq	-196(%rbp),%r15
 	movq	%r15,-220(%rbp)
 	pushq	%rdi
 	movq	%r15,%rax
 	movq	%rax,%rdi
 	movq	-220(%rbp),%rdi
+	call	af_free
+	popq	%rdi
+	popq	%rdx
+	pushq	%rdx
+	movq	-212(%rbp),%r15
+	movq	%r15,-236(%rbp)
+	pushq	%rdi
+	movq	%r15,%rax
+	movq	%rax,%rdi
+	movq	-236(%rbp),%rdi
 	call	result.accept_ovl1.uni_string$uni_string
 	popq	%rdi
 	popq	%rdx
-	movq	%rax,-228(%rbp)
-.stack_cleanup_724:
+	movq	%rax,-244(%rbp)
+.stack_cleanup_1184:
 	movq	-8(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_725
+	je	.stack_cleanup_1185
 	movq	(%rax),%rcx
 	movq	%rcx,-8(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_724
+	je	.stack_cleanup_1184
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_724
-.stack_cleanup_725:
-	movq	-228(%rbp),%rax
+	jmp	.stack_cleanup_1184
+.stack_cleanup_1185:
+	movq	-244(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_726:
+.stack_cleanup_1186:
 	movq	-8(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_727
+	je	.stack_cleanup_1187
 	movq	(%rax),%rcx
 	movq	%rcx,-8(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_726
+	je	.stack_cleanup_1186
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_726
-.stack_cleanup_727:
+	jmp	.stack_cleanup_1186
+.stack_cleanup_1187:
 	leave
 	ret
 pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___del:
@@ -5229,21 +5361,21 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$272,%rsp
-	movq	$0,-236(%rbp)
-	movq	%rdi,-244(%rbp)
-	movq	%rsi,-252(%rbp)
+	subq	$304,%rsp
+	movq	$0,-268(%rbp)
+	movq	%rdi,-276(%rbp)
+	movq	%rsi,-284(%rbp)
 	movq	$-1,%rbx
-	movq	%rbx,-260(%rbp)
+	movq	%rbx,-292(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%rdi
 	pushq	%rdx
-	movq	-260(%rbp),%r15
+	movq	-292(%rbp),%r15
 	movq	%r15,%rax
 	pushq	%rax
 	pushq	%r14
-	movq	-244(%rbp),%r14
+	movq	-276(%rbp),%r14
 	movq	16(%r14),%r15
 	popq	%r14
 	movq	%r15,%rcx
@@ -5253,14 +5385,14 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rdx
-	movq	-252(%rbp),%r15
+	movq	-284(%rbp),%r15
 	movq	%r15,%rdi
 	cmpq	%rdx,%rdi
 	setbe	%al
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-261(%rbp)
-	movb	-261(%rbp),%al
+	movb	%al,-293(%rbp)
+	movb	-293(%rbp),%al
 	leave
 	ret
 	leave
@@ -5269,57 +5401,68 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$272,%rsp
-	movq	$0,-176(%rbp)
-	movq	%rdi,-184(%rbp)
-	movq	%rsi,-192(%rbp)
+	subq	$304,%rsp
+	movq	$0,-200(%rbp)
+	movq	%rdi,-208(%rbp)
+	movq	%rsi,-216(%rbp)
 	pushq	%r14
-	movq	-184(%rbp),%r14
+	movq	-208(%rbp),%r14
 	movq	$0,%rbx
 	movq	%rbx,0(%r14)
 	popq	%r14
-	movq	-192(%rbp),%r15
+	movq	-216(%rbp),%r15
 	pushq	%r14
-	movq	-184(%rbp),%r14
+	movq	-208(%rbp),%r14
 	movq	%r15,%rbx
 	movq	%rbx,8(%r14)
 	popq	%r14
 	pushq	%rdx
-	movq	$8,-200(%rbp)
+	movq	$8,-224(%rbp)
 	pushq	%rdi
 	movq	$8,%rax
 	movq	%rax,%rdi
-	movq	-200(%rbp),%rdi
+	movq	-224(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	8(%rax),%rdx
+.zero_init_6:
+	cmpq	%rdx,%rcx
+	je	.zero_init_7
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_6
+.zero_init_7:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
+	movq	%rdi,-232(%rbp)
+	movq	-232(%rbp),%rdi
 	call	pub_concurrency$Lock_init
 	popq	%rdx
 	popq	%rdi
 	pushq	%r14
-	movq	-184(%rbp),%r14
+	movq	-208(%rbp),%r14
 	movq	%rax,%rbx
 	movq	%rbx,24(%r14)
 	popq	%r14
 	movl	$1,%ebx
-	movl	%ebx,-204(%rbp)
-	movl	-204(%rbp),%r15d
+	movl	%ebx,-236(%rbp)
+	movl	-236(%rbp),%r15d
 	movl	%r15d,%eax
 	salq	$32,%rax
 	sarq	$32,%rax
 	pushq	%r14
-	movq	-184(%rbp),%r14
+	movq	-208(%rbp),%r14
 	movq	%rax,%rbx
 	movq	%rbx,16(%r14)
 	popq	%r14
-	movq	$0,-212(%rbp)
+	movq	$0,-244(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	movq	$0,%rdx
-	movq	-192(%rbp),%r15
+	movq	-216(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$0,%rdx
 	cmpq	%rdx,%rdi
@@ -5327,34 +5470,34 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lio.printInt_ovl12
+	je	.Lio.printInt_ovl18
 	pushq	%rdx
-	movq	-184(%rbp),%rax
+	movq	-208(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-220(%rbp)
-	movq	-192(%rbp),%r15
-	movq	%r15,-228(%rbp)
+	movq	%rdi,-252(%rbp)
+	movq	-216(%rbp),%r15
+	movq	%r15,-260(%rbp)
 	pushq	%rsi
 	movq	%r15,%rax
 	movq	%rax,%rsi
-	movq	-228(%rbp),%rsi
-	movq	-220(%rbp),%rdi
+	movq	-260(%rbp),%rsi
+	movq	-252(%rbp),%rdi
 	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___validate_capacity
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-229(%rbp)
+	movb	%al,-261(%rbp)
 	pushq	%rdi
 	movb	%al,%dil
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity3,-237(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity9,-269(%rbp)
 	pushq	%rsi
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity3,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity9,%rax
 	movq	%rax,%rsi
-	movb	-229(%rbp),%dil
-	movq	-237(%rbp),%rsi
+	movb	-261(%rbp),%dil
+	movq	-269(%rbp),%rsi
 	call	assert
 	popq	%rsi
 	popq	%rdi
@@ -5362,30 +5505,30 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%r14
-	movq	-184(%rbp),%r14
+	movq	-208(%rbp),%r14
 	movq	16(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdx
-	movq	-192(%rbp),%r15
+	movq	-216(%rbp),%r15
 	movq	%r15,%rdi
 	imul	%rdx,%rdi
 	movq	%rdi,%rax
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-245(%rbp)
+	movq	%rbx,-277(%rbp)
 	pushq	%rdx
-	movq	-245(%rbp),%r15
-	movq	%r15,-253(%rbp)
+	movq	-277(%rbp),%r15
+	movq	%r15,-285(%rbp)
 	pushq	%rdi
 	movq	%r15,%rax
 	movq	%rax,%rdi
-	movq	-253(%rbp),%rdi
+	movq	-285(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
 	pushq	%r14
-	movq	-184(%rbp),%r14
+	movq	-208(%rbp),%r14
 	movq	%rax,%rbx
 	movq	%rbx,0(%r14)
 	popq	%r14
@@ -5394,7 +5537,7 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__
 	pushq	%rdx
 	movq	$0,%rdx
 	pushq	%r14
-	movq	-184(%rbp),%r14
+	movq	-208(%rbp),%r14
 	movq	0(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdi
@@ -5402,85 +5545,96 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__
 	setne	%al
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-254(%rbp)
+	movb	%al,-286(%rbp)
 	pushq	%rdi
 	movb	%al,%dil
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity4,-262(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity10,-294(%rbp)
 	pushq	%rsi
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity4,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity10,%rax
 	movq	%rax,%rsi
-	movb	-254(%rbp),%dil
-	movq	-262(%rbp),%rsi
+	movb	-286(%rbp),%dil
+	movq	-294(%rbp),%rsi
 	call	assert
 	popq	%rsi
 	popq	%rdi
 	popq	%rdx
-.Lio.printInt_ovl12:
-	movq	-184(%rbp),%r15
+.Lio.printInt_ovl18:
+	movq	-208(%rbp),%r15
 	movq	%r15,%rax
-	movq	%rax,-212(%rbp)
-	movq	-212(%rbp),%rax
+	movq	%rax,-244(%rbp)
+	movq	-244(%rbp),%rax
 	leave
 	ret
-	movq	-184(%rbp),%r15
+	movq	-208(%rbp),%r15
 	movq	%r15,%rax
-	movq	%rax,-220(%rbp)
-	movq	-220(%rbp),%rax
+	movq	%rax,-252(%rbp)
+	movq	-252(%rbp),%rax
 	leave
 	ret
 pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___init:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$192,%rsp
-	movq	$0,-128(%rbp)
-	movq	%rdi,-136(%rbp)
-	movq	%rsi,-144(%rbp)
+	subq	$208,%rsp
+	movq	$0,-136(%rbp)
+	movq	%rdi,-144(%rbp)
+	movq	%rsi,-152(%rbp)
 	pushq	%r14
-	movq	-136(%rbp),%r14
+	movq	-144(%rbp),%r14
 	movq	$0,%rbx
 	movq	%rbx,0(%r14)
 	popq	%r14
 	pushq	%r14
-	movq	-136(%rbp),%r14
+	movq	-144(%rbp),%r14
 	movq	$0,%rbx
 	movq	%rbx,8(%r14)
 	popq	%r14
 	pushq	%r14
-	movq	-136(%rbp),%r14
+	movq	-144(%rbp),%r14
 	movq	$0,%rbx
 	movq	%rbx,16(%r14)
 	popq	%r14
 	pushq	%rdx
-	movq	$8,-152(%rbp)
+	movq	$8,-160(%rbp)
 	pushq	%rdi
 	movq	$8,%rax
 	movq	%rax,%rdi
-	movq	-152(%rbp),%rdi
+	movq	-160(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	8(%rax),%rdx
+.zero_init_0:
+	cmpq	%rdx,%rcx
+	je	.zero_init_1
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_0
+.zero_init_1:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
+	movq	%rdi,-168(%rbp)
+	movq	-168(%rbp),%rdi
 	call	pub_concurrency$Lock_init
 	popq	%rdx
 	popq	%rdi
 	pushq	%r14
-	movq	-136(%rbp),%r14
+	movq	-144(%rbp),%r14
 	movq	%rax,%rbx
 	movq	%rbx,24(%r14)
 	popq	%r14
 	pushq	%r14
-	movq	-136(%rbp),%r14
+	movq	-144(%rbp),%r14
 	movq	$0,%rbx
 	movq	%rbx,32(%r14)
 	popq	%r14
-	movq	$0,-160(%rbp)
+	movq	$0,-176(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	movq	$0,%rdx
-	movq	-144(%rbp),%r15
+	movq	-152(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$0,%rdx
 	cmpq	%rdx,%rdi
@@ -5488,62 +5642,73 @@ pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___in
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lio.printInt_ovl10
+	je	.Lio.printInt_ovl12
 	pushq	%r14
-	movq	-136(%rbp),%r14
+	movq	-144(%rbp),%r14
 	movq	$1,%rbx
 	movq	%rbx,8(%r14)
 	popq	%r14
-	jmp	.Lio.printInt_ovl11
-.Lio.printInt_ovl10:
-	movq	$0,-160(%rbp)
-	movq	-144(%rbp),%r15
+	jmp	.Lio.printInt_ovl13
+.Lio.printInt_ovl12:
+	movq	$0,-176(%rbp)
+	movq	-152(%rbp),%r15
 	pushq	%r14
-	movq	-136(%rbp),%r14
+	movq	-144(%rbp),%r14
 	movq	%r15,%rbx
 	movq	%rbx,8(%r14)
 	popq	%r14
-.Lio.printInt_ovl11:
+.Lio.printInt_ovl13:
 	pushq	%rdx
-	movq	$32,-160(%rbp)
+	movq	$32,-176(%rbp)
 	pushq	%rdi
 	movq	$32,%rax
 	movq	%rax,%rdi
-	movq	-160(%rbp),%rdi
+	movq	-176(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	32(%rax),%rdx
+.zero_init_4:
+	cmpq	%rdx,%rcx
+	je	.zero_init_5
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_4
+.zero_init_5:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
+	movq	%rdi,-184(%rbp)
 	pushq	%r14
-	movq	-136(%rbp),%r14
+	movq	-144(%rbp),%r14
 	movq	8(%r14),%r15
 	popq	%r14
-	movq	%r15,-168(%rbp)
+	movq	%r15,-192(%rbp)
 	pushq	%rsi
 	movq	%r15,%rax
 	movq	%rax,%rsi
-	movq	-168(%rbp),%rsi
+	movq	-192(%rbp),%rsi
+	movq	-184(%rbp),%rdi
 	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
 	pushq	%r14
-	movq	-136(%rbp),%r14
+	movq	-144(%rbp),%r14
 	movq	%rax,%rbx
 	movq	%rbx,0(%r14)
 	popq	%r14
-	movq	-136(%rbp),%r15
+	movq	-144(%rbp),%r15
 	movq	%r15,%rax
-	movq	%rax,-176(%rbp)
-	movq	-176(%rbp),%rax
+	movq	%rax,-200(%rbp)
+	movq	-200(%rbp),%rax
 	leave
 	ret
-	movq	-136(%rbp),%r15
+	movq	-144(%rbp),%r15
 	movq	%r15,%rax
-	movq	%rax,-184(%rbp)
-	movq	-184(%rbp),%rax
+	movq	%rax,-208(%rbp)
+	movq	-208(%rbp),%rax
 	leave
 	ret
 pub_Utils$result$result__std__generic__start__bool__std__generic__end___del:
@@ -5558,7 +5723,7 @@ pub_Utils$result$result__std__generic__start__bool__std__generic__end___del:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$1,%eax
-	jne	.match_next_35759f9ef9a3468a9840b32dce2c40f3_Err
+	jne	.match_next_020743a9538443498337676ad6b5b61b_Err
 	movq	$0,-24(%rbp)
 	movq	%rdx,-32(%rbp)
 	movq	-32(%rbp),%rax
@@ -5571,12 +5736,12 @@ pub_Utils$result$result__std__generic__start__bool__std__generic__end___del:
 	call	pub_Utils$Error$Error_del
 	popq	%rdx
 	popq	%rdi
-	jmp	.match_end_35759f9ef9a3468a9840b32dce2c40f3
-.match_next_35759f9ef9a3468a9840b32dce2c40f3_Err:
+	jmp	.match_end_020743a9538443498337676ad6b5b61b
+.match_next_020743a9538443498337676ad6b5b61b_Err:
 	movq	$0,-24(%rbp)
-	jmp	.match_end_35759f9ef9a3468a9840b32dce2c40f3
-.match_arm_35759f9ef9a3468a9840b32dce2c40f3_default:
-.match_end_35759f9ef9a3468a9840b32dce2c40f3:
+	jmp	.match_end_020743a9538443498337676ad6b5b61b
+.match_arm_020743a9538443498337676ad6b5b61b_default:
+.match_end_020743a9538443498337676ad6b5b61b:
 	popq	%rdx
 	pushq	%r14
 	movq	-16(%rbp),%r14
@@ -5589,44 +5754,44 @@ result.accept_ovl3.bool:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$608,%rsp
-	movq	$0,-443(%rbp)
-	movq	%rdi,-451(%rbp)
-	movb	%sil,-452(%rbp)
-	lea	-572(%rbp),%rax
-	lea	-596(%rbp),%rax
-	movq	-443(%rbp),%rcx
+	subq	$624,%rsp
+	movq	$0,-451(%rbp)
+	movq	%rdi,-459(%rbp)
+	movb	%sil,-460(%rbp)
+	lea	-580(%rbp),%rax
+	lea	-604(%rbp),%rax
+	movq	-451(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-572(%rbp),%rcx
+	lea	-580(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-443(%rbp)
-	lea	-572(%rbp),%rax
-	movq	%rax,-604(%rbp)
-	movb	-452(%rbp),%r15b
+	movq	%rax,-451(%rbp)
+	lea	-580(%rbp),%rax
+	movq	%rax,-612(%rbp)
+	movb	-460(%rbp),%r15b
 	pushq	%rdi
 	pushq	%rax
-	movq	-604(%rbp),%rdi
+	movq	-612(%rbp),%rdi
 	movb	%r15b,%al
 	movb	%al,(%rdi)
 	popq	%rax
 	popq	%rdi
 	pushq	%rdi
 	pushq	%rax
-	movq	-604(%rbp),%rdi
+	movq	-612(%rbp),%rdi
 	addq	$40,%rdi
 	movl	$0,%eax
 	movl	%eax,(%rdi)
 	popq	%rax
 	popq	%rdi
-	movq	-604(%rbp),%rax
+	movq	-612(%rbp),%rax
 	pushq	%rsi
 	pushq	%rdi
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-451(%rbp),%rdi
+	movq	-459(%rbp),%rdi
 	movq	$44,%rcx
 L_3675356291270936:
 	movb	(%rsi),%al
@@ -5640,81 +5805,81 @@ L_3675356291270936:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-580(%rbp)
-.stack_cleanup_10:
-	movq	-443(%rbp),%rax
+	movq	$0,-588(%rbp)
+.stack_cleanup_16:
+	movq	-451(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_11
+	je	.stack_cleanup_17
 	movq	(%rax),%rcx
-	movq	%rcx,-443(%rbp)
+	movq	%rcx,-451(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_10
+	je	.stack_cleanup_16
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_10
-.stack_cleanup_11:
-	movq	-451(%rbp),%rax
+	jmp	.stack_cleanup_16
+.stack_cleanup_17:
+	movq	-459(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_12:
-	movq	-443(%rbp),%rax
+.stack_cleanup_18:
+	movq	-451(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_13
+	je	.stack_cleanup_19
 	movq	(%rax),%rcx
-	movq	%rcx,-443(%rbp)
+	movq	%rcx,-451(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_12
+	je	.stack_cleanup_18
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_12
-.stack_cleanup_13:
+	jmp	.stack_cleanup_18
+.stack_cleanup_19:
 	leave
 	ret
 result.reject_ovl5.bool:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$944,%rsp
-	movq	$0,-746(%rbp)
-	movq	%rdi,-754(%rbp)
-	movq	%rsi,-762(%rbp)
-	lea	-890(%rbp),%rax
-	lea	-914(%rbp),%rax
-	movq	-746(%rbp),%rcx
+	subq	$1040,%rsp
+	movq	$0,-850(%rbp)
+	movq	%rdi,-858(%rbp)
+	movq	%rsi,-866(%rbp)
+	lea	-994(%rbp),%rax
+	lea	-1018(%rbp),%rax
+	movq	-850(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-890(%rbp),%rcx
+	lea	-994(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-746(%rbp)
-	lea	-890(%rbp),%rax
-	movq	%rax,-922(%rbp)
-	movq	-762(%rbp),%r15
-	movq	%r15,-930(%rbp)
+	movq	%rax,-850(%rbp)
+	lea	-994(%rbp),%rax
+	movq	%rax,-1026(%rbp)
+	movq	-866(%rbp),%r15
+	movq	%r15,-1034(%rbp)
 	pushq	%rdi
 	pushq	%rsi
 	pushq	%rdx
-	movq	-930(%rbp),%rdi
-	movq	-922(%rbp),%rsi
+	movq	-1034(%rbp),%rdi
+	movq	-1026(%rbp),%rsi
 	call	pub_Utils$Error$Error___transfer_to__
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
 	pushq	%rdi
 	pushq	%rax
-	movq	-922(%rbp),%rdi
+	movq	-1026(%rbp),%rdi
 	addq	$40,%rdi
 	movl	$1,%eax
 	movl	%eax,(%rdi)
 	popq	%rax
 	popq	%rdi
-	movq	-922(%rbp),%rax
+	movq	-1026(%rbp),%rax
 	pushq	%rsi
 	pushq	%rdi
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-754(%rbp),%rdi
+	movq	-858(%rbp),%rdi
 	movq	$44,%rcx
 L_2897361293194784:
 	movb	(%rsi),%al
@@ -5728,62 +5893,62 @@ L_2897361293194784:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-898(%rbp)
-.stack_cleanup_37:
-	movq	-746(%rbp),%rax
+	movq	$0,-1002(%rbp)
+.stack_cleanup_67:
+	movq	-850(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_38
+	je	.stack_cleanup_68
 	movq	(%rax),%rcx
-	movq	%rcx,-746(%rbp)
+	movq	%rcx,-850(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_37
+	je	.stack_cleanup_67
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_37
-.stack_cleanup_38:
-	movq	-754(%rbp),%rax
+	jmp	.stack_cleanup_67
+.stack_cleanup_68:
+	movq	-858(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_39:
-	movq	-746(%rbp),%rax
+.stack_cleanup_69:
+	movq	-850(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_40
+	je	.stack_cleanup_70
 	movq	(%rax),%rcx
-	movq	%rcx,-746(%rbp)
+	movq	%rcx,-850(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_39
+	je	.stack_cleanup_69
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_39
-.stack_cleanup_40:
+	jmp	.stack_cleanup_69
+.stack_cleanup_70:
 	leave
 	ret
 result.reject_ovl6.bool:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$1040,%rsp
-	movq	$0,-854(%rbp)
-	movq	%rdi,-862(%rbp)
-	movq	%rsi,-870(%rbp)
-	lea	-998(%rbp),%rax
-	lea	-1022(%rbp),%rax
-	movq	-854(%rbp),%rcx
+	subq	$1168,%rsp
+	movq	$0,-974(%rbp)
+	movq	%rdi,-982(%rbp)
+	movq	%rsi,-990(%rbp)
+	lea	-1118(%rbp),%rax
+	lea	-1142(%rbp),%rax
+	movq	-974(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-998(%rbp),%rcx
+	lea	-1118(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-854(%rbp)
-	lea	-998(%rbp),%rax
-	movq	%rax,-1030(%rbp)
-	movq	-870(%rbp),%r15
-	movq	%r15,-1038(%rbp)
+	movq	%rax,-974(%rbp)
+	lea	-1118(%rbp),%rax
+	movq	%rax,-1150(%rbp)
+	movq	-990(%rbp),%r15
+	movq	%r15,-1158(%rbp)
 	pushq	%rdi
 	pushq	%rsi
 	pushq	%rdx
-	movq	-1038(%rbp),%rdi
-	movq	-1030(%rbp),%rsi
+	movq	-1158(%rbp),%rdi
+	movq	-1150(%rbp),%rsi
 	call	pub_Utils$Error$Error___transfer_to__
 	popq	%rdx
 	popq	%rsi
@@ -5791,26 +5956,26 @@ result.reject_ovl6.bool:
 	pushq	%rdi
 	pushq	%rsi
 	pushq	%rdx
-	movq	-1038(%rbp),%rdi
+	movq	-1158(%rbp),%rdi
 	call	af_free
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
 	pushq	%rdi
 	pushq	%rax
-	movq	-1030(%rbp),%rdi
+	movq	-1150(%rbp),%rdi
 	addq	$40,%rdi
 	movl	$1,%eax
 	movl	%eax,(%rdi)
 	popq	%rax
 	popq	%rdi
-	movq	-1030(%rbp),%rax
+	movq	-1150(%rbp),%rax
 	pushq	%rsi
 	pushq	%rdi
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-862(%rbp),%rdi
+	movq	-982(%rbp),%rdi
 	movq	$44,%rcx
 L_5036106320615547:
 	movb	(%rsi),%al
@@ -5824,146 +5989,168 @@ L_5036106320615547:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-1006(%rbp)
-.stack_cleanup_44:
-	movq	-854(%rbp),%rax
+	movq	$0,-1126(%rbp)
+.stack_cleanup_78:
+	movq	-974(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_45
+	je	.stack_cleanup_79
 	movq	(%rax),%rcx
-	movq	%rcx,-854(%rbp)
+	movq	%rcx,-974(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_44
+	je	.stack_cleanup_78
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_44
-.stack_cleanup_45:
-	movq	-862(%rbp),%rax
+	jmp	.stack_cleanup_78
+.stack_cleanup_79:
+	movq	-982(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_46:
-	movq	-854(%rbp),%rax
+.stack_cleanup_80:
+	movq	-974(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_47
+	je	.stack_cleanup_81
 	movq	(%rax),%rcx
-	movq	%rcx,-854(%rbp)
+	movq	%rcx,-974(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_46
+	je	.stack_cleanup_80
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_46
-.stack_cleanup_47:
+	jmp	.stack_cleanup_80
+.stack_cleanup_81:
 	leave
 	ret
 pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___grow:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$1392,%rsp
-	movq	$0,-702(%rbp)
-	movq	%rdi,-710(%rbp)
-	movq	%rsi,-718(%rbp)
-	movq	%rdx,-726(%rbp)
+	subq	$1536,%rsp
+	movq	$0,-710(%rbp)
+	movq	%rdi,-718(%rbp)
+	movq	%rsi,-726(%rbp)
+	movq	%rdx,-734(%rbp)
 	pushq	%r14
-	movq	-718(%rbp),%r14
+	movq	-726(%rbp),%r14
 	movq	24(%r14),%rax
 	popq	%r14
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-734(%rbp)
-	lea	-742(%rbp),%rax
-	movq	%rax,-774(%rbp)
-	lea	-766(%rbp),%rax
-	movq	-702(%rbp),%rcx
+	movq	%rdi,-742(%rbp)
+	lea	-750(%rbp),%rax
+	movq	%rax,-782(%rbp)
+	lea	-774(%rbp),%rax
+	movq	-710(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-742(%rbp),%rcx
+	lea	-750(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-702(%rbp)
-	lea	-742(%rbp),%rax
-	movq	-734(%rbp),%rsi
-	movq	-774(%rbp),%rdi
+	movq	%rax,-710(%rbp)
+	lea	-750(%rbp),%rax
+	movq	-742(%rbp),%rsi
+	movq	-782(%rbp),%rdi
 	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-782(%rbp)
-	movq	$0,-790(%rbp)
+	movq	%rbx,-790(%rbp)
+	movq	$0,-798(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%r14
-	movq	-718(%rbp),%r14
+	movq	-726(%rbp),%r14
 	movq	8(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdx
-	movq	-726(%rbp),%r15
+	movq	-734(%rbp),%r15
 	movq	%r15,%rdi
 	cmpq	%rdx,%rdi
 	setb	%al
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.accept_ovl3.bool61
+	je	.Lresult.accept_ovl3.bool99
 	pushq	%rdx
-	lea	-1294(%rbp),%rax
-	movq	%rax,-1326(%rbp)
-	lea	-1318(%rbp),%rax
-	movq	-790(%rbp),%rcx
+	lea	-1414(%rbp),%rax
+	movq	%rax,-1446(%rbp)
+	lea	-1438(%rbp),%rax
+	movq	-798(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-1294(%rbp),%rcx
+	lea	-1414(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-790(%rbp)
-	lea	-1294(%rbp),%rax
+	movq	%rax,-798(%rbp)
+	lea	-1414(%rbp),%rax
 	pushq	%rdx
-	movq	$40,-1334(%rbp)
+	movq	$40,-1454(%rbp)
 	pushq	%rdi
 	movq	$40,%rax
 	movq	%rax,%rdi
-	movq	-1334(%rbp),%rdi
+	movq	-1454(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	40(%rax),%rdx
+.zero_init_149:
+	cmpq	%rdx,%rcx
+	je	.zero_init_150
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_149
+.zero_init_150:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
+	movq	%rdi,-1462(%rbp)
 	pushq	%rdx
-	movq	$20,-1342(%rbp)
+	movq	$20,-1470(%rbp)
 	pushq	%rdi
 	movq	$20,%rax
 	movq	%rax,%rdi
-	movq	-1342(%rbp),%rdi
+	movq	-1470(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	20(%rax),%rdx
+.zero_init_153:
+	cmpq	%rdx,%rcx
+	je	.zero_init_154
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_153
+.zero_init_154:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow85,-1350(%rbp)
+	movq	%rdi,-1478(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow155,-1486(%rbp)
 	pushq	%rsi
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow85,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow155,%rax
 	movq	%rax,%rsi
-	movq	-1350(%rbp),%rsi
+	movq	-1486(%rbp),%rsi
+	movq	-1478(%rbp),%rdi
 	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1358(%rbp)
+	movq	%rax,-1494(%rbp)
 	pushq	%rsi
 	movq	%rax,%rsi
-	movq	-1358(%rbp),%rsi
+	movq	-1494(%rbp),%rsi
+	movq	-1462(%rbp),%rdi
 	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1366(%rbp)
+	movq	%rax,-1502(%rbp)
 	pushq	%rsi
 	movq	%rax,%rsi
-	movq	-1366(%rbp),%rsi
-	movq	-1326(%rbp),%rdi
+	movq	-1502(%rbp),%rsi
+	movq	-1446(%rbp),%rdi
 	call	result.reject_ovl6.bool
 	popq	%rsi
 	popq	%rdx
@@ -5972,7 +6159,7 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-710(%rbp),%rdi
+	movq	-718(%rbp),%rdi
 	movq	$44,%rcx
 L_6649504871727226:
 	movb	(%rsi),%al
@@ -5986,81 +6173,81 @@ L_6649504871727226:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-1302(%rbp)
-.stack_cleanup_86:
-	movq	-790(%rbp),%rax
+	movq	$0,-1422(%rbp)
+.stack_cleanup_156:
+	movq	-798(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_87
+	je	.stack_cleanup_157
 	movq	(%rax),%rcx
-	movq	%rcx,-790(%rbp)
+	movq	%rcx,-798(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_86
+	je	.stack_cleanup_156
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_86
-.stack_cleanup_87:
-.stack_cleanup_88:
-	movq	-702(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_89
-	movq	(%rax),%rcx
-	movq	%rcx,-702(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_88
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_88
-.stack_cleanup_89:
+	jmp	.stack_cleanup_156
+.stack_cleanup_157:
+.stack_cleanup_158:
 	movq	-710(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_159
+	movq	(%rax),%rcx
+	movq	%rcx,-710(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_158
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_158
+.stack_cleanup_159:
+	movq	-718(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_90:
-	movq	-790(%rbp),%rax
+.stack_cleanup_160:
+	movq	-798(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_91
+	je	.stack_cleanup_161
 	movq	(%rax),%rcx
-	movq	%rcx,-790(%rbp)
+	movq	%rcx,-798(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_90
+	je	.stack_cleanup_160
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_90
-.stack_cleanup_91:
-.Lresult.accept_ovl3.bool61:
-	movq	$0,-790(%rbp)
+	jmp	.stack_cleanup_160
+.stack_cleanup_161:
+.Lresult.accept_ovl3.bool99:
+	movq	$0,-798(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%r14
-	movq	-718(%rbp),%r14
+	movq	-726(%rbp),%r14
 	movq	8(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdx
-	movq	-726(%rbp),%r15
+	movq	-734(%rbp),%r15
 	movq	%r15,%rdi
 	cmpq	%rdx,%rdi
 	sete	%al
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.reject_ovl6.bool92
+	je	.Lresult.reject_ovl6.bool162
 	pushq	%rdx
-	lea	-911(%rbp),%rax
-	movq	%rax,-943(%rbp)
-	lea	-935(%rbp),%rax
-	movq	-790(%rbp),%rcx
+	lea	-919(%rbp),%rax
+	movq	%rax,-951(%rbp)
+	lea	-943(%rbp),%rax
+	movq	-798(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-911(%rbp),%rcx
+	lea	-919(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-790(%rbp)
-	lea	-911(%rbp),%rax
-	movb	$1,-944(%rbp)
+	movq	%rax,-798(%rbp)
+	lea	-919(%rbp),%rax
+	movb	$1,-952(%rbp)
 	pushq	%rsi
 	movb	$1,%al
 	movb	%al,%sil
-	movb	-944(%rbp),%sil
-	movq	-943(%rbp),%rdi
+	movb	-952(%rbp),%sil
+	movq	-951(%rbp),%rdi
 	call	result.accept_ovl3.bool
 	popq	%rsi
 	popq	%rdx
@@ -6069,7 +6256,7 @@ L_6649504871727226:
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-710(%rbp),%rdi
+	movq	-718(%rbp),%rdi
 	movq	$44,%rcx
 L_1061594909177115:
 	movb	(%rsi),%al
@@ -6083,61 +6270,61 @@ L_1061594909177115:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-919(%rbp)
-.stack_cleanup_93:
-	movq	-790(%rbp),%rax
+	movq	$0,-927(%rbp)
+.stack_cleanup_163:
+	movq	-798(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_94
+	je	.stack_cleanup_164
 	movq	(%rax),%rcx
-	movq	%rcx,-790(%rbp)
+	movq	%rcx,-798(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_93
+	je	.stack_cleanup_163
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_93
-.stack_cleanup_94:
-.stack_cleanup_95:
-	movq	-702(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_96
-	movq	(%rax),%rcx
-	movq	%rcx,-702(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_95
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_95
-.stack_cleanup_96:
+	jmp	.stack_cleanup_163
+.stack_cleanup_164:
+.stack_cleanup_165:
 	movq	-710(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_166
+	movq	(%rax),%rcx
+	movq	%rcx,-710(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_165
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_165
+.stack_cleanup_166:
+	movq	-718(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_97:
-	movq	-790(%rbp),%rax
+.stack_cleanup_167:
+	movq	-798(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_98
+	je	.stack_cleanup_168
 	movq	(%rax),%rcx
-	movq	%rcx,-790(%rbp)
+	movq	%rcx,-798(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_97
+	je	.stack_cleanup_167
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_97
-.stack_cleanup_98:
-.Lresult.reject_ovl6.bool92:
-	movq	$0,-790(%rbp)
-	movq	-718(%rbp),%rax
+	jmp	.stack_cleanup_167
+.stack_cleanup_168:
+.Lresult.reject_ovl6.bool162:
+	movq	$0,-798(%rbp)
+	movq	-726(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-798(%rbp)
-	movq	-726(%rbp),%r15
-	movq	%r15,-806(%rbp)
+	movq	%rdi,-806(%rbp)
+	movq	-734(%rbp),%r15
+	movq	%r15,-814(%rbp)
 	pushq	%rsi
 	movq	%r15,%rax
 	movq	%rax,%rsi
-	movq	-806(%rbp),%rsi
-	movq	-798(%rbp),%rdi
+	movq	-814(%rbp),%rsi
+	movq	-806(%rbp),%rdi
 	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___validate_capacity
 	popq	%rsi
 	popq	%rdx
@@ -6145,65 +6332,87 @@ L_1061594909177115:
 	movzbl	%al,%eax
 	xorb	$1,%al
 	cmpb	$0,%al
-	je	.Lresult.accept_ovl3.bool99
+	je	.Lresult.accept_ovl3.bool169
 	pushq	%rdx
-	lea	-1310(%rbp),%rax
-	movq	%rax,-1342(%rbp)
-	lea	-1334(%rbp),%rax
-	movq	-790(%rbp),%rcx
+	lea	-1430(%rbp),%rax
+	movq	%rax,-1462(%rbp)
+	lea	-1454(%rbp),%rax
+	movq	-798(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-1310(%rbp),%rcx
+	lea	-1430(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-790(%rbp)
-	lea	-1310(%rbp),%rax
+	movq	%rax,-798(%rbp)
+	lea	-1430(%rbp),%rax
 	pushq	%rdx
-	movq	$40,-1350(%rbp)
+	movq	$40,-1470(%rbp)
 	pushq	%rdi
 	movq	$40,%rax
 	movq	%rax,%rdi
-	movq	-1350(%rbp),%rdi
+	movq	-1470(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	40(%rax),%rdx
+.zero_init_219:
+	cmpq	%rdx,%rcx
+	je	.zero_init_220
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_219
+.zero_init_220:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
+	movq	%rdi,-1478(%rbp)
 	pushq	%rdx
-	movq	$20,-1358(%rbp)
+	movq	$20,-1486(%rbp)
 	pushq	%rdi
 	movq	$20,%rax
 	movq	%rax,%rdi
-	movq	-1358(%rbp),%rdi
+	movq	-1486(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	20(%rax),%rdx
+.zero_init_223:
+	cmpq	%rdx,%rcx
+	je	.zero_init_224
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_223
+.zero_init_224:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow123,-1366(%rbp)
+	movq	%rdi,-1494(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow225,-1502(%rbp)
 	pushq	%rsi
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow123,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow225,%rax
 	movq	%rax,%rsi
-	movq	-1366(%rbp),%rsi
+	movq	-1502(%rbp),%rsi
+	movq	-1494(%rbp),%rdi
 	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1374(%rbp)
+	movq	%rax,-1510(%rbp)
 	pushq	%rsi
 	movq	%rax,%rsi
-	movq	-1374(%rbp),%rsi
+	movq	-1510(%rbp),%rsi
+	movq	-1478(%rbp),%rdi
 	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1382(%rbp)
+	movq	%rax,-1518(%rbp)
 	pushq	%rsi
 	movq	%rax,%rsi
-	movq	-1382(%rbp),%rsi
-	movq	-1342(%rbp),%rdi
+	movq	-1518(%rbp),%rsi
+	movq	-1462(%rbp),%rdi
 	call	result.reject_ovl6.bool
 	popq	%rsi
 	popq	%rdx
@@ -6212,7 +6421,7 @@ L_1061594909177115:
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-710(%rbp),%rdi
+	movq	-718(%rbp),%rdi
 	movq	$44,%rcx
 L_9776736563948129:
 	movb	(%rsi),%al
@@ -6226,144 +6435,166 @@ L_9776736563948129:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-1318(%rbp)
-.stack_cleanup_124:
-	movq	-790(%rbp),%rax
+	movq	$0,-1438(%rbp)
+.stack_cleanup_226:
+	movq	-798(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_125
+	je	.stack_cleanup_227
 	movq	(%rax),%rcx
-	movq	%rcx,-790(%rbp)
+	movq	%rcx,-798(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_124
+	je	.stack_cleanup_226
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_124
-.stack_cleanup_125:
-.stack_cleanup_126:
-	movq	-702(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_127
-	movq	(%rax),%rcx
-	movq	%rcx,-702(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_126
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_126
-.stack_cleanup_127:
+	jmp	.stack_cleanup_226
+.stack_cleanup_227:
+.stack_cleanup_228:
 	movq	-710(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_229
+	movq	(%rax),%rcx
+	movq	%rcx,-710(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_228
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_228
+.stack_cleanup_229:
+	movq	-718(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_128:
-	movq	-790(%rbp),%rax
+.stack_cleanup_230:
+	movq	-798(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_129
+	je	.stack_cleanup_231
 	movq	(%rax),%rcx
-	movq	%rcx,-790(%rbp)
+	movq	%rcx,-798(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_128
+	je	.stack_cleanup_230
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_128
-.stack_cleanup_129:
-.Lresult.accept_ovl3.bool99:
+	jmp	.stack_cleanup_230
+.stack_cleanup_231:
+.Lresult.accept_ovl3.bool169:
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%r14
-	movq	-718(%rbp),%r14
+	movq	-726(%rbp),%r14
 	movq	16(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdx
-	movq	-726(%rbp),%r15
+	movq	-734(%rbp),%r15
 	movq	%r15,%rdi
 	imul	%rdx,%rdi
 	movq	%rdi,%rax
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-790(%rbp)
+	movq	%rbx,-798(%rbp)
 	pushq	%rdx
-	movq	-790(%rbp),%r15
-	movq	%r15,-798(%rbp)
+	movq	-798(%rbp),%r15
+	movq	%r15,-806(%rbp)
 	pushq	%rdi
 	movq	%r15,%rax
 	movq	%rax,%rdi
-	movq	-798(%rbp),%rdi
+	movq	-806(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
 	movq	%rax,%rbx
-	movq	%rbx,-806(%rbp)
-	movq	$0,-814(%rbp)
+	movq	%rbx,-814(%rbp)
+	movq	$0,-822(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	movq	$0,%rdx
-	movq	-806(%rbp),%r15
+	movq	-814(%rbp),%r15
 	movq	%r15,%rdi
 	cmpq	%rdx,%rdi
 	sete	%al
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.reject_ovl6.bool130
+	je	.Lresult.reject_ovl6.bool232
 	pushq	%rdx
-	lea	-1318(%rbp),%rax
-	movq	%rax,-1350(%rbp)
-	lea	-1342(%rbp),%rax
-	movq	-814(%rbp),%rcx
+	lea	-1438(%rbp),%rax
+	movq	%rax,-1470(%rbp)
+	lea	-1462(%rbp),%rax
+	movq	-822(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-1318(%rbp),%rcx
+	lea	-1438(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-814(%rbp)
-	lea	-1318(%rbp),%rax
+	movq	%rax,-822(%rbp)
+	lea	-1438(%rbp),%rax
 	pushq	%rdx
-	movq	$40,-1358(%rbp)
+	movq	$40,-1478(%rbp)
 	pushq	%rdi
 	movq	$40,%rax
 	movq	%rax,%rdi
-	movq	-1358(%rbp),%rdi
+	movq	-1478(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	40(%rax),%rdx
+.zero_init_282:
+	cmpq	%rdx,%rcx
+	je	.zero_init_283
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_282
+.zero_init_283:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
+	movq	%rdi,-1486(%rbp)
 	pushq	%rdx
-	movq	$20,-1366(%rbp)
+	movq	$20,-1494(%rbp)
 	pushq	%rdi
 	movq	$20,%rax
 	movq	%rax,%rdi
-	movq	-1366(%rbp),%rdi
+	movq	-1494(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	20(%rax),%rdx
+.zero_init_286:
+	cmpq	%rdx,%rcx
+	je	.zero_init_287
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_286
+.zero_init_287:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow154,-1374(%rbp)
+	movq	%rdi,-1502(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow288,-1510(%rbp)
 	pushq	%rsi
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow154,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow288,%rax
 	movq	%rax,%rsi
-	movq	-1374(%rbp),%rsi
+	movq	-1510(%rbp),%rsi
+	movq	-1502(%rbp),%rdi
 	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1382(%rbp)
+	movq	%rax,-1518(%rbp)
 	pushq	%rsi
 	movq	%rax,%rsi
-	movq	-1382(%rbp),%rsi
+	movq	-1518(%rbp),%rsi
+	movq	-1486(%rbp),%rdi
 	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1390(%rbp)
+	movq	%rax,-1526(%rbp)
 	pushq	%rsi
 	movq	%rax,%rsi
-	movq	-1390(%rbp),%rsi
-	movq	-1350(%rbp),%rdi
+	movq	-1526(%rbp),%rsi
+	movq	-1470(%rbp),%rdi
 	call	result.reject_ovl6.bool
 	popq	%rsi
 	popq	%rdx
@@ -6372,7 +6603,7 @@ L_9776736563948129:
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-710(%rbp),%rdi
+	movq	-718(%rbp),%rdi
 	movq	$44,%rcx
 L_3908850963856115:
 	movb	(%rsi),%al
@@ -6386,53 +6617,53 @@ L_3908850963856115:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-1326(%rbp)
-.stack_cleanup_155:
-	movq	-814(%rbp),%rax
+	movq	$0,-1446(%rbp)
+.stack_cleanup_289:
+	movq	-822(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_156
+	je	.stack_cleanup_290
 	movq	(%rax),%rcx
-	movq	%rcx,-814(%rbp)
+	movq	%rcx,-822(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_155
+	je	.stack_cleanup_289
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_155
-.stack_cleanup_156:
-.stack_cleanup_157:
-	movq	-702(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_158
-	movq	(%rax),%rcx
-	movq	%rcx,-702(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_157
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_157
-.stack_cleanup_158:
+	jmp	.stack_cleanup_289
+.stack_cleanup_290:
+.stack_cleanup_291:
 	movq	-710(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_292
+	movq	(%rax),%rcx
+	movq	%rcx,-710(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_291
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_291
+.stack_cleanup_292:
+	movq	-718(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_159:
-	movq	-814(%rbp),%rax
+.stack_cleanup_293:
+	movq	-822(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_160
+	je	.stack_cleanup_294
 	movq	(%rax),%rcx
-	movq	%rcx,-814(%rbp)
+	movq	%rcx,-822(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_159
+	je	.stack_cleanup_293
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_159
-.stack_cleanup_160:
-.Lresult.reject_ovl6.bool130:
-	movq	$0,-814(%rbp)
+	jmp	.stack_cleanup_293
+.stack_cleanup_294:
+.Lresult.reject_ovl6.bool232:
+	movq	$0,-822(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	movq	$0,%rdx
 	pushq	%r14
-	movq	-718(%rbp),%r14
+	movq	-726(%rbp),%r14
 	movq	0(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdi
@@ -6441,30 +6672,30 @@ L_3908850963856115:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.reject_ovl6.bool161
+	je	.Lresult.reject_ovl6.bool295
 	pushq	%rdx
-	movq	-806(%rbp),%r15
-	movq	%r15,-822(%rbp)
+	movq	-814(%rbp),%r15
+	movq	%r15,-830(%rbp)
 	pushq	%rdi
 	movq	%r15,%rax
 	movq	%rax,%rdi
 	pushq	%r14
-	movq	-718(%rbp),%r14
+	movq	-726(%rbp),%r14
 	movq	0(%r14),%r15
 	popq	%r14
-	movq	%r15,-830(%rbp)
+	movq	%r15,-838(%rbp)
 	pushq	%rsi
 	movq	%r15,%rax
 	movq	%rax,%rsi
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%r14
-	movq	-718(%rbp),%r14
+	movq	-726(%rbp),%r14
 	movq	16(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdx
 	pushq	%r14
-	movq	-718(%rbp),%r14
+	movq	-726(%rbp),%r14
 	movq	8(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdi
@@ -6472,12 +6703,12 @@ L_3908850963856115:
 	movq	%rdi,%rax
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-838(%rbp)
+	movq	%rax,-846(%rbp)
 	pushq	%rdx
 	movq	%rax,%rdx
-	movq	-822(%rbp),%rdi
-	movq	-830(%rbp),%rsi
-	movq	-838(%rbp),%rdx
+	movq	-830(%rbp),%rdi
+	movq	-838(%rbp),%rsi
+	movq	-846(%rbp),%rdx
 	call	af_memcpy
 	popq	%rdx
 	popq	%rsi
@@ -6485,48 +6716,48 @@ L_3908850963856115:
 	popq	%rdx
 	pushq	%rdx
 	pushq	%r14
-	movq	-718(%rbp),%r14
+	movq	-726(%rbp),%r14
 	movq	0(%r14),%r15
 	popq	%r14
-	movq	%r15,-846(%rbp)
+	movq	%r15,-854(%rbp)
 	pushq	%rdi
 	movq	%r15,%rax
 	movq	%rax,%rdi
-	movq	-846(%rbp),%rdi
+	movq	-854(%rbp),%rdi
 	call	af_free
 	popq	%rdi
 	popq	%rdx
-.Lresult.reject_ovl6.bool161:
-	movq	-806(%rbp),%r15
+.Lresult.reject_ovl6.bool295:
+	movq	-814(%rbp),%r15
 	pushq	%r14
-	movq	-718(%rbp),%r14
+	movq	-726(%rbp),%r14
 	movq	%r15,%rbx
 	movq	%rbx,0(%r14)
 	popq	%r14
-	movq	-726(%rbp),%r15
+	movq	-734(%rbp),%r15
 	pushq	%r14
-	movq	-718(%rbp),%r14
+	movq	-726(%rbp),%r14
 	movq	%r15,%rbx
 	movq	%rbx,8(%r14)
 	popq	%r14
 	pushq	%rdx
-	lea	-927(%rbp),%rax
-	movq	%rax,-959(%rbp)
-	lea	-951(%rbp),%rax
-	movq	-702(%rbp),%rcx
+	lea	-935(%rbp),%rax
+	movq	%rax,-967(%rbp)
+	lea	-959(%rbp),%rax
+	movq	-710(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-927(%rbp),%rcx
+	lea	-935(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-702(%rbp)
-	lea	-927(%rbp),%rax
-	movb	$1,-960(%rbp)
+	movq	%rax,-710(%rbp)
+	lea	-935(%rbp),%rax
+	movb	$1,-968(%rbp)
 	pushq	%rsi
 	movb	$1,%al
 	movb	%al,%sil
-	movb	-960(%rbp),%sil
-	movq	-959(%rbp),%rdi
+	movb	-968(%rbp),%sil
+	movq	-967(%rbp),%rdi
 	call	result.accept_ovl3.bool
 	popq	%rsi
 	popq	%rdx
@@ -6535,7 +6766,7 @@ L_3908850963856115:
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-710(%rbp),%rdi
+	movq	-718(%rbp),%rdi
 	movq	$44,%rcx
 L_9848103044447631:
 	movb	(%rsi),%al
@@ -6549,34 +6780,34 @@ L_9848103044447631:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-935(%rbp)
-.stack_cleanup_162:
-	movq	-702(%rbp),%rax
+	movq	$0,-943(%rbp)
+.stack_cleanup_296:
+	movq	-710(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_163
+	je	.stack_cleanup_297
 	movq	(%rax),%rcx
-	movq	%rcx,-702(%rbp)
+	movq	%rcx,-710(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_162
+	je	.stack_cleanup_296
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_162
-.stack_cleanup_163:
-	movq	-710(%rbp),%rax
+	jmp	.stack_cleanup_296
+.stack_cleanup_297:
+	movq	-718(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_164:
-	movq	-702(%rbp),%rax
+.stack_cleanup_298:
+	movq	-710(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_165
+	je	.stack_cleanup_299
 	movq	(%rax),%rcx
-	movq	%rcx,-702(%rbp)
+	movq	%rcx,-710(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_164
+	je	.stack_cleanup_298
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_164
-.stack_cleanup_165:
+	jmp	.stack_cleanup_298
+.stack_cleanup_299:
 	leave
 	ret
 pub_Utils$result$result__std__generic__start__bool__std__generic__end___isOk:
@@ -6584,33 +6815,33 @@ pub_Utils$result$result__std__generic__start__bool__std__generic__end___isOk:
 	movq	%rsp,%rbp
 	pushq	%rbx
 	subq	$752,%rsp
-	movq	$0,-726(%rbp)
-	movq	%rdi,-734(%rbp)
-	movq	-734(%rbp),%r15
+	movq	$0,-734(%rbp)
+	movq	%rdi,-742(%rbp)
+	movq	-742(%rbp),%r15
 	pushq	%rdx
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_e3498656c42342de9f3193de5e61f63a_Ok
-	movq	$0,-742(%rbp)
+	jne	.match_next_c32177039c874f57a84d5076df4447a2_Ok
+	movq	$0,-750(%rbp)
 	movb	$1,%al
-	movb	%al,-743(%rbp)
-	movb	-743(%rbp),%al
+	movb	%al,-751(%rbp)
+	movb	-751(%rbp),%al
 	leave
 	ret
-	jmp	.match_end_e3498656c42342de9f3193de5e61f63a
-.match_next_e3498656c42342de9f3193de5e61f63a_Ok:
+	jmp	.match_end_c32177039c874f57a84d5076df4447a2
+.match_next_c32177039c874f57a84d5076df4447a2_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_e3498656c42342de9f3193de5e61f63a_Err
-	movq	$0,-742(%rbp)
+	jne	.match_next_c32177039c874f57a84d5076df4447a2_Err
+	movq	$0,-750(%rbp)
 	movb	$0,%al
-	movb	%al,-743(%rbp)
-	movb	-743(%rbp),%al
+	movb	%al,-751(%rbp)
+	movb	-751(%rbp),%al
 	leave
 	ret
-	jmp	.match_end_e3498656c42342de9f3193de5e61f63a
-.match_next_e3498656c42342de9f3193de5e61f63a_Err:
-.match_end_e3498656c42342de9f3193de5e61f63a:
+	jmp	.match_end_c32177039c874f57a84d5076df4447a2
+.match_next_c32177039c874f57a84d5076df4447a2_Err:
+.match_end_c32177039c874f57a84d5076df4447a2:
 	popq	%rdx
 	leave
 	ret
@@ -6618,45 +6849,45 @@ pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___re
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$768,%rsp
-	movq	$0,-578(%rbp)
-	movq	%rdi,-586(%rbp)
-	movq	%rsi,-594(%rbp)
-	movq	%rdx,-602(%rbp)
-	movq	$0,-610(%rbp)
+	subq	$784,%rsp
+	movq	$0,-586(%rbp)
+	movq	%rdi,-594(%rbp)
+	movq	%rsi,-602(%rbp)
+	movq	%rdx,-610(%rbp)
+	movq	$0,-618(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%r14
-	movq	-594(%rbp),%r14
+	movq	-602(%rbp),%r14
 	movq	8(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdx
-	movq	-602(%rbp),%r15
+	movq	-610(%rbp),%r15
 	movq	%r15,%rdi
 	cmpq	%rdx,%rdi
 	setbe	%al
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.reject_ovl6.bool56
+	je	.Lresult.reject_ovl6.bool94
 	pushq	%rdx
-	lea	-731(%rbp),%rax
-	movq	%rax,-763(%rbp)
-	lea	-755(%rbp),%rax
-	movq	-610(%rbp),%rcx
+	lea	-739(%rbp),%rax
+	movq	%rax,-771(%rbp)
+	lea	-763(%rbp),%rax
+	movq	-618(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-731(%rbp),%rcx
+	lea	-739(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-610(%rbp)
-	lea	-731(%rbp),%rax
-	movb	$1,-764(%rbp)
+	movq	%rax,-618(%rbp)
+	lea	-739(%rbp),%rax
+	movb	$1,-772(%rbp)
 	pushq	%rsi
 	movb	$1,%al
 	movb	%al,%sil
-	movb	-764(%rbp),%sil
-	movq	-763(%rbp),%rdi
+	movb	-772(%rbp),%sil
+	movq	-771(%rbp),%rdi
 	call	result.accept_ovl3.bool
 	popq	%rsi
 	popq	%rdx
@@ -6665,7 +6896,7 @@ pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___re
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-586(%rbp),%rdi
+	movq	-594(%rbp),%rdi
 	movq	$44,%rcx
 L_7868843149206892:
 	movb	(%rsi),%al
@@ -6679,97 +6910,97 @@ L_7868843149206892:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-739(%rbp)
-.stack_cleanup_57:
-	movq	-610(%rbp),%rax
+	movq	$0,-747(%rbp)
+.stack_cleanup_95:
+	movq	-618(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_58
+	je	.stack_cleanup_96
 	movq	(%rax),%rcx
-	movq	%rcx,-610(%rbp)
+	movq	%rcx,-618(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_57
+	je	.stack_cleanup_95
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_57
-.stack_cleanup_58:
-	movq	-586(%rbp),%rax
+	jmp	.stack_cleanup_95
+.stack_cleanup_96:
+	movq	-594(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_59:
-	movq	-610(%rbp),%rax
+.stack_cleanup_97:
+	movq	-618(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_60
+	je	.stack_cleanup_98
 	movq	(%rax),%rcx
-	movq	%rcx,-610(%rbp)
+	movq	%rcx,-618(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_59
+	je	.stack_cleanup_97
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_59
-.stack_cleanup_60:
-.Lresult.reject_ovl6.bool56:
+	jmp	.stack_cleanup_97
+.stack_cleanup_98:
+.Lresult.reject_ovl6.bool94:
 	pushq	%r14
-	movq	-594(%rbp),%r14
+	movq	-602(%rbp),%r14
 	movq	0(%r14),%rax
 	popq	%r14
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-610(%rbp)
-	lea	-654(%rbp),%rax
-	movq	%rax,-686(%rbp)
-	lea	-678(%rbp),%rax
-	movq	-578(%rbp),%rcx
+	movq	%rdi,-618(%rbp)
+	lea	-662(%rbp),%rax
+	movq	%rax,-694(%rbp)
+	lea	-686(%rbp),%rax
+	movq	-586(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-654(%rbp),%rcx
+	lea	-662(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-578(%rbp)
-	lea	-654(%rbp),%rax
-	movq	-602(%rbp),%r15
-	movq	%r15,-694(%rbp)
+	movq	%rax,-586(%rbp)
+	lea	-662(%rbp),%rax
+	movq	-610(%rbp),%r15
+	movq	%r15,-702(%rbp)
 	pushq	%rdx
 	movq	%r15,%rax
 	movq	%rax,%rdx
-	movq	-694(%rbp),%rdx
-	movq	-610(%rbp),%rsi
-	movq	-686(%rbp),%rdi
+	movq	-702(%rbp),%rdx
+	movq	-618(%rbp),%rsi
+	movq	-694(%rbp),%rdi
 	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___grow
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-702(%rbp)
-	movq	$0,-710(%rbp)
-	movq	-702(%rbp),%rax
+	movq	%rbx,-710(%rbp)
+	movq	$0,-718(%rbp)
+	movq	-710(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-718(%rbp)
-	movq	-718(%rbp),%rdi
+	movq	%rdi,-726(%rbp)
+	movq	-726(%rbp),%rdi
 	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___isOk
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.accept_ovl3.bool166
-	movq	-602(%rbp),%r15
+	je	.Lresult.accept_ovl3.bool300
+	movq	-610(%rbp),%r15
 	pushq	%r14
-	movq	-594(%rbp),%r14
+	movq	-602(%rbp),%r14
 	movq	%r15,%rbx
 	movq	%rbx,8(%r14)
 	popq	%r14
-.Lresult.accept_ovl3.bool166:
-	movq	-702(%rbp),%r15
+.Lresult.accept_ovl3.bool300:
+	movq	-710(%rbp),%r15
 	movq	%r15,%rax
 	pushq	%rsi
 	pushq	%rdi
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-586(%rbp),%rdi
+	movq	-594(%rbp),%rdi
 	movq	$44,%rcx
 L_7596217857418597:
 	movb	(%rsi),%al
@@ -6783,54 +7014,54 @@ L_7596217857418597:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-662(%rbp)
-.stack_cleanup_167:
-	movq	-578(%rbp),%rax
+	movq	$0,-670(%rbp)
+.stack_cleanup_301:
+	movq	-586(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_168
+	je	.stack_cleanup_302
 	movq	(%rax),%rcx
-	movq	%rcx,-578(%rbp)
+	movq	%rcx,-586(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_167
+	je	.stack_cleanup_301
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_167
-.stack_cleanup_168:
-	movq	-586(%rbp),%rax
+	jmp	.stack_cleanup_301
+.stack_cleanup_302:
+	movq	-594(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_169:
-	movq	-578(%rbp),%rax
+.stack_cleanup_303:
+	movq	-586(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_170
+	je	.stack_cleanup_304
 	movq	(%rax),%rcx
-	movq	%rcx,-578(%rbp)
+	movq	%rcx,-586(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_169
+	je	.stack_cleanup_303
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_169
-.stack_cleanup_170:
+	jmp	.stack_cleanup_303
+.stack_cleanup_304:
 	leave
 	ret
 pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___make_room:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$976,%rsp
-	movq	$0,-334(%rbp)
-	movq	%rdi,-342(%rbp)
-	movq	%rsi,-350(%rbp)
-	movq	$0,-358(%rbp)
+	subq	$1104,%rsp
+	movq	$0,-342(%rbp)
+	movq	%rdi,-350(%rbp)
+	movq	%rsi,-358(%rbp)
+	movq	$0,-366(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%r14
-	movq	-350(%rbp),%r14
+	movq	-358(%rbp),%r14
 	movq	8(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdx
 	pushq	%r14
-	movq	-350(%rbp),%r14
+	movq	-358(%rbp),%r14
 	movq	16(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdi
@@ -6839,25 +7070,25 @@ pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___ma
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lio.printInt_ovl19
+	je	.Lio.printInt_ovl115
 	pushq	%rdx
-	lea	-479(%rbp),%rax
-	movq	%rax,-511(%rbp)
-	lea	-503(%rbp),%rax
-	movq	-358(%rbp),%rcx
+	lea	-487(%rbp),%rax
+	movq	%rax,-519(%rbp)
+	lea	-511(%rbp),%rax
+	movq	-366(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-479(%rbp),%rcx
+	lea	-487(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-358(%rbp)
-	lea	-479(%rbp),%rax
-	movb	$1,-512(%rbp)
+	movq	%rax,-366(%rbp)
+	lea	-487(%rbp),%rax
+	movb	$1,-520(%rbp)
 	pushq	%rsi
 	movb	$1,%al
 	movb	%al,%sil
-	movb	-512(%rbp),%sil
-	movq	-511(%rbp),%rdi
+	movb	-520(%rbp),%sil
+	movq	-519(%rbp),%rdi
 	call	result.accept_ovl3.bool
 	popq	%rsi
 	popq	%rdx
@@ -6866,7 +7097,7 @@ pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___ma
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-342(%rbp),%rdi
+	movq	-350(%rbp),%rdi
 	movq	$44,%rcx
 L_0626187920237592:
 	movb	(%rsi),%al
@@ -6880,51 +7111,51 @@ L_0626187920237592:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-487(%rbp)
-.stack_cleanup_14:
-	movq	-358(%rbp),%rax
+	movq	$0,-495(%rbp)
+.stack_cleanup_20:
+	movq	-366(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_15
+	je	.stack_cleanup_21
 	movq	(%rax),%rcx
-	movq	%rcx,-358(%rbp)
+	movq	%rcx,-366(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_14
+	je	.stack_cleanup_20
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_14
-.stack_cleanup_15:
-	movq	-342(%rbp),%rax
+	jmp	.stack_cleanup_20
+.stack_cleanup_21:
+	movq	-350(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_16:
-	movq	-358(%rbp),%rax
+.stack_cleanup_22:
+	movq	-366(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_17
+	je	.stack_cleanup_23
 	movq	(%rax),%rcx
-	movq	%rcx,-358(%rbp)
+	movq	%rcx,-366(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_16
+	je	.stack_cleanup_22
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_16
-.stack_cleanup_17:
-.Lio.printInt_ovl19:
+	jmp	.stack_cleanup_22
+.stack_cleanup_23:
+.Lio.printInt_ovl115:
 	movl	$1,%ebx
-	movl	%ebx,-354(%rbp)
+	movl	%ebx,-362(%rbp)
 	movq	$-1,%rbx
-	movq	%rbx,-362(%rbp)
-	movl	-354(%rbp),%r15d
+	movq	%rbx,-370(%rbp)
+	movl	-362(%rbp),%r15d
 	movl	%r15d,%eax
 	salq	$32,%rax
 	sarq	$32,%rax
 	movq	%rax,%rbx
-	movq	%rbx,-370(%rbp)
+	movq	%rbx,-378(%rbp)
 	pushq	%rdi
 	pushq	%rdx
-	movq	-362(%rbp),%r15
+	movq	-370(%rbp),%r15
 	movq	%r15,%rax
 	pushq	%rax
-	movq	-370(%rbp),%r15
+	movq	-378(%rbp),%r15
 	movq	%r15,%rcx
 	popq	%rax
 	xor	%rdx,%rdx
@@ -6932,14 +7163,14 @@ L_0626187920237592:
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-378(%rbp)
-	movq	$0,-386(%rbp)
+	movq	%rbx,-386(%rbp)
+	movq	$0,-394(%rbp)
 	pushq	%rdi
 	pushq	%rdx
-	movq	-378(%rbp),%r15
+	movq	-386(%rbp),%r15
 	movq	%r15,%rdx
 	pushq	%r14
-	movq	-350(%rbp),%r14
+	movq	-358(%rbp),%r14
 	movq	8(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdi
@@ -6948,65 +7179,87 @@ L_0626187920237592:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.accept_ovl3.bool18
+	je	.Lresult.accept_ovl3.bool24
 	pushq	%rdx
-	lea	-890(%rbp),%rax
-	movq	%rax,-922(%rbp)
-	lea	-914(%rbp),%rax
-	movq	-386(%rbp),%rcx
+	lea	-1010(%rbp),%rax
+	movq	%rax,-1042(%rbp)
+	lea	-1034(%rbp),%rax
+	movq	-394(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-890(%rbp),%rcx
+	lea	-1010(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-386(%rbp)
-	lea	-890(%rbp),%rax
+	movq	%rax,-394(%rbp)
+	lea	-1010(%rbp),%rax
 	pushq	%rdx
-	movq	$40,-930(%rbp)
+	movq	$40,-1050(%rbp)
 	pushq	%rdi
 	movq	$40,%rax
 	movq	%rax,%rdi
-	movq	-930(%rbp),%rdi
+	movq	-1050(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	40(%rax),%rdx
+.zero_init_82:
+	cmpq	%rdx,%rcx
+	je	.zero_init_83
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_82
+.zero_init_83:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
+	movq	%rdi,-1058(%rbp)
 	pushq	%rdx
-	movq	$20,-938(%rbp)
+	movq	$20,-1066(%rbp)
 	pushq	%rdi
 	movq	$20,%rax
 	movq	%rax,%rdi
-	movq	-938(%rbp),%rdi
+	movq	-1066(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	20(%rax),%rdx
+.zero_init_86:
+	cmpq	%rdx,%rcx
+	je	.zero_init_87
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_86
+.zero_init_87:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.make_room50,-946(%rbp)
+	movq	%rdi,-1074(%rbp)
+	movq	$.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.make_room88,-1082(%rbp)
 	pushq	%rsi
-	movq	$.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.make_room50,%rax
+	movq	$.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.make_room88,%rax
 	movq	%rax,%rsi
-	movq	-946(%rbp),%rsi
+	movq	-1082(%rbp),%rsi
+	movq	-1074(%rbp),%rdi
 	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-954(%rbp)
+	movq	%rax,-1090(%rbp)
 	pushq	%rsi
 	movq	%rax,%rsi
-	movq	-954(%rbp),%rsi
+	movq	-1090(%rbp),%rsi
+	movq	-1058(%rbp),%rdi
 	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-962(%rbp)
+	movq	%rax,-1098(%rbp)
 	pushq	%rsi
 	movq	%rax,%rsi
-	movq	-962(%rbp),%rsi
-	movq	-922(%rbp),%rdi
+	movq	-1098(%rbp),%rsi
+	movq	-1042(%rbp),%rdi
 	call	result.reject_ovl6.bool
 	popq	%rsi
 	popq	%rdx
@@ -7015,7 +7268,7 @@ L_0626187920237592:
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-342(%rbp),%rdi
+	movq	-350(%rbp),%rdi
 	movq	$44,%rcx
 L_6569374525474430:
 	movb	(%rsi),%al
@@ -7029,44 +7282,44 @@ L_6569374525474430:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-898(%rbp)
-.stack_cleanup_51:
-	movq	-386(%rbp),%rax
+	movq	$0,-1018(%rbp)
+.stack_cleanup_89:
+	movq	-394(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_52
+	je	.stack_cleanup_90
 	movq	(%rax),%rcx
-	movq	%rcx,-386(%rbp)
+	movq	%rcx,-394(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_51
+	je	.stack_cleanup_89
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_51
-.stack_cleanup_52:
-	movq	-342(%rbp),%rax
+	jmp	.stack_cleanup_89
+.stack_cleanup_90:
+	movq	-350(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_53:
-	movq	-386(%rbp),%rax
+.stack_cleanup_91:
+	movq	-394(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_54
+	je	.stack_cleanup_92
 	movq	(%rax),%rcx
-	movq	%rcx,-386(%rbp)
+	movq	%rcx,-394(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_53
+	je	.stack_cleanup_91
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_53
-.stack_cleanup_54:
-.Lresult.accept_ovl3.bool18:
-	movq	-378(%rbp),%r15
+	jmp	.stack_cleanup_91
+.stack_cleanup_92:
+.Lresult.accept_ovl3.bool24:
+	movq	-386(%rbp),%r15
 	movq	%r15,%rbx
-	movq	%rbx,-386(%rbp)
-	movq	$0,-394(%rbp)
+	movq	%rbx,-394(%rbp)
+	movq	$0,-402(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%rdi
 	pushq	%rdx
-	movq	-378(%rbp),%r15
+	movq	-386(%rbp),%r15
 	movq	%r15,%rax
 	pushq	%rax
 	movq	$2,%rcx
@@ -7077,7 +7330,7 @@ L_6569374525474430:
 	popq	%rdi
 	movq	%rax,%rdx
 	pushq	%r14
-	movq	-350(%rbp),%r14
+	movq	-358(%rbp),%r14
 	movq	8(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdi
@@ -7086,12 +7339,12 @@ L_6569374525474430:
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.reject_ovl6.bool55
+	je	.Lresult.reject_ovl6.bool93
 	pushq	%rdi
 	pushq	%rdx
 	movq	$2,%rdx
 	pushq	%r14
-	movq	-350(%rbp),%r14
+	movq	-358(%rbp),%r14
 	movq	8(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdi
@@ -7101,33 +7354,33 @@ L_6569374525474430:
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-386(%rbp)
-.Lresult.reject_ovl6.bool55:
-	movq	-350(%rbp),%rax
+	movq	%rbx,-394(%rbp)
+.Lresult.reject_ovl6.bool93:
+	movq	-358(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-486(%rbp)
-	lea	-530(%rbp),%rax
-	movq	%rax,-562(%rbp)
-	lea	-554(%rbp),%rax
-	movq	-334(%rbp),%rcx
+	movq	%rdi,-494(%rbp)
+	lea	-538(%rbp),%rax
+	movq	%rax,-570(%rbp)
+	lea	-562(%rbp),%rax
+	movq	-342(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-530(%rbp),%rcx
+	lea	-538(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-334(%rbp)
-	lea	-530(%rbp),%rax
-	movq	-386(%rbp),%r15
-	movq	%r15,-570(%rbp)
+	movq	%rax,-342(%rbp)
+	lea	-538(%rbp),%rax
+	movq	-394(%rbp),%r15
+	movq	%r15,-578(%rbp)
 	pushq	%rdx
 	movq	%r15,%rax
 	movq	%rax,%rdx
-	movq	-570(%rbp),%rdx
-	movq	-486(%rbp),%rsi
-	movq	-562(%rbp),%rdi
+	movq	-578(%rbp),%rdx
+	movq	-494(%rbp),%rsi
+	movq	-570(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___reserve
 	popq	%rdx
 	popq	%rdx
@@ -7137,7 +7390,7 @@ L_6569374525474430:
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-342(%rbp),%rdi
+	movq	-350(%rbp),%rdi
 	movq	$44,%rcx
 L_5388318964333860:
 	movb	(%rsi),%al
@@ -7151,78 +7404,78 @@ L_5388318964333860:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-538(%rbp)
-.stack_cleanup_171:
-	movq	-334(%rbp),%rax
+	movq	$0,-546(%rbp)
+.stack_cleanup_305:
+	movq	-342(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_172
+	je	.stack_cleanup_306
 	movq	(%rax),%rcx
-	movq	%rcx,-334(%rbp)
+	movq	%rcx,-342(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_171
+	je	.stack_cleanup_305
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_171
-.stack_cleanup_172:
-	movq	-342(%rbp),%rax
+	jmp	.stack_cleanup_305
+.stack_cleanup_306:
+	movq	-350(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_173:
-	movq	-334(%rbp),%rax
+.stack_cleanup_307:
+	movq	-342(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_174
+	je	.stack_cleanup_308
 	movq	(%rax),%rcx
-	movq	%rcx,-334(%rbp)
+	movq	%rcx,-342(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_173
+	je	.stack_cleanup_307
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_173
-.stack_cleanup_174:
+	jmp	.stack_cleanup_307
+.stack_cleanup_308:
 	leave
 	ret
 pub_Utils$result$result__std__generic__start__bool__std__generic__end___expect:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$400,%rsp
-	movq	$0,-358(%rbp)
-	movq	%rdi,-366(%rbp)
-	movq	%rsi,-374(%rbp)
-	movq	-366(%rbp),%r15
+	subq	$416,%rsp
+	movq	$0,-366(%rbp)
+	movq	%rdi,-374(%rbp)
+	movq	%rsi,-382(%rbp)
+	movq	-374(%rbp),%r15
 	pushq	%rdx
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_348109f3cb534cb29a9fea3da3393de0_Ok
-	movq	$0,-382(%rbp)
+	jne	.match_next_d8cf5ff201d94084a7e3436e1a7fc312_Ok
+	movq	$0,-390(%rbp)
 	movq	(%rdx),%rax
-	movb	%al,-383(%rbp)
-	movb	-383(%rbp),%r15b
+	movb	%al,-391(%rbp)
+	movb	-391(%rbp),%r15b
 	movb	%r15b,%al
-	movb	%al,-384(%rbp)
-	movb	-384(%rbp),%al
+	movb	%al,-392(%rbp)
+	movb	-392(%rbp),%al
 	leave
 	ret
-	jmp	.match_end_348109f3cb534cb29a9fea3da3393de0
-.match_next_348109f3cb534cb29a9fea3da3393de0_Ok:
+	jmp	.match_end_d8cf5ff201d94084a7e3436e1a7fc312
+.match_next_d8cf5ff201d94084a7e3436e1a7fc312_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_348109f3cb534cb29a9fea3da3393de0_Err
-	movq	$0,-382(%rbp)
-	movq	%rdx,-390(%rbp)
+	jne	.match_next_d8cf5ff201d94084a7e3436e1a7fc312_Err
+	movq	$0,-390(%rbp)
+	movq	%rdx,-398(%rbp)
 	pushq	%rdx
-	movq	-374(%rbp),%r15
-	movq	%r15,-398(%rbp)
+	movq	-382(%rbp),%r15
+	movq	%r15,-406(%rbp)
 	pushq	%rdi
 	movq	%r15,%rax
 	movq	%rax,%rdi
-	movq	-398(%rbp),%rdi
+	movq	-406(%rbp),%rdi
 	call	panic
 	popq	%rdi
 	popq	%rdx
-	jmp	.match_end_348109f3cb534cb29a9fea3da3393de0
-.match_next_348109f3cb534cb29a9fea3da3393de0_Err:
-.match_end_348109f3cb534cb29a9fea3da3393de0:
+	jmp	.match_end_d8cf5ff201d94084a7e3436e1a7fc312
+.match_next_d8cf5ff201d94084a7e3436e1a7fc312_Err:
+.match_end_d8cf5ff201d94084a7e3436e1a7fc312:
 	popq	%rdx
 	leave
 	ret
@@ -7238,7 +7491,7 @@ pub_Utils$result$result__std__generic__start__adr__std__generic__end___del:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$1,%eax
-	jne	.match_next_2952437bb4fe4730997cf0c711ccbbde_Err
+	jne	.match_next_042fb16f31884d3fb4f41dd159016012_Err
 	movq	$0,-24(%rbp)
 	movq	%rdx,-32(%rbp)
 	movq	-32(%rbp),%rax
@@ -7251,12 +7504,12 @@ pub_Utils$result$result__std__generic__start__adr__std__generic__end___del:
 	call	pub_Utils$Error$Error_del
 	popq	%rdx
 	popq	%rdi
-	jmp	.match_end_2952437bb4fe4730997cf0c711ccbbde
-.match_next_2952437bb4fe4730997cf0c711ccbbde_Err:
+	jmp	.match_end_042fb16f31884d3fb4f41dd159016012
+.match_next_042fb16f31884d3fb4f41dd159016012_Err:
 	movq	$0,-24(%rbp)
-	jmp	.match_end_2952437bb4fe4730997cf0c711ccbbde
-.match_arm_2952437bb4fe4730997cf0c711ccbbde_default:
-.match_end_2952437bb4fe4730997cf0c711ccbbde:
+	jmp	.match_end_042fb16f31884d3fb4f41dd159016012
+.match_arm_042fb16f31884d3fb4f41dd159016012_default:
+.match_end_042fb16f31884d3fb4f41dd159016012:
 	popq	%rdx
 	pushq	%r14
 	movq	-16(%rbp),%r14
@@ -7269,47 +7522,47 @@ result.reject_ovl5.adr:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$1232,%rsp
-	movq	$0,-1033(%rbp)
-	movq	%rdi,-1041(%rbp)
-	movq	%rsi,-1049(%rbp)
-	lea	-1177(%rbp),%rax
-	lea	-1201(%rbp),%rax
-	movq	-1033(%rbp),%rcx
+	subq	$1328,%rsp
+	movq	$0,-1137(%rbp)
+	movq	%rdi,-1145(%rbp)
+	movq	%rsi,-1153(%rbp)
+	lea	-1281(%rbp),%rax
+	lea	-1305(%rbp),%rax
+	movq	-1137(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-1177(%rbp),%rcx
+	lea	-1281(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-1033(%rbp)
-	lea	-1177(%rbp),%rax
-	movq	%rax,-1209(%rbp)
-	movq	-1049(%rbp),%r15
-	movq	%r15,-1217(%rbp)
+	movq	%rax,-1137(%rbp)
+	lea	-1281(%rbp),%rax
+	movq	%rax,-1313(%rbp)
+	movq	-1153(%rbp),%r15
+	movq	%r15,-1321(%rbp)
 	pushq	%rdi
 	pushq	%rsi
 	pushq	%rdx
-	movq	-1217(%rbp),%rdi
-	movq	-1209(%rbp),%rsi
+	movq	-1321(%rbp),%rdi
+	movq	-1313(%rbp),%rsi
 	call	pub_Utils$Error$Error___transfer_to__
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
 	pushq	%rdi
 	pushq	%rax
-	movq	-1209(%rbp),%rdi
+	movq	-1313(%rbp),%rdi
 	addq	$40,%rdi
 	movl	$1,%eax
 	movl	%eax,(%rdi)
 	popq	%rax
 	popq	%rdi
-	movq	-1209(%rbp),%rax
+	movq	-1313(%rbp),%rax
 	pushq	%rsi
 	pushq	%rdi
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-1041(%rbp),%rdi
+	movq	-1145(%rbp),%rdi
 	movq	$44,%rcx
 L_4888977643030925:
 	movb	(%rsi),%al
@@ -7323,62 +7576,62 @@ L_4888977643030925:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-1185(%rbp)
-.stack_cleanup_195:
-	movq	-1033(%rbp),%rax
+	movq	$0,-1289(%rbp)
+.stack_cleanup_353:
+	movq	-1137(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_196
+	je	.stack_cleanup_354
 	movq	(%rax),%rcx
-	movq	%rcx,-1033(%rbp)
+	movq	%rcx,-1137(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_195
+	je	.stack_cleanup_353
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_195
-.stack_cleanup_196:
-	movq	-1041(%rbp),%rax
+	jmp	.stack_cleanup_353
+.stack_cleanup_354:
+	movq	-1145(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_197:
-	movq	-1033(%rbp),%rax
+.stack_cleanup_355:
+	movq	-1137(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_198
+	je	.stack_cleanup_356
 	movq	(%rax),%rcx
-	movq	%rcx,-1033(%rbp)
+	movq	%rcx,-1137(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_197
+	je	.stack_cleanup_355
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_197
-.stack_cleanup_198:
+	jmp	.stack_cleanup_355
+.stack_cleanup_356:
 	leave
 	ret
 result.reject_ovl6.adr:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$1328,%rsp
-	movq	$0,-1141(%rbp)
-	movq	%rdi,-1149(%rbp)
-	movq	%rsi,-1157(%rbp)
-	lea	-1285(%rbp),%rax
-	lea	-1309(%rbp),%rax
-	movq	-1141(%rbp),%rcx
+	subq	$1456,%rsp
+	movq	$0,-1261(%rbp)
+	movq	%rdi,-1269(%rbp)
+	movq	%rsi,-1277(%rbp)
+	lea	-1405(%rbp),%rax
+	lea	-1429(%rbp),%rax
+	movq	-1261(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-1285(%rbp),%rcx
+	lea	-1405(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-1141(%rbp)
-	lea	-1285(%rbp),%rax
-	movq	%rax,-1317(%rbp)
-	movq	-1157(%rbp),%r15
-	movq	%r15,-1325(%rbp)
+	movq	%rax,-1261(%rbp)
+	lea	-1405(%rbp),%rax
+	movq	%rax,-1437(%rbp)
+	movq	-1277(%rbp),%r15
+	movq	%r15,-1445(%rbp)
 	pushq	%rdi
 	pushq	%rsi
 	pushq	%rdx
-	movq	-1325(%rbp),%rdi
-	movq	-1317(%rbp),%rsi
+	movq	-1445(%rbp),%rdi
+	movq	-1437(%rbp),%rsi
 	call	pub_Utils$Error$Error___transfer_to__
 	popq	%rdx
 	popq	%rsi
@@ -7386,26 +7639,26 @@ result.reject_ovl6.adr:
 	pushq	%rdi
 	pushq	%rsi
 	pushq	%rdx
-	movq	-1325(%rbp),%rdi
+	movq	-1445(%rbp),%rdi
 	call	af_free
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
 	pushq	%rdi
 	pushq	%rax
-	movq	-1317(%rbp),%rdi
+	movq	-1437(%rbp),%rdi
 	addq	$40,%rdi
 	movl	$1,%eax
 	movl	%eax,(%rdi)
 	popq	%rax
 	popq	%rdi
-	movq	-1317(%rbp),%rax
+	movq	-1437(%rbp),%rax
 	pushq	%rsi
 	pushq	%rdi
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-1149(%rbp),%rdi
+	movq	-1269(%rbp),%rdi
 	movq	$44,%rcx
 L_4059469224775481:
 	movb	(%rsi),%al
@@ -7419,78 +7672,78 @@ L_4059469224775481:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-1293(%rbp)
-.stack_cleanup_202:
-	movq	-1141(%rbp),%rax
+	movq	$0,-1413(%rbp)
+.stack_cleanup_364:
+	movq	-1261(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_203
+	je	.stack_cleanup_365
 	movq	(%rax),%rcx
-	movq	%rcx,-1141(%rbp)
+	movq	%rcx,-1261(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_202
+	je	.stack_cleanup_364
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_202
-.stack_cleanup_203:
-	movq	-1149(%rbp),%rax
+	jmp	.stack_cleanup_364
+.stack_cleanup_365:
+	movq	-1269(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_204:
-	movq	-1141(%rbp),%rax
+.stack_cleanup_366:
+	movq	-1261(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_205
+	je	.stack_cleanup_367
 	movq	(%rax),%rcx
-	movq	%rcx,-1141(%rbp)
+	movq	%rcx,-1261(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_204
+	je	.stack_cleanup_366
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_204
-.stack_cleanup_205:
+	jmp	.stack_cleanup_366
+.stack_cleanup_367:
 	leave
 	ret
 result.accept_ovl3.adr:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$1264,%rsp
-	movq	$0,-757(%rbp)
-	movq	%rdi,-765(%rbp)
-	movq	%rsi,-773(%rbp)
-	lea	-893(%rbp),%rax
-	lea	-917(%rbp),%rax
-	movq	-757(%rbp),%rcx
+	subq	$1392,%rsp
+	movq	$0,-765(%rbp)
+	movq	%rdi,-773(%rbp)
+	movq	%rsi,-781(%rbp)
+	lea	-901(%rbp),%rax
+	lea	-925(%rbp),%rax
+	movq	-765(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-893(%rbp),%rcx
+	lea	-901(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-757(%rbp)
-	lea	-893(%rbp),%rax
-	movq	%rax,-925(%rbp)
-	movq	-773(%rbp),%r15
+	movq	%rax,-765(%rbp)
+	lea	-901(%rbp),%rax
+	movq	%rax,-933(%rbp)
+	movq	-781(%rbp),%r15
 	pushq	%rdi
 	pushq	%rax
-	movq	-925(%rbp),%rdi
+	movq	-933(%rbp),%rdi
 	movq	%r15,%rax
 	movq	%rax,(%rdi)
 	popq	%rax
 	popq	%rdi
 	pushq	%rdi
 	pushq	%rax
-	movq	-925(%rbp),%rdi
+	movq	-933(%rbp),%rdi
 	addq	$40,%rdi
 	movl	$0,%eax
 	movl	%eax,(%rdi)
 	popq	%rax
 	popq	%rdi
-	movq	-925(%rbp),%rax
+	movq	-933(%rbp),%rax
 	pushq	%rsi
 	pushq	%rdi
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-765(%rbp),%rdi
+	movq	-773(%rbp),%rdi
 	movq	$44,%rcx
 L_0646258628472406:
 	movb	(%rsi),%al
@@ -7504,119 +7757,141 @@ L_0646258628472406:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-901(%rbp)
-.stack_cleanup_213:
-	movq	-757(%rbp),%rax
+	movq	$0,-909(%rbp)
+.stack_cleanup_379:
+	movq	-765(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_214
+	je	.stack_cleanup_380
 	movq	(%rax),%rcx
-	movq	%rcx,-757(%rbp)
+	movq	%rcx,-765(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_213
+	je	.stack_cleanup_379
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_213
-.stack_cleanup_214:
-	movq	-765(%rbp),%rax
+	jmp	.stack_cleanup_379
+.stack_cleanup_380:
+	movq	-773(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_215:
-	movq	-757(%rbp),%rax
+.stack_cleanup_381:
+	movq	-765(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_216
+	je	.stack_cleanup_382
 	movq	(%rax),%rcx
-	movq	%rcx,-757(%rbp)
+	movq	%rcx,-765(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_215
+	je	.stack_cleanup_381
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_215
-.stack_cleanup_216:
+	jmp	.stack_cleanup_381
+.stack_cleanup_382:
 	leave
 	ret
 pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___address:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$1264,%rsp
-	movq	$0,-641(%rbp)
-	movq	%rdi,-649(%rbp)
-	movq	%rsi,-657(%rbp)
-	movq	%rdx,-665(%rbp)
-	movq	$0,-673(%rbp)
+	subq	$1392,%rsp
+	movq	$0,-649(%rbp)
+	movq	%rdi,-657(%rbp)
+	movq	%rsi,-665(%rbp)
+	movq	%rdx,-673(%rbp)
+	movq	$0,-681(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%r14
-	movq	-657(%rbp),%r14
+	movq	-665(%rbp),%r14
 	movq	8(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdx
-	movq	-665(%rbp),%r15
+	movq	-673(%rbp),%r15
 	movq	%r15,%rdi
 	cmpq	%rdx,%rdi
 	setae	%al
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lresult.accept_ovl3.bool176
+	je	.Lresult.accept_ovl3.bool310
 	pushq	%rdx
-	lea	-1177(%rbp),%rax
-	movq	%rax,-1209(%rbp)
-	lea	-1201(%rbp),%rax
-	movq	-673(%rbp),%rcx
+	lea	-1297(%rbp),%rax
+	movq	%rax,-1329(%rbp)
+	lea	-1321(%rbp),%rax
+	movq	-681(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-1177(%rbp),%rcx
+	lea	-1297(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-673(%rbp)
-	lea	-1177(%rbp),%rax
+	movq	%rax,-681(%rbp)
+	lea	-1297(%rbp),%rax
 	pushq	%rdx
-	movq	$40,-1217(%rbp)
+	movq	$40,-1337(%rbp)
 	pushq	%rdi
 	movq	$40,%rax
 	movq	%rax,%rdi
-	movq	-1217(%rbp),%rdi
+	movq	-1337(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	40(%rax),%rdx
+.zero_init_368:
+	cmpq	%rdx,%rcx
+	je	.zero_init_369
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_368
+.zero_init_369:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
+	movq	%rdi,-1345(%rbp)
 	pushq	%rdx
-	movq	$20,-1225(%rbp)
+	movq	$20,-1353(%rbp)
 	pushq	%rdi
 	movq	$20,%rax
 	movq	%rax,%rdi
-	movq	-1225(%rbp),%rdi
+	movq	-1353(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	20(%rax),%rdx
+.zero_init_372:
+	cmpq	%rdx,%rcx
+	je	.zero_init_373
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_372
+.zero_init_373:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.address208,-1233(%rbp)
+	movq	%rdi,-1361(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.address374,-1369(%rbp)
 	pushq	%rsi
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.address208,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.address374,%rax
 	movq	%rax,%rsi
-	movq	-1233(%rbp),%rsi
+	movq	-1369(%rbp),%rsi
+	movq	-1361(%rbp),%rdi
 	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1241(%rbp)
+	movq	%rax,-1377(%rbp)
 	pushq	%rsi
 	movq	%rax,%rsi
-	movq	-1241(%rbp),%rsi
+	movq	-1377(%rbp),%rsi
+	movq	-1345(%rbp),%rdi
 	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1249(%rbp)
+	movq	%rax,-1385(%rbp)
 	pushq	%rsi
 	movq	%rax,%rsi
-	movq	-1249(%rbp),%rsi
-	movq	-1209(%rbp),%rdi
+	movq	-1385(%rbp),%rsi
+	movq	-1329(%rbp),%rdi
 	call	result.reject_ovl6.adr
 	popq	%rsi
 	popq	%rdx
@@ -7625,7 +7900,7 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-649(%rbp),%rdi
+	movq	-657(%rbp),%rdi
 	movq	$44,%rcx
 L_2893680210511085:
 	movb	(%rsi),%al
@@ -7639,57 +7914,57 @@ L_2893680210511085:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-1185(%rbp)
-.stack_cleanup_209:
-	movq	-673(%rbp),%rax
+	movq	$0,-1305(%rbp)
+.stack_cleanup_375:
+	movq	-681(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_210
+	je	.stack_cleanup_376
 	movq	(%rax),%rcx
-	movq	%rcx,-673(%rbp)
+	movq	%rcx,-681(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_209
+	je	.stack_cleanup_375
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_209
-.stack_cleanup_210:
-	movq	-649(%rbp),%rax
+	jmp	.stack_cleanup_375
+.stack_cleanup_376:
+	movq	-657(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_211:
-	movq	-673(%rbp),%rax
+.stack_cleanup_377:
+	movq	-681(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_212
+	je	.stack_cleanup_378
 	movq	(%rax),%rcx
-	movq	%rcx,-673(%rbp)
+	movq	%rcx,-681(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_211
+	je	.stack_cleanup_377
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_211
-.stack_cleanup_212:
-.Lresult.accept_ovl3.bool176:
+	jmp	.stack_cleanup_377
+.stack_cleanup_378:
+.Lresult.accept_ovl3.bool310:
 	pushq	%rdx
-	lea	-793(%rbp),%rax
-	movq	%rax,-825(%rbp)
-	lea	-817(%rbp),%rax
-	movq	-641(%rbp),%rcx
+	lea	-801(%rbp),%rax
+	movq	%rax,-833(%rbp)
+	lea	-825(%rbp),%rax
+	movq	-649(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-793(%rbp),%rcx
+	lea	-801(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-641(%rbp)
-	lea	-793(%rbp),%rax
+	movq	%rax,-649(%rbp)
+	lea	-801(%rbp),%rax
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%r14
-	movq	-657(%rbp),%r14
+	movq	-665(%rbp),%r14
 	movq	16(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdx
-	movq	-665(%rbp),%r15
+	movq	-673(%rbp),%r15
 	movq	%r15,%rdi
 	imul	%rdx,%rdi
 	movq	%rdi,%rax
@@ -7697,7 +7972,7 @@ L_2893680210511085:
 	popq	%rdi
 	movq	%rax,%rdx
 	pushq	%r14
-	movq	-657(%rbp),%r14
+	movq	-665(%rbp),%r14
 	movq	0(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdi
@@ -7705,11 +7980,11 @@ L_2893680210511085:
 	movq	%rdi,%rax
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-833(%rbp)
+	movq	%rax,-841(%rbp)
 	pushq	%rsi
 	movq	%rax,%rsi
-	movq	-833(%rbp),%rsi
-	movq	-825(%rbp),%rdi
+	movq	-841(%rbp),%rsi
+	movq	-833(%rbp),%rdi
 	call	result.accept_ovl3.adr
 	popq	%rsi
 	popq	%rdx
@@ -7718,7 +7993,7 @@ L_2893680210511085:
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-649(%rbp),%rdi
+	movq	-657(%rbp),%rdi
 	movq	$44,%rcx
 L_2990813110340391:
 	movb	(%rsi),%al
@@ -7732,34 +8007,34 @@ L_2990813110340391:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-801(%rbp)
-.stack_cleanup_217:
-	movq	-641(%rbp),%rax
+	movq	$0,-809(%rbp)
+.stack_cleanup_383:
+	movq	-649(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_218
+	je	.stack_cleanup_384
 	movq	(%rax),%rcx
-	movq	%rcx,-641(%rbp)
+	movq	%rcx,-649(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_217
+	je	.stack_cleanup_383
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_217
-.stack_cleanup_218:
-	movq	-649(%rbp),%rax
+	jmp	.stack_cleanup_383
+.stack_cleanup_384:
+	movq	-657(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_219:
-	movq	-641(%rbp),%rax
+.stack_cleanup_385:
+	movq	-649(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_220
+	je	.stack_cleanup_386
 	movq	(%rax),%rcx
-	movq	%rcx,-641(%rbp)
+	movq	%rcx,-649(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_219
+	je	.stack_cleanup_385
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_219
-.stack_cleanup_220:
+	jmp	.stack_cleanup_385
+.stack_cleanup_386:
 	leave
 	ret
 pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___write:
@@ -7767,110 +8042,110 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__
 	movq	%rsp,%rbp
 	pushq	%rbx
 	subq	$992,%rsp
-	movq	$0,-452(%rbp)
-	movq	%rdi,-460(%rbp)
-	movq	%rsi,-468(%rbp)
-	movq	%rdx,-476(%rbp)
-	movb	%cl,-477(%rbp)
+	movq	$0,-460(%rbp)
+	movq	%rdi,-468(%rbp)
+	movq	%rsi,-476(%rbp)
+	movq	%rdx,-484(%rbp)
+	movb	%cl,-485(%rbp)
 	pushq	%r14
-	movq	-468(%rbp),%r14
+	movq	-476(%rbp),%r14
 	movq	24(%r14),%rax
 	popq	%r14
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-485(%rbp)
-	lea	-493(%rbp),%rax
-	movq	%rax,-525(%rbp)
-	lea	-517(%rbp),%rax
-	movq	-452(%rbp),%rcx
+	movq	%rdi,-493(%rbp)
+	lea	-501(%rbp),%rax
+	movq	%rax,-533(%rbp)
+	lea	-525(%rbp),%rax
+	movq	-460(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-493(%rbp),%rcx
+	lea	-501(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-452(%rbp)
-	lea	-493(%rbp),%rax
-	movq	-485(%rbp),%rsi
-	movq	-525(%rbp),%rdi
+	movq	%rax,-460(%rbp)
+	lea	-501(%rbp),%rax
+	movq	-493(%rbp),%rsi
+	movq	-533(%rbp),%rdi
 	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-533(%rbp)
-	movq	$0,%rbx
 	movq	%rbx,-541(%rbp)
-	movq	-468(%rbp),%rax
+	movq	$0,%rbx
+	movq	%rbx,-549(%rbp)
+	movq	-476(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-549(%rbp)
-	lea	-593(%rbp),%rax
-	movq	%rax,-625(%rbp)
-	lea	-617(%rbp),%rax
-	movq	-452(%rbp),%rcx
+	movq	%rdi,-557(%rbp)
+	lea	-601(%rbp),%rax
+	movq	%rax,-633(%rbp)
+	lea	-625(%rbp),%rax
+	movq	-460(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-593(%rbp),%rcx
+	lea	-601(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-452(%rbp)
-	lea	-593(%rbp),%rax
-	movq	-476(%rbp),%r15
-	movq	%r15,-633(%rbp)
+	movq	%rax,-460(%rbp)
+	lea	-601(%rbp),%rax
+	movq	-484(%rbp),%r15
+	movq	%r15,-641(%rbp)
 	pushq	%rdx
 	movq	%r15,%rax
 	movq	%rax,%rdx
-	movq	-633(%rbp),%rdx
-	movq	-549(%rbp),%rsi
-	movq	-625(%rbp),%rdi
+	movq	-641(%rbp),%rdx
+	movq	-557(%rbp),%rsi
+	movq	-633(%rbp),%rdi
 	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___address
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-641(%rbp)
-	movq	-641(%rbp),%r15
+	movq	%rbx,-649(%rbp)
+	movq	-649(%rbp),%r15
 	pushq	%rdx
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_a7ba6311e2b9440aa95005af19ff3fbb_Ok
-	movq	$0,-649(%rbp)
+	jne	.match_next_f4edc2aa95c54dabb616f5be4321b856_Ok
+	movq	$0,-657(%rbp)
 	movq	(%rdx),%rax
-	movq	%rax,-657(%rbp)
-	movq	-657(%rbp),%r15
+	movq	%rax,-665(%rbp)
+	movq	-665(%rbp),%r15
 	movq	%r15,%rbx
-	movq	%rbx,-541(%rbp)
-	jmp	.match_end_a7ba6311e2b9440aa95005af19ff3fbb
-.match_next_a7ba6311e2b9440aa95005af19ff3fbb_Ok:
+	movq	%rbx,-549(%rbp)
+	jmp	.match_end_f4edc2aa95c54dabb616f5be4321b856
+.match_next_f4edc2aa95c54dabb616f5be4321b856_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_a7ba6311e2b9440aa95005af19ff3fbb_Err
-	movq	$0,-649(%rbp)
-	movq	%rdx,-657(%rbp)
-	movq	-641(%rbp),%rax
+	jne	.match_next_f4edc2aa95c54dabb616f5be4321b856_Err
+	movq	$0,-657(%rbp)
+	movq	%rdx,-665(%rbp)
+	movq	-649(%rbp),%rax
 	movl	$-1,40(%rax)
 	pushq	%rdx
-	lea	-937(%rbp),%rax
-	movq	%rax,-969(%rbp)
-	lea	-961(%rbp),%rax
-	movq	-649(%rbp),%rcx
+	lea	-945(%rbp),%rax
+	movq	%rax,-977(%rbp)
+	lea	-969(%rbp),%rax
+	movq	-657(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-937(%rbp),%rcx
+	lea	-945(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-649(%rbp)
-	lea	-937(%rbp),%rax
-	movq	-657(%rbp),%r15
-	movq	%r15,-977(%rbp)
+	movq	%rax,-657(%rbp)
+	lea	-945(%rbp),%rax
+	movq	-665(%rbp),%r15
+	movq	%r15,-985(%rbp)
 	pushq	%rsi
 	movq	%r15,%rax
 	movq	%rax,%rsi
-	movq	-977(%rbp),%rsi
-	movq	-969(%rbp),%rdi
+	movq	-985(%rbp),%rsi
+	movq	-977(%rbp),%rdi
 	call	result.reject_ovl6.bool
 	popq	%rsi
 	popq	%rdx
@@ -7879,7 +8154,7 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-460(%rbp),%rdi
+	movq	-468(%rbp),%rdi
 	movq	$44,%rcx
 L_9693380566400462:
 	movb	(%rsi),%al
@@ -7893,94 +8168,94 @@ L_9693380566400462:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-945(%rbp)
-.stack_cleanup_221:
-	movq	-649(%rbp),%rax
+	movq	$0,-953(%rbp)
+.stack_cleanup_387:
+	movq	-657(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_222
+	je	.stack_cleanup_388
 	movq	(%rax),%rcx
-	movq	%rcx,-649(%rbp)
+	movq	%rcx,-657(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_221
+	je	.stack_cleanup_387
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_221
-.stack_cleanup_222:
-.stack_cleanup_223:
-	movq	-452(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_224
-	movq	(%rax),%rcx
-	movq	%rcx,-452(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_223
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_223
-.stack_cleanup_224:
+	jmp	.stack_cleanup_387
+.stack_cleanup_388:
+.stack_cleanup_389:
 	movq	-460(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_390
+	movq	(%rax),%rcx
+	movq	%rcx,-460(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_389
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_389
+.stack_cleanup_390:
+	movq	-468(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_225:
-	movq	-649(%rbp),%rax
+.stack_cleanup_391:
+	movq	-657(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_226
+	je	.stack_cleanup_392
 	movq	(%rax),%rcx
-	movq	%rcx,-649(%rbp)
+	movq	%rcx,-657(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_225
+	je	.stack_cleanup_391
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_225
-.stack_cleanup_226:
-	jmp	.match_end_a7ba6311e2b9440aa95005af19ff3fbb
-.match_next_a7ba6311e2b9440aa95005af19ff3fbb_Err:
-.match_end_a7ba6311e2b9440aa95005af19ff3fbb:
+	jmp	.stack_cleanup_391
+.stack_cleanup_392:
+	jmp	.match_end_f4edc2aa95c54dabb616f5be4321b856
+.match_next_f4edc2aa95c54dabb616f5be4321b856_Err:
+.match_end_f4edc2aa95c54dabb616f5be4321b856:
 	popq	%rdx
 	pushq	%rdx
-	movq	-541(%rbp),%r15
-	movq	%r15,-649(%rbp)
+	movq	-549(%rbp),%r15
+	movq	%r15,-657(%rbp)
 	pushq	%rdi
 	movq	%r15,%rax
 	movq	%rax,%rdi
-	lea	-477(%rbp),%rax
-	movq	%rax,-657(%rbp)
+	lea	-485(%rbp),%rax
+	movq	%rax,-665(%rbp)
 	pushq	%rsi
 	movq	%rax,%rsi
 	pushq	%r14
-	movq	-468(%rbp),%r14
+	movq	-476(%rbp),%r14
 	movq	16(%r14),%r15
 	popq	%r14
-	movq	%r15,-665(%rbp)
+	movq	%r15,-673(%rbp)
 	pushq	%rdx
 	movq	%r15,%rax
 	movq	%rax,%rdx
-	movq	-649(%rbp),%rdi
-	movq	-657(%rbp),%rsi
-	movq	-665(%rbp),%rdx
+	movq	-657(%rbp),%rdi
+	movq	-665(%rbp),%rsi
+	movq	-673(%rbp),%rdx
 	call	af_memcpy
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
 	popq	%rdx
 	pushq	%rdx
-	lea	-786(%rbp),%rax
-	movq	%rax,-818(%rbp)
-	lea	-810(%rbp),%rax
-	movq	-452(%rbp),%rcx
+	lea	-794(%rbp),%rax
+	movq	%rax,-826(%rbp)
+	lea	-818(%rbp),%rax
+	movq	-460(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-786(%rbp),%rcx
+	lea	-794(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-452(%rbp)
-	lea	-786(%rbp),%rax
-	movb	$1,-819(%rbp)
+	movq	%rax,-460(%rbp)
+	lea	-794(%rbp),%rax
+	movb	$1,-827(%rbp)
 	pushq	%rsi
 	movb	$1,%al
 	movb	%al,%sil
-	movb	-819(%rbp),%sil
-	movq	-818(%rbp),%rdi
+	movb	-827(%rbp),%sil
+	movq	-826(%rbp),%rdi
 	call	result.accept_ovl3.bool
 	popq	%rsi
 	popq	%rdx
@@ -7989,7 +8264,7 @@ L_9693380566400462:
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-460(%rbp),%rdi
+	movq	-468(%rbp),%rdi
 	movq	$44,%rcx
 L_6756987282996027:
 	movb	(%rsi),%al
@@ -8003,34 +8278,34 @@ L_6756987282996027:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-794(%rbp)
-.stack_cleanup_227:
-	movq	-452(%rbp),%rax
+	movq	$0,-802(%rbp)
+.stack_cleanup_393:
+	movq	-460(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_228
+	je	.stack_cleanup_394
 	movq	(%rax),%rcx
-	movq	%rcx,-452(%rbp)
+	movq	%rcx,-460(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_227
+	je	.stack_cleanup_393
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_227
-.stack_cleanup_228:
-	movq	-460(%rbp),%rax
+	jmp	.stack_cleanup_393
+.stack_cleanup_394:
+	movq	-468(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_229:
-	movq	-452(%rbp),%rax
+.stack_cleanup_395:
+	movq	-460(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_230
+	je	.stack_cleanup_396
 	movq	(%rax),%rcx
-	movq	%rcx,-452(%rbp)
+	movq	%rcx,-460(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_229
+	je	.stack_cleanup_395
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_229
-.stack_cleanup_230:
+	jmp	.stack_cleanup_395
+.stack_cleanup_396:
 	leave
 	ret
 pub_Utils$result$result__std__generic__start__bool__std__generic__end___unwrap:
@@ -8038,41 +8313,41 @@ pub_Utils$result$result__std__generic__start__bool__std__generic__end___unwrap:
 	movq	%rsp,%rbp
 	pushq	%rbx
 	subq	$512,%rsp
-	movq	$0,-468(%rbp)
-	movq	%rdi,-476(%rbp)
-	movq	-476(%rbp),%r15
+	movq	$0,-476(%rbp)
+	movq	%rdi,-484(%rbp)
+	movq	-484(%rbp),%r15
 	pushq	%rdx
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_d4c3bcdc073240cb89983254ff8e0ca4_Ok
-	movq	$0,-484(%rbp)
+	jne	.match_next_6deacc1c857d4d44b7235bf423313db9_Ok
+	movq	$0,-492(%rbp)
 	movq	(%rdx),%rax
-	movb	%al,-485(%rbp)
-	movb	-485(%rbp),%r15b
+	movb	%al,-493(%rbp)
+	movb	-493(%rbp),%r15b
 	movb	%r15b,%al
-	movb	%al,-486(%rbp)
-	movb	-486(%rbp),%al
+	movb	%al,-494(%rbp)
+	movb	-494(%rbp),%al
 	leave
 	ret
-	jmp	.match_end_d4c3bcdc073240cb89983254ff8e0ca4
-.match_next_d4c3bcdc073240cb89983254ff8e0ca4_Ok:
+	jmp	.match_end_6deacc1c857d4d44b7235bf423313db9
+.match_next_6deacc1c857d4d44b7235bf423313db9_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_d4c3bcdc073240cb89983254ff8e0ca4_Err
-	movq	$0,-484(%rbp)
-	movq	%rdx,-492(%rbp)
+	jne	.match_next_6deacc1c857d4d44b7235bf423313db9_Err
+	movq	$0,-492(%rbp)
+	movq	%rdx,-500(%rbp)
 	pushq	%rdx
-	movq	$.strUtils$result$result__std__generic__start__bool__std__generic__end__.unwrap231,-500(%rbp)
+	movq	$.strUtils$result$result__std__generic__start__bool__std__generic__end__.unwrap397,-508(%rbp)
 	pushq	%rdi
-	movq	$.strUtils$result$result__std__generic__start__bool__std__generic__end__.unwrap231,%rax
+	movq	$.strUtils$result$result__std__generic__start__bool__std__generic__end__.unwrap397,%rax
 	movq	%rax,%rdi
-	movq	-500(%rbp),%rdi
+	movq	-508(%rbp),%rdi
 	call	panic
 	popq	%rdi
 	popq	%rdx
-	jmp	.match_end_d4c3bcdc073240cb89983254ff8e0ca4
-.match_next_d4c3bcdc073240cb89983254ff8e0ca4_Err:
-.match_end_d4c3bcdc073240cb89983254ff8e0ca4:
+	jmp	.match_end_6deacc1c857d4d44b7235bf423313db9
+.match_next_6deacc1c857d4d44b7235bf423313db9_Err:
+.match_end_6deacc1c857d4d44b7235bf423313db9:
 	popq	%rdx
 	leave
 	ret
@@ -8081,137 +8356,137 @@ pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___pu
 	movq	%rsp,%rbp
 	pushq	%rbx
 	subq	$480,%rsp
-	movq	$0,-177(%rbp)
-	movq	%rdi,-185(%rbp)
-	movb	%sil,-186(%rbp)
+	movq	$0,-185(%rbp)
+	movq	%rdi,-193(%rbp)
+	movb	%sil,-194(%rbp)
 	pushq	%r14
-	movq	-185(%rbp),%r14
+	movq	-193(%rbp),%r14
 	movq	24(%r14),%rax
 	popq	%r14
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-194(%rbp)
-	lea	-202(%rbp),%rax
-	movq	%rax,-234(%rbp)
-	lea	-226(%rbp),%rax
-	movq	-177(%rbp),%rcx
+	movq	%rdi,-202(%rbp)
+	lea	-210(%rbp),%rax
+	movq	%rax,-242(%rbp)
+	lea	-234(%rbp),%rax
+	movq	-185(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-202(%rbp),%rcx
+	lea	-210(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-177(%rbp)
-	lea	-202(%rbp),%rax
-	movq	-194(%rbp),%rsi
-	movq	-234(%rbp),%rdi
+	movq	%rax,-185(%rbp)
+	lea	-210(%rbp),%rax
+	movq	-202(%rbp),%rsi
+	movq	-242(%rbp),%rdi
 	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-242(%rbp)
-	movq	-185(%rbp),%rax
+	movq	%rbx,-250(%rbp)
+	movq	-193(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-250(%rbp)
-	lea	-294(%rbp),%rax
-	movq	%rax,-326(%rbp)
-	lea	-318(%rbp),%rax
-	movq	-177(%rbp),%rcx
+	movq	%rdi,-258(%rbp)
+	lea	-302(%rbp),%rax
+	movq	%rax,-334(%rbp)
+	lea	-326(%rbp),%rax
+	movq	-185(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-294(%rbp),%rcx
+	lea	-302(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-177(%rbp)
-	lea	-294(%rbp),%rax
-	movq	-250(%rbp),%rsi
-	movq	-326(%rbp),%rdi
+	movq	%rax,-185(%rbp)
+	lea	-302(%rbp),%rax
+	movq	-258(%rbp),%rsi
+	movq	-334(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___make_room
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-334(%rbp)
-	movq	-334(%rbp),%rax
+	movq	%rax,-342(%rbp)
+	movq	-342(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-342(%rbp)
-	movq	$.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.reserve175,-350(%rbp)
+	movq	%rdi,-350(%rbp)
+	movq	$.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.reserve309,-358(%rbp)
 	pushq	%rsi
-	movq	$.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.reserve175,%rax
+	movq	$.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.reserve309,%rax
 	movq	%rax,%rsi
-	movq	-350(%rbp),%rsi
-	movq	-342(%rbp),%rdi
+	movq	-358(%rbp),%rsi
+	movq	-350(%rbp),%rdi
 	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___expect
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-351(%rbp)
-	movb	-351(%rbp),%al
+	movb	%al,-359(%rbp)
+	movb	-359(%rbp),%al
 	pushq	%r14
-	movq	-185(%rbp),%r14
+	movq	-193(%rbp),%r14
 	movq	0(%r14),%rax
 	popq	%r14
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-359(%rbp)
-	lea	-403(%rbp),%rax
-	movq	%rax,-435(%rbp)
-	lea	-427(%rbp),%rax
-	movq	-177(%rbp),%rcx
+	movq	%rdi,-367(%rbp)
+	lea	-411(%rbp),%rax
+	movq	%rax,-443(%rbp)
+	lea	-435(%rbp),%rax
+	movq	-185(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-403(%rbp),%rcx
+	lea	-411(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-177(%rbp)
-	lea	-403(%rbp),%rax
+	movq	%rax,-185(%rbp)
+	lea	-411(%rbp),%rax
 	pushq	%r14
-	movq	-185(%rbp),%r14
+	movq	-193(%rbp),%r14
 	movq	16(%r14),%r15
 	popq	%r14
-	movq	%r15,-443(%rbp)
+	movq	%r15,-451(%rbp)
 	pushq	%rdx
 	movq	%r15,%rax
 	movq	%rax,%rdx
-	movb	-186(%rbp),%r15b
-	movb	%r15b,-444(%rbp)
+	movb	-194(%rbp),%r15b
+	movb	%r15b,-452(%rbp)
 	pushq	%rcx
 	movb	%r15b,%al
 	movb	%al,%cl
-	movq	-443(%rbp),%rdx
-	movb	-444(%rbp),%cl
-	movq	-359(%rbp),%rsi
-	movq	-435(%rbp),%rdi
+	movq	-451(%rbp),%rdx
+	movb	-452(%rbp),%cl
+	movq	-367(%rbp),%rsi
+	movq	-443(%rbp),%rdi
 	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___write
 	popq	%rcx
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-452(%rbp)
-	movq	-452(%rbp),%rax
+	movq	%rax,-460(%rbp)
+	movq	-460(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-460(%rbp)
-	movq	-460(%rbp),%rdi
+	movq	%rdi,-468(%rbp)
+	movq	-468(%rbp),%rdi
 	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-461(%rbp)
-	movb	-461(%rbp),%al
+	movb	%al,-469(%rbp)
+	movb	-469(%rbp),%al
 	pushq	%rdi
 	pushq	%rdx
 	movq	$1,%rdx
 	pushq	%r14
-	movq	-185(%rbp),%r14
+	movq	-193(%rbp),%r14
 	movq	16(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdi
@@ -8221,109 +8496,109 @@ pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___pu
 	popq	%rdx
 	popq	%rdi
 	pushq	%r14
-	movq	-185(%rbp),%r14
+	movq	-193(%rbp),%r14
 	movq	%rax,%rbx
 	movq	%rbx,16(%r14)
 	popq	%r14
-	movq	-185(%rbp),%r15
+	movq	-193(%rbp),%r15
 	movq	%r15,%rax
-	movq	%rax,-469(%rbp)
-.stack_cleanup_232:
-	movq	-177(%rbp),%rax
+	movq	%rax,-477(%rbp)
+.stack_cleanup_398:
+	movq	-185(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_233
+	je	.stack_cleanup_399
 	movq	(%rax),%rcx
-	movq	%rcx,-177(%rbp)
+	movq	%rcx,-185(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_232
+	je	.stack_cleanup_398
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_232
-.stack_cleanup_233:
-	movq	-469(%rbp),%rax
+	jmp	.stack_cleanup_398
+.stack_cleanup_399:
+	movq	-477(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_234:
-	movq	-177(%rbp),%rax
+.stack_cleanup_400:
+	movq	-185(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_235
+	je	.stack_cleanup_401
 	movq	(%rax),%rcx
-	movq	%rcx,-177(%rbp)
+	movq	%rcx,-185(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_234
+	je	.stack_cleanup_400
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_234
-.stack_cleanup_235:
+	jmp	.stack_cleanup_400
+.stack_cleanup_401:
 	leave
 	ret
 pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___count:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$272,%rsp
-	movq	$0,-193(%rbp)
-	movq	%rdi,-201(%rbp)
+	subq	$288,%rsp
+	movq	$0,-201(%rbp)
+	movq	%rdi,-209(%rbp)
 	pushq	%r14
-	movq	-201(%rbp),%r14
+	movq	-209(%rbp),%r14
 	movq	24(%r14),%rax
 	popq	%r14
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-209(%rbp)
-	lea	-217(%rbp),%rax
-	movq	%rax,-249(%rbp)
-	lea	-241(%rbp),%rax
-	movq	-193(%rbp),%rcx
+	movq	%rdi,-217(%rbp)
+	lea	-225(%rbp),%rax
+	movq	%rax,-257(%rbp)
+	lea	-249(%rbp),%rax
+	movq	-201(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-217(%rbp),%rcx
+	lea	-225(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-193(%rbp)
-	lea	-217(%rbp),%rax
-	movq	-209(%rbp),%rsi
-	movq	-249(%rbp),%rdi
+	movq	%rax,-201(%rbp)
+	lea	-225(%rbp),%rax
+	movq	-217(%rbp),%rsi
+	movq	-257(%rbp),%rdi
 	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-257(%rbp)
+	movq	%rbx,-265(%rbp)
 	pushq	%r14
-	movq	-201(%rbp),%r14
+	movq	-209(%rbp),%r14
 	movq	16(%r14),%r15
 	popq	%r14
 	movq	%r15,%rax
-	movq	%rax,-265(%rbp)
-.stack_cleanup_239:
-	movq	-193(%rbp),%rax
+	movq	%rax,-273(%rbp)
+.stack_cleanup_405:
+	movq	-201(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_240
+	je	.stack_cleanup_406
 	movq	(%rax),%rcx
-	movq	%rcx,-193(%rbp)
+	movq	%rcx,-201(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_239
+	je	.stack_cleanup_405
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_239
-.stack_cleanup_240:
-	movq	-265(%rbp),%rax
+	jmp	.stack_cleanup_405
+.stack_cleanup_406:
+	movq	-273(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_241:
-	movq	-193(%rbp),%rax
+.stack_cleanup_407:
+	movq	-201(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_242
+	je	.stack_cleanup_408
 	movq	(%rax),%rcx
-	movq	%rcx,-193(%rbp)
+	movq	%rcx,-201(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_241
+	je	.stack_cleanup_407
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_241
-.stack_cleanup_242:
+	jmp	.stack_cleanup_407
+.stack_cleanup_408:
 	leave
 	ret
 pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___del:
@@ -8448,21 +8723,21 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__e
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$256,%rsp
-	movq	$0,-220(%rbp)
-	movq	%rdi,-228(%rbp)
-	movq	%rsi,-236(%rbp)
+	subq	$288,%rsp
+	movq	$0,-252(%rbp)
+	movq	%rdi,-260(%rbp)
+	movq	%rsi,-268(%rbp)
 	movq	$-1,%rbx
-	movq	%rbx,-244(%rbp)
+	movq	%rbx,-276(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%rdi
 	pushq	%rdx
-	movq	-244(%rbp),%r15
+	movq	-276(%rbp),%r15
 	movq	%r15,%rax
 	pushq	%rax
 	pushq	%r14
-	movq	-228(%rbp),%r14
+	movq	-260(%rbp),%r14
 	movq	16(%r14),%r15
 	popq	%r14
 	movq	%r15,%rcx
@@ -8472,14 +8747,14 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__e
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rdx
-	movq	-236(%rbp),%r15
+	movq	-268(%rbp),%r15
 	movq	%r15,%rdi
 	cmpq	%rdx,%rdi
 	setbe	%al
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-245(%rbp)
-	movb	-245(%rbp),%al
+	movb	%al,-277(%rbp)
+	movb	-277(%rbp),%al
 	leave
 	ret
 	leave
@@ -8488,57 +8763,68 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__e
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$256,%rsp
-	movq	$0,-160(%rbp)
-	movq	%rdi,-168(%rbp)
-	movq	%rsi,-176(%rbp)
+	subq	$288,%rsp
+	movq	$0,-184(%rbp)
+	movq	%rdi,-192(%rbp)
+	movq	%rsi,-200(%rbp)
 	pushq	%r14
-	movq	-168(%rbp),%r14
+	movq	-192(%rbp),%r14
 	movq	$0,%rbx
 	movq	%rbx,0(%r14)
 	popq	%r14
-	movq	-176(%rbp),%r15
+	movq	-200(%rbp),%r15
 	pushq	%r14
-	movq	-168(%rbp),%r14
+	movq	-192(%rbp),%r14
 	movq	%r15,%rbx
 	movq	%rbx,8(%r14)
 	popq	%r14
 	pushq	%rdx
-	movq	$8,-184(%rbp)
+	movq	$8,-208(%rbp)
 	pushq	%rdi
 	movq	$8,%rax
 	movq	%rax,%rdi
-	movq	-184(%rbp),%rdi
+	movq	-208(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	8(%rax),%rdx
+.zero_init_423:
+	cmpq	%rdx,%rcx
+	je	.zero_init_424
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_423
+.zero_init_424:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
+	movq	%rdi,-216(%rbp)
+	movq	-216(%rbp),%rdi
 	call	pub_concurrency$Lock_init
 	popq	%rdx
 	popq	%rdi
 	pushq	%r14
-	movq	-168(%rbp),%r14
+	movq	-192(%rbp),%r14
 	movq	%rax,%rbx
 	movq	%rbx,24(%r14)
 	popq	%r14
 	movl	$4,%ebx
-	movl	%ebx,-188(%rbp)
-	movl	-188(%rbp),%r15d
+	movl	%ebx,-220(%rbp)
+	movl	-220(%rbp),%r15d
 	movl	%r15d,%eax
 	salq	$32,%rax
 	sarq	$32,%rax
 	pushq	%r14
-	movq	-168(%rbp),%r14
+	movq	-192(%rbp),%r14
 	movq	%rax,%rbx
 	movq	%rbx,16(%r14)
 	popq	%r14
-	movq	$0,-196(%rbp)
+	movq	$0,-228(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	movq	$0,%rdx
-	movq	-176(%rbp),%r15
+	movq	-200(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$0,%rdx
 	cmpq	%rdx,%rdi
@@ -8546,34 +8832,34 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__e
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lsha_256_schedule253
+	je	.Lsha_256_schedule425
 	pushq	%rdx
-	movq	-168(%rbp),%rax
+	movq	-192(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-204(%rbp)
-	movq	-176(%rbp),%r15
-	movq	%r15,-212(%rbp)
+	movq	%rdi,-236(%rbp)
+	movq	-200(%rbp),%r15
+	movq	%r15,-244(%rbp)
 	pushq	%rsi
 	movq	%r15,%rax
 	movq	%rax,%rsi
-	movq	-212(%rbp),%rsi
-	movq	-204(%rbp),%rdi
+	movq	-244(%rbp),%rsi
+	movq	-236(%rbp),%rdi
 	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___validate_capacity
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-213(%rbp)
+	movb	%al,-245(%rbp)
 	pushq	%rdi
 	movb	%al,%dil
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity254,-221(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity426,-253(%rbp)
 	pushq	%rsi
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity254,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity426,%rax
 	movq	%rax,%rsi
-	movb	-213(%rbp),%dil
-	movq	-221(%rbp),%rsi
+	movb	-245(%rbp),%dil
+	movq	-253(%rbp),%rsi
 	call	assert
 	popq	%rsi
 	popq	%rdi
@@ -8581,30 +8867,30 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__e
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%r14
-	movq	-168(%rbp),%r14
+	movq	-192(%rbp),%r14
 	movq	16(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdx
-	movq	-176(%rbp),%r15
+	movq	-200(%rbp),%r15
 	movq	%r15,%rdi
 	imul	%rdx,%rdi
 	movq	%rdi,%rax
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-229(%rbp)
+	movq	%rbx,-261(%rbp)
 	pushq	%rdx
-	movq	-229(%rbp),%r15
-	movq	%r15,-237(%rbp)
+	movq	-261(%rbp),%r15
+	movq	%r15,-269(%rbp)
 	pushq	%rdi
 	movq	%r15,%rax
 	movq	%rax,%rdi
-	movq	-237(%rbp),%rdi
+	movq	-269(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
 	pushq	%r14
-	movq	-168(%rbp),%r14
+	movq	-192(%rbp),%r14
 	movq	%rax,%rbx
 	movq	%rbx,0(%r14)
 	popq	%r14
@@ -8613,7 +8899,7 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__e
 	pushq	%rdx
 	movq	$0,%rdx
 	pushq	%r14
-	movq	-168(%rbp),%r14
+	movq	-192(%rbp),%r14
 	movq	0(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdi
@@ -8621,85 +8907,96 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__e
 	setne	%al
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-238(%rbp)
+	movb	%al,-270(%rbp)
 	pushq	%rdi
 	movb	%al,%dil
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity255,-246(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity427,-278(%rbp)
 	pushq	%rsi
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity255,%rax
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity427,%rax
 	movq	%rax,%rsi
-	movb	-238(%rbp),%dil
-	movq	-246(%rbp),%rsi
+	movb	-270(%rbp),%dil
+	movq	-278(%rbp),%rsi
 	call	assert
 	popq	%rsi
 	popq	%rdi
 	popq	%rdx
-.Lsha_256_schedule253:
-	movq	-168(%rbp),%r15
+.Lsha_256_schedule425:
+	movq	-192(%rbp),%r15
 	movq	%r15,%rax
-	movq	%rax,-196(%rbp)
-	movq	-196(%rbp),%rax
+	movq	%rax,-228(%rbp)
+	movq	-228(%rbp),%rax
 	leave
 	ret
-	movq	-168(%rbp),%r15
+	movq	-192(%rbp),%r15
 	movq	%r15,%rax
-	movq	%rax,-204(%rbp)
-	movq	-204(%rbp),%rax
+	movq	%rax,-236(%rbp)
+	movq	-236(%rbp),%rax
 	leave
 	ret
 pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___init:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$176,%rsp
-	movq	$0,-112(%rbp)
-	movq	%rdi,-120(%rbp)
-	movq	%rsi,-128(%rbp)
+	subq	$192,%rsp
+	movq	$0,-120(%rbp)
+	movq	%rdi,-128(%rbp)
+	movq	%rsi,-136(%rbp)
 	pushq	%r14
-	movq	-120(%rbp),%r14
+	movq	-128(%rbp),%r14
 	movq	$0,%rbx
 	movq	%rbx,0(%r14)
 	popq	%r14
 	pushq	%r14
-	movq	-120(%rbp),%r14
+	movq	-128(%rbp),%r14
 	movq	$0,%rbx
 	movq	%rbx,8(%r14)
 	popq	%r14
 	pushq	%r14
-	movq	-120(%rbp),%r14
+	movq	-128(%rbp),%r14
 	movq	$0,%rbx
 	movq	%rbx,16(%r14)
 	popq	%r14
 	pushq	%rdx
-	movq	$8,-136(%rbp)
+	movq	$8,-144(%rbp)
 	pushq	%rdi
 	movq	$8,%rax
 	movq	%rax,%rdi
-	movq	-136(%rbp),%rdi
+	movq	-144(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	8(%rax),%rdx
+.zero_init_417:
+	cmpq	%rdx,%rcx
+	je	.zero_init_418
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_417
+.zero_init_418:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
+	movq	%rdi,-152(%rbp)
+	movq	-152(%rbp),%rdi
 	call	pub_concurrency$Lock_init
 	popq	%rdx
 	popq	%rdi
 	pushq	%r14
-	movq	-120(%rbp),%r14
+	movq	-128(%rbp),%r14
 	movq	%rax,%rbx
 	movq	%rbx,24(%r14)
 	popq	%r14
 	pushq	%r14
-	movq	-120(%rbp),%r14
+	movq	-128(%rbp),%r14
 	movq	$0,%rbx
 	movq	%rbx,32(%r14)
 	popq	%r14
-	movq	$0,-144(%rbp)
+	movq	$0,-160(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	movq	$0,%rdx
-	movq	-128(%rbp),%r15
+	movq	-136(%rbp),%r15
 	movq	%r15,%rdi
 	movq	$0,%rdx
 	cmpq	%rdx,%rdi
@@ -8707,62 +9004,73 @@ pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___ini
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lsha_256_schedule251
+	je	.Lsha_256_schedule419
 	pushq	%r14
-	movq	-120(%rbp),%r14
+	movq	-128(%rbp),%r14
 	movq	$1,%rbx
 	movq	%rbx,8(%r14)
 	popq	%r14
-	jmp	.Lsha_256_schedule252
-.Lsha_256_schedule251:
-	movq	$0,-144(%rbp)
-	movq	-128(%rbp),%r15
+	jmp	.Lsha_256_schedule420
+.Lsha_256_schedule419:
+	movq	$0,-160(%rbp)
+	movq	-136(%rbp),%r15
 	pushq	%r14
-	movq	-120(%rbp),%r14
+	movq	-128(%rbp),%r14
 	movq	%r15,%rbx
 	movq	%rbx,8(%r14)
 	popq	%r14
-.Lsha_256_schedule252:
+.Lsha_256_schedule420:
 	pushq	%rdx
-	movq	$32,-144(%rbp)
+	movq	$32,-160(%rbp)
 	pushq	%rdi
 	movq	$32,%rax
 	movq	%rax,%rdi
-	movq	-144(%rbp),%rdi
+	movq	-160(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	32(%rax),%rdx
+.zero_init_421:
+	cmpq	%rdx,%rcx
+	je	.zero_init_422
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_421
+.zero_init_422:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
+	movq	%rdi,-168(%rbp)
 	pushq	%r14
-	movq	-120(%rbp),%r14
+	movq	-128(%rbp),%r14
 	movq	8(%r14),%r15
 	popq	%r14
-	movq	%r15,-152(%rbp)
+	movq	%r15,-176(%rbp)
 	pushq	%rsi
 	movq	%r15,%rax
 	movq	%rax,%rsi
-	movq	-152(%rbp),%rsi
+	movq	-176(%rbp),%rsi
+	movq	-168(%rbp),%rdi
 	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
 	pushq	%r14
-	movq	-120(%rbp),%r14
+	movq	-128(%rbp),%r14
 	movq	%rax,%rbx
 	movq	%rbx,0(%r14)
 	popq	%r14
-	movq	-120(%rbp),%r15
+	movq	-128(%rbp),%r15
 	movq	%r15,%rax
-	movq	%rax,-160(%rbp)
-	movq	-160(%rbp),%rax
+	movq	%rax,-184(%rbp)
+	movq	-184(%rbp),%rax
 	leave
 	ret
-	movq	-120(%rbp),%r15
+	movq	-128(%rbp),%r15
 	movq	%r15,%rax
-	movq	%rax,-168(%rbp)
-	movq	-168(%rbp),%rax
+	movq	%rax,-192(%rbp)
+	movq	-192(%rbp),%rax
 	leave
 	ret
 pub_Utils$option$option__std__generic__start__byte__std__generic__end___del:
@@ -8777,9 +9085,9 @@ pub_Utils$option$option__std__generic__start__byte__std__generic__end___del:
 	movq	%r15,%rdx
 	movl	4(%rdx),%eax
 	movq	$0,-24(%rbp)
-	jmp	.match_end_8984f58031f14fe0a4325810284ab584
-.match_arm_8984f58031f14fe0a4325810284ab584_default:
-.match_end_8984f58031f14fe0a4325810284ab584:
+	jmp	.match_end_cd78877ef48b4f17a38f16fc94e02299
+.match_arm_cd78877ef48b4f17a38f16fc94e02299_default:
+.match_end_cd78877ef48b4f17a38f16fc94e02299:
 	popq	%rdx
 	pushq	%r14
 	movq	-16(%rbp),%r14
@@ -8792,7 +9100,3224 @@ option.None_ovl1.byte:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$432,%rsp
+	subq	$448,%rsp
+	movq	$0,-352(%rbp)
+	movq	%rdi,-360(%rbp)
+	lea	-408(%rbp),%rax
+	lea	-432(%rbp),%rax
+	movq	-352(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-408(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-352(%rbp)
+	lea	-408(%rbp),%rax
+	movq	%rax,-440(%rbp)
+	pushq	%rdi
+	pushq	%rax
+	movq	-440(%rbp),%rdi
+	movq	$1000026,%rax
+	movq	%rax,(%rdi)
+	popq	%rax
+	popq	%rdi
+	pushq	%rdi
+	pushq	%rax
+	movq	-440(%rbp),%rdi
+	addq	$4,%rdi
+	movl	$1,%eax
+	movl	%eax,(%rdi)
+	popq	%rax
+	popq	%rdi
+	movq	-440(%rbp),%rax
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-360(%rbp),%rdi
+	movq	$8,%rcx
+L_7048042961042220:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_7048042961042220
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-416(%rbp)
+.stack_cleanup_433:
+	movq	-352(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_434
+	movq	(%rax),%rcx
+	movq	%rcx,-352(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_433
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_433
+.stack_cleanup_434:
+	movq	-360(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_435:
+	movq	-352(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_436
+	movq	(%rax),%rcx
+	movq	%rcx,-352(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_435
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_435
+.stack_cleanup_436:
+	leave
+	ret
+pub_Utils$result$result__std__generic__start__byte__std__generic__end___del:
+	pushq	%rbp
+	movq	%rsp,%rbp
+	pushq	%rbx
+	subq	$48,%rsp
+	movq	$0,-8(%rbp)
+	movq	%rdi,-16(%rbp)
+	movq	-16(%rbp),%r15
+	pushq	%rdx
+	movq	%r15,%rdx
+	movl	40(%rdx),%eax
+	cmpl	$1,%eax
+	jne	.match_next_0d4609826de54484ac30c9c6de14488f_Err
+	movq	$0,-24(%rbp)
+	movq	%rdx,-32(%rbp)
+	movq	-32(%rbp),%rax
+	pushq	%rdi
+	movq	%rax,%rax
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-40(%rbp)
+	movq	-40(%rbp),%rdi
+	call	pub_Utils$Error$Error_del
+	popq	%rdx
+	popq	%rdi
+	jmp	.match_end_0d4609826de54484ac30c9c6de14488f
+.match_next_0d4609826de54484ac30c9c6de14488f_Err:
+	movq	$0,-24(%rbp)
+	jmp	.match_end_0d4609826de54484ac30c9c6de14488f
+.match_arm_0d4609826de54484ac30c9c6de14488f_default:
+.match_end_0d4609826de54484ac30c9c6de14488f:
+	popq	%rdx
+	pushq	%r14
+	movq	-16(%rbp),%r14
+	movl	$-1,%ebx
+	movl	%ebx,40(%r14)
+	popq	%r14
+	leave
+	ret
+result.reject_ovl5.byte:
+	pushq	%rbp
+	movq	%rsp,%rbp
+	pushq	%rbx
+	subq	$960,%rsp
+	movq	$0,-768(%rbp)
+	movq	%rdi,-776(%rbp)
+	movq	%rsi,-784(%rbp)
+	lea	-912(%rbp),%rax
+	lea	-936(%rbp),%rax
+	movq	-768(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-912(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-768(%rbp)
+	lea	-912(%rbp),%rax
+	movq	%rax,-944(%rbp)
+	movq	-784(%rbp),%r15
+	movq	%r15,-952(%rbp)
+	pushq	%rdi
+	pushq	%rsi
+	pushq	%rdx
+	movq	-952(%rbp),%rdi
+	movq	-944(%rbp),%rsi
+	call	pub_Utils$Error$Error___transfer_to__
+	popq	%rdx
+	popq	%rsi
+	popq	%rdi
+	pushq	%rdi
+	pushq	%rax
+	movq	-944(%rbp),%rdi
+	addq	$40,%rdi
+	movl	$1,%eax
+	movl	%eax,(%rdi)
+	popq	%rax
+	popq	%rdi
+	movq	-944(%rbp),%rax
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-776(%rbp),%rdi
+	movq	$44,%rcx
+L_2544993605029435:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_2544993605029435
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-920(%rbp)
+.stack_cleanup_443:
+	movq	-768(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_444
+	movq	(%rax),%rcx
+	movq	%rcx,-768(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_443
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_443
+.stack_cleanup_444:
+	movq	-776(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_445:
+	movq	-768(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_446
+	movq	(%rax),%rcx
+	movq	%rcx,-768(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_445
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_445
+.stack_cleanup_446:
+	leave
+	ret
+result.reject_ovl6.byte:
+	pushq	%rbp
+	movq	%rsp,%rbp
+	pushq	%rbx
+	subq	$1040,%rsp
+	movq	$0,-844(%rbp)
+	movq	%rdi,-852(%rbp)
+	movq	%rsi,-860(%rbp)
+	lea	-988(%rbp),%rax
+	lea	-1012(%rbp),%rax
+	movq	-844(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-988(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-844(%rbp)
+	lea	-988(%rbp),%rax
+	movq	%rax,-1020(%rbp)
+	movq	-860(%rbp),%r15
+	movq	%r15,-1028(%rbp)
+	pushq	%rdi
+	pushq	%rsi
+	pushq	%rdx
+	movq	-1028(%rbp),%rdi
+	movq	-1020(%rbp),%rsi
+	call	pub_Utils$Error$Error___transfer_to__
+	popq	%rdx
+	popq	%rsi
+	popq	%rdi
+	pushq	%rdi
+	pushq	%rsi
+	pushq	%rdx
+	movq	-1028(%rbp),%rdi
+	call	af_free
+	popq	%rdx
+	popq	%rsi
+	popq	%rdi
+	pushq	%rdi
+	pushq	%rax
+	movq	-1020(%rbp),%rdi
+	addq	$40,%rdi
+	movl	$1,%eax
+	movl	%eax,(%rdi)
+	popq	%rax
+	popq	%rdi
+	movq	-1020(%rbp),%rax
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-852(%rbp),%rdi
+	movq	$44,%rcx
+L_1743146942264128:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_1743146942264128
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-996(%rbp)
+.stack_cleanup_447:
+	movq	-844(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_448
+	movq	(%rax),%rcx
+	movq	%rcx,-844(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_447
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_447
+.stack_cleanup_448:
+	movq	-852(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_449:
+	movq	-844(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_450
+	movq	(%rax),%rcx
+	movq	%rcx,-844(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_449
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_449
+.stack_cleanup_450:
+	leave
+	ret
+result.accept_ovl3.byte:
+	pushq	%rbp
+	movq	%rsp,%rbp
+	pushq	%rbx
+	subq	$928,%rsp
+	movq	$0,-669(%rbp)
+	movq	%rdi,-677(%rbp)
+	movb	%sil,-678(%rbp)
+	lea	-798(%rbp),%rax
+	lea	-822(%rbp),%rax
+	movq	-669(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-798(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-669(%rbp)
+	lea	-798(%rbp),%rax
+	movq	%rax,-830(%rbp)
+	movb	-678(%rbp),%r15b
+	pushq	%rdi
+	pushq	%rax
+	movq	-830(%rbp),%rdi
+	movb	%r15b,%al
+	movb	%al,(%rdi)
+	popq	%rax
+	popq	%rdi
+	pushq	%rdi
+	pushq	%rax
+	movq	-830(%rbp),%rdi
+	addq	$40,%rdi
+	movl	$0,%eax
+	movl	%eax,(%rdi)
+	popq	%rax
+	popq	%rdi
+	movq	-830(%rbp),%rax
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-677(%rbp),%rdi
+	movq	$44,%rcx
+L_7689068790333732:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_7689068790333732
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-806(%rbp)
+.stack_cleanup_457:
+	movq	-669(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_458
+	movq	(%rax),%rcx
+	movq	%rcx,-669(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_457
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_457
+.stack_cleanup_458:
+	movq	-677(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_459:
+	movq	-669(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_460
+	movq	(%rax),%rcx
+	movq	%rcx,-669(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_459
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_459
+.stack_cleanup_460:
+	leave
+	ret
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___read:
+	pushq	%rbp
+	movq	%rsp,%rbp
+	pushq	%rbx
+	subq	$928,%rsp
+	movq	$0,-396(%rbp)
+	movq	%rdi,-404(%rbp)
+	movq	%rsi,-412(%rbp)
+	movq	%rdx,-420(%rbp)
+	pushq	%r14
+	movq	-412(%rbp),%r14
+	movq	24(%r14),%rax
+	popq	%r14
+	pushq	%rdi
+	movq	%rax,%rax
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-428(%rbp)
+	lea	-436(%rbp),%rax
+	movq	%rax,-468(%rbp)
+	lea	-460(%rbp),%rax
+	movq	-396(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-436(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_concurrency$LockGuard_del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-396(%rbp)
+	lea	-436(%rbp),%rax
+	movq	-428(%rbp),%rsi
+	movq	-468(%rbp),%rdi
+	call	pub_concurrency$Lock_guard_ovl1
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,%rbx
+	movq	%rbx,-476(%rbp)
+	movq	$0,%rbx
+	movq	%rbx,-484(%rbp)
+	movq	-412(%rbp),%rax
+	pushq	%rdi
+	movq	%rax,%rax
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-492(%rbp)
+	lea	-536(%rbp),%rax
+	movq	%rax,-568(%rbp)
+	lea	-560(%rbp),%rax
+	movq	-396(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-536(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-396(%rbp)
+	lea	-536(%rbp),%rax
+	movq	-420(%rbp),%r15
+	movq	%r15,-576(%rbp)
+	pushq	%rdx
+	movq	%r15,%rax
+	movq	%rax,%rdx
+	movq	-576(%rbp),%rdx
+	movq	-492(%rbp),%rsi
+	movq	-568(%rbp),%rdi
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___address
+	popq	%rdx
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,%rbx
+	movq	%rbx,-584(%rbp)
+	movq	-584(%rbp),%r15
+	pushq	%rdx
+	movq	%r15,%rdx
+	movl	40(%rdx),%eax
+	cmpl	$0,%eax
+	jne	.match_next_c724fa45ecf34d11bfa19d9cd0beaf45_Ok
+	movq	$0,-592(%rbp)
+	movq	(%rdx),%rax
+	movq	%rax,-600(%rbp)
+	movq	-600(%rbp),%r15
+	movq	%r15,%rbx
+	movq	%rbx,-484(%rbp)
+	jmp	.match_end_c724fa45ecf34d11bfa19d9cd0beaf45
+.match_next_c724fa45ecf34d11bfa19d9cd0beaf45_Ok:
+	cmpl	$1,%eax
+	jne	.match_next_c724fa45ecf34d11bfa19d9cd0beaf45_Err
+	movq	$0,-592(%rbp)
+	movq	%rdx,-600(%rbp)
+	movq	-584(%rbp),%rax
+	movl	$-1,40(%rax)
+	pushq	%rdx
+	lea	-880(%rbp),%rax
+	movq	%rax,-912(%rbp)
+	lea	-904(%rbp),%rax
+	movq	-592(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-880(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-592(%rbp)
+	lea	-880(%rbp),%rax
+	movq	-600(%rbp),%r15
+	movq	%r15,-920(%rbp)
+	pushq	%rsi
+	movq	%r15,%rax
+	movq	%rax,%rsi
+	movq	-920(%rbp),%rsi
+	movq	-912(%rbp),%rdi
+	call	result.reject_ovl6.byte
+	popq	%rsi
+	popq	%rdx
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-404(%rbp),%rdi
+	movq	$44,%rcx
+L_8928886838333804:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_8928886838333804
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-888(%rbp)
+.stack_cleanup_451:
+	movq	-592(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_452
+	movq	(%rax),%rcx
+	movq	%rcx,-592(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_451
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_451
+.stack_cleanup_452:
+.stack_cleanup_453:
+	movq	-396(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_454
+	movq	(%rax),%rcx
+	movq	%rcx,-396(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_453
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_453
+.stack_cleanup_454:
+	movq	-404(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_455:
+	movq	-592(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_456
+	movq	(%rax),%rcx
+	movq	%rcx,-592(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_455
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_455
+.stack_cleanup_456:
+	jmp	.match_end_c724fa45ecf34d11bfa19d9cd0beaf45
+.match_next_c724fa45ecf34d11bfa19d9cd0beaf45_Err:
+.match_end_c724fa45ecf34d11bfa19d9cd0beaf45:
+	popq	%rdx
+	pushq	%rdx
+	lea	-705(%rbp),%rax
+	movq	%rax,-737(%rbp)
+	lea	-729(%rbp),%rax
+	movq	-396(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-705(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-396(%rbp)
+	lea	-705(%rbp),%rax
+	movq	-484(%rbp),%rax
+	movb	(%rax),%al
+	movb	%al,-738(%rbp)
+	pushq	%rsi
+	movb	%al,%sil
+	movb	-738(%rbp),%sil
+	movq	-737(%rbp),%rdi
+	call	result.accept_ovl3.byte
+	popq	%rsi
+	popq	%rdx
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-404(%rbp),%rdi
+	movq	$44,%rcx
+L_6526587960410487:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_6526587960410487
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-713(%rbp)
+.stack_cleanup_461:
+	movq	-396(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_462
+	movq	(%rax),%rcx
+	movq	%rcx,-396(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_461
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_461
+.stack_cleanup_462:
+	movq	-404(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_463:
+	movq	-396(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_464
+	movq	(%rax),%rcx
+	movq	%rcx,-396(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_463
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_463
+.stack_cleanup_464:
+	leave
+	ret
+option.Some_ovl3.byte:
+	pushq	%rbp
+	movq	%rsp,%rbp
+	pushq	%rbx
+	subq	$544,%rsp
+	movq	$0,-454(%rbp)
+	movq	%rdi,-462(%rbp)
+	movb	%sil,-463(%rbp)
+	lea	-511(%rbp),%rax
+	lea	-535(%rbp),%rax
+	movq	-454(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-511(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-454(%rbp)
+	lea	-511(%rbp),%rax
+	movq	%rax,-543(%rbp)
+	movb	-463(%rbp),%r15b
+	pushq	%rdi
+	pushq	%rax
+	movq	-543(%rbp),%rdi
+	movb	%r15b,%al
+	movb	%al,(%rdi)
+	popq	%rax
+	popq	%rdi
+	pushq	%rdi
+	pushq	%rax
+	movq	-543(%rbp),%rdi
+	addq	$4,%rdi
+	movl	$0,%eax
+	movl	%eax,(%rdi)
+	popq	%rax
+	popq	%rdi
+	movq	-543(%rbp),%rax
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-462(%rbp),%rdi
+	movq	$8,%rcx
+L_0862479392830178:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_0862479392830178
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-519(%rbp)
+.stack_cleanup_465:
+	movq	-454(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_466
+	movq	(%rax),%rcx
+	movq	%rcx,-454(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_465
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_465
+.stack_cleanup_466:
+	movq	-462(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_467:
+	movq	-454(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_468
+	movq	(%rax),%rcx
+	movq	%rcx,-454(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_467
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_467
+.stack_cleanup_468:
+	leave
+	ret
+pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___get:
+	pushq	%rbp
+	movq	%rsp,%rbp
+	pushq	%rbx
+	subq	$496,%rsp
+	movq	$0,-216(%rbp)
+	movq	%rdi,-224(%rbp)
+	movq	%rsi,-232(%rbp)
+	movq	%rdx,-240(%rbp)
+	pushq	%r14
+	movq	-232(%rbp),%r14
+	movq	24(%r14),%rax
+	popq	%r14
+	pushq	%rdi
+	movq	%rax,%rax
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-248(%rbp)
+	lea	-256(%rbp),%rax
+	movq	%rax,-288(%rbp)
+	lea	-280(%rbp),%rax
+	movq	-216(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-256(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_concurrency$LockGuard_del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-216(%rbp)
+	lea	-256(%rbp),%rax
+	movq	-248(%rbp),%rsi
+	movq	-288(%rbp),%rdi
+	call	pub_concurrency$Lock_guard_ovl1
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,%rbx
+	movq	%rbx,-296(%rbp)
+	movq	$0,-304(%rbp)
+	pushq	%rdi
+	pushq	%rdx
+	pushq	%r14
+	movq	-232(%rbp),%r14
+	movq	16(%r14),%r15
+	popq	%r14
+	movq	%r15,%rdx
+	movq	-240(%rbp),%r15
+	movq	%r15,%rdi
+	cmpq	%rdx,%rdi
+	setae	%al
+	popq	%rdx
+	popq	%rdi
+	cmpb	$0,%al
+	je	.Lsha_256_schedule432
+	pushq	%rdx
+	lea	-352(%rbp),%rax
+	movq	%rax,-384(%rbp)
+	lea	-376(%rbp),%rax
+	movq	-304(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-352(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-304(%rbp)
+	lea	-352(%rbp),%rax
+	movq	-384(%rbp),%rdi
+	call	option.None_ovl1.byte
+	popq	%rdx
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-224(%rbp),%rdi
+	movq	$8,%rcx
+L_5529028380409196:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_5529028380409196
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-360(%rbp)
+.stack_cleanup_437:
+	movq	-304(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_438
+	movq	(%rax),%rcx
+	movq	%rcx,-304(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_437
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_437
+.stack_cleanup_438:
+.stack_cleanup_439:
+	movq	-216(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_440
+	movq	(%rax),%rcx
+	movq	%rcx,-216(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_439
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_439
+.stack_cleanup_440:
+	movq	-224(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_441:
+	movq	-304(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_442
+	movq	(%rax),%rcx
+	movq	%rcx,-304(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_441
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_441
+.stack_cleanup_442:
+.Lsha_256_schedule432:
+	pushq	%r14
+	movq	-232(%rbp),%r14
+	movq	0(%r14),%rax
+	popq	%r14
+	pushq	%rdi
+	movq	%rax,%rax
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-304(%rbp)
+	lea	-348(%rbp),%rax
+	movq	%rax,-380(%rbp)
+	lea	-372(%rbp),%rax
+	movq	-216(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-348(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-216(%rbp)
+	lea	-348(%rbp),%rax
+	movq	-240(%rbp),%r15
+	movq	%r15,-388(%rbp)
+	pushq	%rdx
+	movq	%r15,%rax
+	movq	%rax,%rdx
+	movq	-388(%rbp),%rdx
+	movq	-304(%rbp),%rsi
+	movq	-380(%rbp),%rdi
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___read
+	popq	%rdx
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,%rbx
+	movq	%rbx,-396(%rbp)
+	movq	-396(%rbp),%r15
+	pushq	%rdx
+	movq	%r15,%rdx
+	movl	40(%rdx),%eax
+	cmpl	$0,%eax
+	jne	.match_next_ef9a79ffdf314096b8cca1e28b277886_Ok
+	movq	$0,-404(%rbp)
+	movq	(%rdx),%rax
+	movb	%al,-405(%rbp)
+	pushq	%rdx
+	lea	-454(%rbp),%rax
+	movq	%rax,-486(%rbp)
+	lea	-478(%rbp),%rax
+	movq	-404(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-454(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-404(%rbp)
+	lea	-454(%rbp),%rax
+	movb	-405(%rbp),%r15b
+	movb	%r15b,-487(%rbp)
+	pushq	%rsi
+	movb	%r15b,%al
+	movb	%al,%sil
+	movb	-487(%rbp),%sil
+	movq	-486(%rbp),%rdi
+	call	option.Some_ovl3.byte
+	popq	%rsi
+	popq	%rdx
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-224(%rbp),%rdi
+	movq	$8,%rcx
+L_9154925749945935:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_9154925749945935
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-462(%rbp)
+.stack_cleanup_469:
+	movq	-404(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_470
+	movq	(%rax),%rcx
+	movq	%rcx,-404(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_469
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_469
+.stack_cleanup_470:
+.stack_cleanup_471:
+	movq	-216(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_472
+	movq	(%rax),%rcx
+	movq	%rcx,-216(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_471
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_471
+.stack_cleanup_472:
+	movq	-224(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_473:
+	movq	-404(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_474
+	movq	(%rax),%rcx
+	movq	%rcx,-404(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_473
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_473
+.stack_cleanup_474:
+	jmp	.match_end_ef9a79ffdf314096b8cca1e28b277886
+.match_next_ef9a79ffdf314096b8cca1e28b277886_Ok:
+	cmpl	$1,%eax
+	jne	.match_next_ef9a79ffdf314096b8cca1e28b277886_Err
+	movq	$0,-404(%rbp)
+	movq	%rdx,-412(%rbp)
+	pushq	%rdx
+	lea	-460(%rbp),%rax
+	movq	%rax,-492(%rbp)
+	lea	-484(%rbp),%rax
+	movq	-404(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-460(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-404(%rbp)
+	lea	-460(%rbp),%rax
+	movq	-492(%rbp),%rdi
+	call	option.None_ovl1.byte
+	popq	%rdx
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-224(%rbp),%rdi
+	movq	$8,%rcx
+L_7081997825349020:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_7081997825349020
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-468(%rbp)
+.stack_cleanup_475:
+	movq	-404(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_476
+	movq	(%rax),%rcx
+	movq	%rcx,-404(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_475
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_475
+.stack_cleanup_476:
+.stack_cleanup_477:
+	movq	-216(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_478
+	movq	(%rax),%rcx
+	movq	%rcx,-216(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_477
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_477
+.stack_cleanup_478:
+	movq	-224(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_479:
+	movq	-404(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_480
+	movq	(%rax),%rcx
+	movq	%rcx,-404(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_479
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_479
+.stack_cleanup_480:
+	jmp	.match_end_ef9a79ffdf314096b8cca1e28b277886
+.match_next_ef9a79ffdf314096b8cca1e28b277886_Err:
+.match_end_ef9a79ffdf314096b8cca1e28b277886:
+	popq	%rdx
+.stack_cleanup_481:
+	movq	-216(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_482
+	movq	(%rax),%rcx
+	movq	%rcx,-216(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_481
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_481
+.stack_cleanup_482:
+	leave
+	ret
+pub_Utils$option$option__std__generic__start__byte__std__generic__end___unwrap:
+	pushq	%rbp
+	movq	%rsp,%rbp
+	pushq	%rbx
+	subq	$256,%rsp
+	movq	$0,-232(%rbp)
+	movq	%rdi,-240(%rbp)
+	movq	-240(%rbp),%r15
+	pushq	%rdx
+	movq	%r15,%rdx
+	movl	4(%rdx),%eax
+	cmpl	$0,%eax
+	jne	.match_next_04d6f7a3a68a487786829661c0759589_Some
+	movq	$0,-248(%rbp)
+	movq	(%rdx),%rax
+	movb	%al,-249(%rbp)
+	movb	-249(%rbp),%r15b
+	movb	%r15b,%al
+	movb	%al,-250(%rbp)
+	movb	-250(%rbp),%al
+	leave
+	ret
+	jmp	.match_end_04d6f7a3a68a487786829661c0759589
+.match_next_04d6f7a3a68a487786829661c0759589_Some:
+	cmpl	$1,%eax
+	jne	.match_next_04d6f7a3a68a487786829661c0759589_None
+	movq	$0,-248(%rbp)
+	pushq	%rdx
+	movq	$.strUtils$option$option__std__generic__start__byte__std__generic__end__.unwrap483,-256(%rbp)
+	pushq	%rdi
+	movq	$.strUtils$option$option__std__generic__start__byte__std__generic__end__.unwrap483,%rax
+	movq	%rax,%rdi
+	movq	-256(%rbp),%rdi
+	call	panic
+	popq	%rdi
+	popq	%rdx
+	jmp	.match_end_04d6f7a3a68a487786829661c0759589
+.match_next_04d6f7a3a68a487786829661c0759589_None:
+.match_end_04d6f7a3a68a487786829661c0759589:
+	popq	%rdx
+	leave
+	ret
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___grow:
+	pushq	%rbp
+	movq	%rsp,%rbp
+	pushq	%rbx
+	subq	$1840,%rsp
+	movq	$0,-1012(%rbp)
+	movq	%rdi,-1020(%rbp)
+	movq	%rsi,-1028(%rbp)
+	movq	%rdx,-1036(%rbp)
+	pushq	%r14
+	movq	-1028(%rbp),%r14
+	movq	24(%r14),%rax
+	popq	%r14
+	pushq	%rdi
+	movq	%rax,%rax
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-1044(%rbp)
+	lea	-1052(%rbp),%rax
+	movq	%rax,-1084(%rbp)
+	lea	-1076(%rbp),%rax
+	movq	-1012(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-1052(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_concurrency$LockGuard_del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-1012(%rbp)
+	lea	-1052(%rbp),%rax
+	movq	-1044(%rbp),%rsi
+	movq	-1084(%rbp),%rdi
+	call	pub_concurrency$Lock_guard_ovl1
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,%rbx
+	movq	%rbx,-1092(%rbp)
+	movq	$0,-1100(%rbp)
+	pushq	%rdi
+	pushq	%rdx
+	pushq	%r14
+	movq	-1028(%rbp),%r14
+	movq	8(%r14),%r15
+	popq	%r14
+	movq	%r15,%rdx
+	movq	-1036(%rbp),%r15
+	movq	%r15,%rdi
+	cmpq	%rdx,%rdi
+	setb	%al
+	popq	%rdx
+	popq	%rdi
+	cmpb	$0,%al
+	je	.Lresult.accept_ovl3.bool556
+	pushq	%rdx
+	lea	-1716(%rbp),%rax
+	movq	%rax,-1748(%rbp)
+	lea	-1740(%rbp),%rax
+	movq	-1100(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-1716(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-1100(%rbp)
+	lea	-1716(%rbp),%rax
+	pushq	%rdx
+	movq	$40,-1756(%rbp)
+	pushq	%rdi
+	movq	$40,%rax
+	movq	%rax,%rdi
+	movq	-1756(%rbp),%rdi
+	call	af_malloc
+	popq	%rdi
+	popq	%rdx
+	movq	%rax,%rcx
+	lea	40(%rax),%rdx
+.zero_init_606:
+	cmpq	%rdx,%rcx
+	je	.zero_init_607
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_606
+.zero_init_607:
+	pushq	%rdi
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-1764(%rbp)
+	pushq	%rdx
+	movq	$20,-1772(%rbp)
+	pushq	%rdi
+	movq	$20,%rax
+	movq	%rax,%rdi
+	movq	-1772(%rbp),%rdi
+	call	af_malloc
+	popq	%rdi
+	popq	%rdx
+	movq	%rax,%rcx
+	lea	20(%rax),%rdx
+.zero_init_610:
+	cmpq	%rdx,%rcx
+	je	.zero_init_611
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_610
+.zero_init_611:
+	pushq	%rdi
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-1780(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow612,-1788(%rbp)
+	pushq	%rsi
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow612,%rax
+	movq	%rax,%rsi
+	movq	-1788(%rbp),%rsi
+	movq	-1780(%rbp),%rdi
+	call	pub_String$string_init
+	popq	%rsi
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,-1796(%rbp)
+	pushq	%rsi
+	movq	%rax,%rsi
+	movq	-1796(%rbp),%rsi
+	movq	-1764(%rbp),%rdi
+	call	pub_Utils$Error$Error_init
+	popq	%rsi
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,-1804(%rbp)
+	pushq	%rsi
+	movq	%rax,%rsi
+	movq	-1804(%rbp),%rsi
+	movq	-1748(%rbp),%rdi
+	call	result.reject_ovl6.bool
+	popq	%rsi
+	popq	%rdx
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-1020(%rbp),%rdi
+	movq	$44,%rcx
+L_4520290994510378:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_4520290994510378
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-1724(%rbp)
+.stack_cleanup_613:
+	movq	-1100(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_614
+	movq	(%rax),%rcx
+	movq	%rcx,-1100(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_613
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_613
+.stack_cleanup_614:
+.stack_cleanup_615:
+	movq	-1012(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_616
+	movq	(%rax),%rcx
+	movq	%rcx,-1012(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_615
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_615
+.stack_cleanup_616:
+	movq	-1020(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_617:
+	movq	-1100(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_618
+	movq	(%rax),%rcx
+	movq	%rcx,-1100(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_617
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_617
+.stack_cleanup_618:
+.Lresult.accept_ovl3.bool556:
+	movq	$0,-1100(%rbp)
+	pushq	%rdi
+	pushq	%rdx
+	pushq	%r14
+	movq	-1028(%rbp),%r14
+	movq	8(%r14),%r15
+	popq	%r14
+	movq	%r15,%rdx
+	movq	-1036(%rbp),%r15
+	movq	%r15,%rdi
+	cmpq	%rdx,%rdi
+	sete	%al
+	popq	%rdx
+	popq	%rdi
+	cmpb	$0,%al
+	je	.Lresult.reject_ovl6.bool619
+	pushq	%rdx
+	lea	-1221(%rbp),%rax
+	movq	%rax,-1253(%rbp)
+	lea	-1245(%rbp),%rax
+	movq	-1100(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-1221(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-1100(%rbp)
+	lea	-1221(%rbp),%rax
+	movb	$1,-1254(%rbp)
+	pushq	%rsi
+	movb	$1,%al
+	movb	%al,%sil
+	movb	-1254(%rbp),%sil
+	movq	-1253(%rbp),%rdi
+	call	result.accept_ovl3.bool
+	popq	%rsi
+	popq	%rdx
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-1020(%rbp),%rdi
+	movq	$44,%rcx
+L_8604676097597853:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_8604676097597853
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-1229(%rbp)
+.stack_cleanup_620:
+	movq	-1100(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_621
+	movq	(%rax),%rcx
+	movq	%rcx,-1100(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_620
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_620
+.stack_cleanup_621:
+.stack_cleanup_622:
+	movq	-1012(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_623
+	movq	(%rax),%rcx
+	movq	%rcx,-1012(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_622
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_622
+.stack_cleanup_623:
+	movq	-1020(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_624:
+	movq	-1100(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_625
+	movq	(%rax),%rcx
+	movq	%rcx,-1100(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_624
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_624
+.stack_cleanup_625:
+.Lresult.reject_ovl6.bool619:
+	movq	$0,-1100(%rbp)
+	movq	-1028(%rbp),%rax
+	pushq	%rdi
+	movq	%rax,%rax
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-1108(%rbp)
+	movq	-1036(%rbp),%r15
+	movq	%r15,-1116(%rbp)
+	pushq	%rsi
+	movq	%r15,%rax
+	movq	%rax,%rsi
+	movq	-1116(%rbp),%rsi
+	movq	-1108(%rbp),%rdi
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___validate_capacity
+	popq	%rsi
+	popq	%rdx
+	popq	%rdi
+	movzbl	%al,%eax
+	xorb	$1,%al
+	cmpb	$0,%al
+	je	.Lresult.accept_ovl3.bool626
+	pushq	%rdx
+	lea	-1732(%rbp),%rax
+	movq	%rax,-1764(%rbp)
+	lea	-1756(%rbp),%rax
+	movq	-1100(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-1732(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-1100(%rbp)
+	lea	-1732(%rbp),%rax
+	pushq	%rdx
+	movq	$40,-1772(%rbp)
+	pushq	%rdi
+	movq	$40,%rax
+	movq	%rax,%rdi
+	movq	-1772(%rbp),%rdi
+	call	af_malloc
+	popq	%rdi
+	popq	%rdx
+	movq	%rax,%rcx
+	lea	40(%rax),%rdx
+.zero_init_676:
+	cmpq	%rdx,%rcx
+	je	.zero_init_677
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_676
+.zero_init_677:
+	pushq	%rdi
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-1780(%rbp)
+	pushq	%rdx
+	movq	$20,-1788(%rbp)
+	pushq	%rdi
+	movq	$20,%rax
+	movq	%rax,%rdi
+	movq	-1788(%rbp),%rdi
+	call	af_malloc
+	popq	%rdi
+	popq	%rdx
+	movq	%rax,%rcx
+	lea	20(%rax),%rdx
+.zero_init_680:
+	cmpq	%rdx,%rcx
+	je	.zero_init_681
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_680
+.zero_init_681:
+	pushq	%rdi
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-1796(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow682,-1804(%rbp)
+	pushq	%rsi
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow682,%rax
+	movq	%rax,%rsi
+	movq	-1804(%rbp),%rsi
+	movq	-1796(%rbp),%rdi
+	call	pub_String$string_init
+	popq	%rsi
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,-1812(%rbp)
+	pushq	%rsi
+	movq	%rax,%rsi
+	movq	-1812(%rbp),%rsi
+	movq	-1780(%rbp),%rdi
+	call	pub_Utils$Error$Error_init
+	popq	%rsi
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,-1820(%rbp)
+	pushq	%rsi
+	movq	%rax,%rsi
+	movq	-1820(%rbp),%rsi
+	movq	-1764(%rbp),%rdi
+	call	result.reject_ovl6.bool
+	popq	%rsi
+	popq	%rdx
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-1020(%rbp),%rdi
+	movq	$44,%rcx
+L_3837937874190988:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_3837937874190988
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-1740(%rbp)
+.stack_cleanup_683:
+	movq	-1100(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_684
+	movq	(%rax),%rcx
+	movq	%rcx,-1100(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_683
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_683
+.stack_cleanup_684:
+.stack_cleanup_685:
+	movq	-1012(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_686
+	movq	(%rax),%rcx
+	movq	%rcx,-1012(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_685
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_685
+.stack_cleanup_686:
+	movq	-1020(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_687:
+	movq	-1100(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_688
+	movq	(%rax),%rcx
+	movq	%rcx,-1100(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_687
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_687
+.stack_cleanup_688:
+.Lresult.accept_ovl3.bool626:
+	pushq	%rdi
+	pushq	%rdx
+	pushq	%r14
+	movq	-1028(%rbp),%r14
+	movq	16(%r14),%r15
+	popq	%r14
+	movq	%r15,%rdx
+	movq	-1036(%rbp),%r15
+	movq	%r15,%rdi
+	imul	%rdx,%rdi
+	movq	%rdi,%rax
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,%rbx
+	movq	%rbx,-1100(%rbp)
+	pushq	%rdx
+	movq	-1100(%rbp),%r15
+	movq	%r15,-1108(%rbp)
+	pushq	%rdi
+	movq	%r15,%rax
+	movq	%rax,%rdi
+	movq	-1108(%rbp),%rdi
+	call	af_malloc
+	popq	%rdi
+	popq	%rdx
+	movq	%rax,%rbx
+	movq	%rbx,-1116(%rbp)
+	movq	$0,-1124(%rbp)
+	pushq	%rdi
+	pushq	%rdx
+	movq	$0,%rdx
+	movq	-1116(%rbp),%r15
+	movq	%r15,%rdi
+	cmpq	%rdx,%rdi
+	sete	%al
+	popq	%rdx
+	popq	%rdi
+	cmpb	$0,%al
+	je	.Lresult.reject_ovl6.bool689
+	pushq	%rdx
+	lea	-1740(%rbp),%rax
+	movq	%rax,-1772(%rbp)
+	lea	-1764(%rbp),%rax
+	movq	-1124(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-1740(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-1124(%rbp)
+	lea	-1740(%rbp),%rax
+	pushq	%rdx
+	movq	$40,-1780(%rbp)
+	pushq	%rdi
+	movq	$40,%rax
+	movq	%rax,%rdi
+	movq	-1780(%rbp),%rdi
+	call	af_malloc
+	popq	%rdi
+	popq	%rdx
+	movq	%rax,%rcx
+	lea	40(%rax),%rdx
+.zero_init_739:
+	cmpq	%rdx,%rcx
+	je	.zero_init_740
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_739
+.zero_init_740:
+	pushq	%rdi
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-1788(%rbp)
+	pushq	%rdx
+	movq	$20,-1796(%rbp)
+	pushq	%rdi
+	movq	$20,%rax
+	movq	%rax,%rdi
+	movq	-1796(%rbp),%rdi
+	call	af_malloc
+	popq	%rdi
+	popq	%rdx
+	movq	%rax,%rcx
+	lea	20(%rax),%rdx
+.zero_init_743:
+	cmpq	%rdx,%rcx
+	je	.zero_init_744
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_743
+.zero_init_744:
+	pushq	%rdi
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-1804(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow745,-1812(%rbp)
+	pushq	%rsi
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow745,%rax
+	movq	%rax,%rsi
+	movq	-1812(%rbp),%rsi
+	movq	-1804(%rbp),%rdi
+	call	pub_String$string_init
+	popq	%rsi
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,-1820(%rbp)
+	pushq	%rsi
+	movq	%rax,%rsi
+	movq	-1820(%rbp),%rsi
+	movq	-1788(%rbp),%rdi
+	call	pub_Utils$Error$Error_init
+	popq	%rsi
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,-1828(%rbp)
+	pushq	%rsi
+	movq	%rax,%rsi
+	movq	-1828(%rbp),%rsi
+	movq	-1772(%rbp),%rdi
+	call	result.reject_ovl6.bool
+	popq	%rsi
+	popq	%rdx
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-1020(%rbp),%rdi
+	movq	$44,%rcx
+L_5843713809799324:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_5843713809799324
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-1748(%rbp)
+.stack_cleanup_746:
+	movq	-1124(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_747
+	movq	(%rax),%rcx
+	movq	%rcx,-1124(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_746
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_746
+.stack_cleanup_747:
+.stack_cleanup_748:
+	movq	-1012(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_749
+	movq	(%rax),%rcx
+	movq	%rcx,-1012(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_748
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_748
+.stack_cleanup_749:
+	movq	-1020(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_750:
+	movq	-1124(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_751
+	movq	(%rax),%rcx
+	movq	%rcx,-1124(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_750
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_750
+.stack_cleanup_751:
+.Lresult.reject_ovl6.bool689:
+	movq	$0,-1124(%rbp)
+	pushq	%rdi
+	pushq	%rdx
+	movq	$0,%rdx
+	pushq	%r14
+	movq	-1028(%rbp),%r14
+	movq	0(%r14),%r15
+	popq	%r14
+	movq	%r15,%rdi
+	cmpq	%rdx,%rdi
+	setne	%al
+	popq	%rdx
+	popq	%rdi
+	cmpb	$0,%al
+	je	.Lresult.reject_ovl6.bool752
+	pushq	%rdx
+	movq	-1116(%rbp),%r15
+	movq	%r15,-1132(%rbp)
+	pushq	%rdi
+	movq	%r15,%rax
+	movq	%rax,%rdi
+	pushq	%r14
+	movq	-1028(%rbp),%r14
+	movq	0(%r14),%r15
+	popq	%r14
+	movq	%r15,-1140(%rbp)
+	pushq	%rsi
+	movq	%r15,%rax
+	movq	%rax,%rsi
+	pushq	%rdi
+	pushq	%rdx
+	pushq	%r14
+	movq	-1028(%rbp),%r14
+	movq	16(%r14),%r15
+	popq	%r14
+	movq	%r15,%rdx
+	pushq	%r14
+	movq	-1028(%rbp),%r14
+	movq	8(%r14),%r15
+	popq	%r14
+	movq	%r15,%rdi
+	imul	%rdx,%rdi
+	movq	%rdi,%rax
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,-1148(%rbp)
+	pushq	%rdx
+	movq	%rax,%rdx
+	movq	-1132(%rbp),%rdi
+	movq	-1140(%rbp),%rsi
+	movq	-1148(%rbp),%rdx
+	call	af_memcpy
+	popq	%rdx
+	popq	%rsi
+	popq	%rdi
+	popq	%rdx
+	pushq	%rdx
+	pushq	%r14
+	movq	-1028(%rbp),%r14
+	movq	0(%r14),%r15
+	popq	%r14
+	movq	%r15,-1156(%rbp)
+	pushq	%rdi
+	movq	%r15,%rax
+	movq	%rax,%rdi
+	movq	-1156(%rbp),%rdi
+	call	af_free
+	popq	%rdi
+	popq	%rdx
+.Lresult.reject_ovl6.bool752:
+	movq	-1116(%rbp),%r15
+	pushq	%r14
+	movq	-1028(%rbp),%r14
+	movq	%r15,%rbx
+	movq	%rbx,0(%r14)
+	popq	%r14
+	movq	-1036(%rbp),%r15
+	pushq	%r14
+	movq	-1028(%rbp),%r14
+	movq	%r15,%rbx
+	movq	%rbx,8(%r14)
+	popq	%r14
+	pushq	%rdx
+	lea	-1237(%rbp),%rax
+	movq	%rax,-1269(%rbp)
+	lea	-1261(%rbp),%rax
+	movq	-1012(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-1237(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-1012(%rbp)
+	lea	-1237(%rbp),%rax
+	movb	$1,-1270(%rbp)
+	pushq	%rsi
+	movb	$1,%al
+	movb	%al,%sil
+	movb	-1270(%rbp),%sil
+	movq	-1269(%rbp),%rdi
+	call	result.accept_ovl3.bool
+	popq	%rsi
+	popq	%rdx
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-1020(%rbp),%rdi
+	movq	$44,%rcx
+L_3712202175174171:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_3712202175174171
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-1245(%rbp)
+.stack_cleanup_753:
+	movq	-1012(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_754
+	movq	(%rax),%rcx
+	movq	%rcx,-1012(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_753
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_753
+.stack_cleanup_754:
+	movq	-1020(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_755:
+	movq	-1012(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_756
+	movq	(%rax),%rcx
+	movq	%rcx,-1012(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_755
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_755
+.stack_cleanup_756:
+	leave
+	ret
+pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___reserve:
+	pushq	%rbp
+	movq	%rsp,%rbp
+	pushq	%rbx
+	subq	$1088,%rsp
+	movq	$0,-888(%rbp)
+	movq	%rdi,-896(%rbp)
+	movq	%rsi,-904(%rbp)
+	movq	%rdx,-912(%rbp)
+	movq	$0,-920(%rbp)
+	pushq	%rdi
+	pushq	%rdx
+	pushq	%r14
+	movq	-904(%rbp),%r14
+	movq	8(%r14),%r15
+	popq	%r14
+	movq	%r15,%rdx
+	movq	-912(%rbp),%r15
+	movq	%r15,%rdi
+	cmpq	%rdx,%rdi
+	setbe	%al
+	popq	%rdx
+	popq	%rdi
+	cmpb	$0,%al
+	je	.Lresult.reject_ovl6.bool551
+	pushq	%rdx
+	lea	-1041(%rbp),%rax
+	movq	%rax,-1073(%rbp)
+	lea	-1065(%rbp),%rax
+	movq	-920(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-1041(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-920(%rbp)
+	lea	-1041(%rbp),%rax
+	movb	$1,-1074(%rbp)
+	pushq	%rsi
+	movb	$1,%al
+	movb	%al,%sil
+	movb	-1074(%rbp),%sil
+	movq	-1073(%rbp),%rdi
+	call	result.accept_ovl3.bool
+	popq	%rsi
+	popq	%rdx
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-896(%rbp),%rdi
+	movq	$44,%rcx
+L_6289607010137726:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_6289607010137726
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-1049(%rbp)
+.stack_cleanup_552:
+	movq	-920(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_553
+	movq	(%rax),%rcx
+	movq	%rcx,-920(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_552
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_552
+.stack_cleanup_553:
+	movq	-896(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_554:
+	movq	-920(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_555
+	movq	(%rax),%rcx
+	movq	%rcx,-920(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_554
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_554
+.stack_cleanup_555:
+.Lresult.reject_ovl6.bool551:
+	pushq	%r14
+	movq	-904(%rbp),%r14
+	movq	0(%r14),%rax
+	popq	%r14
+	pushq	%rdi
+	movq	%rax,%rax
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-920(%rbp)
+	lea	-964(%rbp),%rax
+	movq	%rax,-996(%rbp)
+	lea	-988(%rbp),%rax
+	movq	-888(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-964(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-888(%rbp)
+	lea	-964(%rbp),%rax
+	movq	-912(%rbp),%r15
+	movq	%r15,-1004(%rbp)
+	pushq	%rdx
+	movq	%r15,%rax
+	movq	%rax,%rdx
+	movq	-1004(%rbp),%rdx
+	movq	-920(%rbp),%rsi
+	movq	-996(%rbp),%rdi
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___grow
+	popq	%rdx
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,%rbx
+	movq	%rbx,-1012(%rbp)
+	movq	$0,-1020(%rbp)
+	movq	-1012(%rbp),%rax
+	pushq	%rdi
+	movq	%rax,%rax
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-1028(%rbp)
+	movq	-1028(%rbp),%rdi
+	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___isOk
+	popq	%rdx
+	popq	%rdi
+	cmpb	$0,%al
+	je	.Lresult.accept_ovl3.bool757
+	movq	-912(%rbp),%r15
+	pushq	%r14
+	movq	-904(%rbp),%r14
+	movq	%r15,%rbx
+	movq	%rbx,8(%r14)
+	popq	%r14
+.Lresult.accept_ovl3.bool757:
+	movq	-1012(%rbp),%r15
+	movq	%r15,%rax
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-896(%rbp),%rdi
+	movq	$44,%rcx
+L_1170408516621964:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_1170408516621964
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-972(%rbp)
+.stack_cleanup_758:
+	movq	-888(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_759
+	movq	(%rax),%rcx
+	movq	%rcx,-888(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_758
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_758
+.stack_cleanup_759:
+	movq	-896(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_760:
+	movq	-888(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_761
+	movq	(%rax),%rcx
+	movq	%rcx,-888(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_760
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_760
+.stack_cleanup_761:
+	leave
+	ret
+pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___make_room:
+	pushq	%rbp
+	movq	%rsp,%rbp
+	pushq	%rbx
+	subq	$1408,%rsp
+	movq	$0,-644(%rbp)
+	movq	%rdi,-652(%rbp)
+	movq	%rsi,-660(%rbp)
+	movq	$0,-668(%rbp)
+	pushq	%rdi
+	pushq	%rdx
+	pushq	%r14
+	movq	-660(%rbp),%r14
+	movq	8(%r14),%r15
+	popq	%r14
+	movq	%r15,%rdx
+	pushq	%r14
+	movq	-660(%rbp),%r14
+	movq	16(%r14),%r15
+	popq	%r14
+	movq	%r15,%rdi
+	cmpq	%rdx,%rdi
+	setb	%al
+	popq	%rdx
+	popq	%rdi
+	cmpb	$0,%al
+	je	.Loption.None_ovl1.byte484
+	pushq	%rdx
+	lea	-789(%rbp),%rax
+	movq	%rax,-821(%rbp)
+	lea	-813(%rbp),%rax
+	movq	-668(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-789(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-668(%rbp)
+	lea	-789(%rbp),%rax
+	movb	$1,-822(%rbp)
+	pushq	%rsi
+	movb	$1,%al
+	movb	%al,%sil
+	movb	-822(%rbp),%sil
+	movq	-821(%rbp),%rdi
+	call	result.accept_ovl3.bool
+	popq	%rsi
+	popq	%rdx
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-652(%rbp),%rdi
+	movq	$44,%rcx
+L_1962120731190567:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_1962120731190567
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-797(%rbp)
+.stack_cleanup_485:
+	movq	-668(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_486
+	movq	(%rax),%rcx
+	movq	%rcx,-668(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_485
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_485
+.stack_cleanup_486:
+	movq	-652(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_487:
+	movq	-668(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_488
+	movq	(%rax),%rcx
+	movq	%rcx,-668(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_487
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_487
+.stack_cleanup_488:
+.Loption.None_ovl1.byte484:
+	movl	$4,%ebx
+	movl	%ebx,-664(%rbp)
+	movq	$-1,%rbx
+	movq	%rbx,-672(%rbp)
+	movl	-664(%rbp),%r15d
+	movl	%r15d,%eax
+	salq	$32,%rax
+	sarq	$32,%rax
+	movq	%rax,%rbx
+	movq	%rbx,-680(%rbp)
+	pushq	%rdi
+	pushq	%rdx
+	movq	-672(%rbp),%r15
+	movq	%r15,%rax
+	pushq	%rax
+	movq	-680(%rbp),%r15
+	movq	%r15,%rcx
+	popq	%rax
+	xor	%rdx,%rdx
+	div	%rcx
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,%rbx
+	movq	%rbx,-688(%rbp)
+	movq	$0,-696(%rbp)
+	pushq	%rdi
+	pushq	%rdx
+	movq	-688(%rbp),%r15
+	movq	%r15,%rdx
+	pushq	%r14
+	movq	-660(%rbp),%r14
+	movq	8(%r14),%r15
+	popq	%r14
+	movq	%r15,%rdi
+	cmpq	%rdx,%rdi
+	setae	%al
+	popq	%rdx
+	popq	%rdi
+	cmpb	$0,%al
+	je	.Lresult.accept_ovl3.bool489
+	pushq	%rdx
+	lea	-1312(%rbp),%rax
+	movq	%rax,-1344(%rbp)
+	lea	-1336(%rbp),%rax
+	movq	-696(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-1312(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-696(%rbp)
+	lea	-1312(%rbp),%rax
+	pushq	%rdx
+	movq	$40,-1352(%rbp)
+	pushq	%rdi
+	movq	$40,%rax
+	movq	%rax,%rdi
+	movq	-1352(%rbp),%rdi
+	call	af_malloc
+	popq	%rdi
+	popq	%rdx
+	movq	%rax,%rcx
+	lea	40(%rax),%rdx
+.zero_init_539:
+	cmpq	%rdx,%rcx
+	je	.zero_init_540
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_539
+.zero_init_540:
+	pushq	%rdi
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-1360(%rbp)
+	pushq	%rdx
+	movq	$20,-1368(%rbp)
+	pushq	%rdi
+	movq	$20,%rax
+	movq	%rax,%rdi
+	movq	-1368(%rbp),%rdi
+	call	af_malloc
+	popq	%rdi
+	popq	%rdx
+	movq	%rax,%rcx
+	lea	20(%rax),%rdx
+.zero_init_543:
+	cmpq	%rdx,%rcx
+	je	.zero_init_544
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_543
+.zero_init_544:
+	pushq	%rdi
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-1376(%rbp)
+	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.make_room545,-1384(%rbp)
+	pushq	%rsi
+	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.make_room545,%rax
+	movq	%rax,%rsi
+	movq	-1384(%rbp),%rsi
+	movq	-1376(%rbp),%rdi
+	call	pub_String$string_init
+	popq	%rsi
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,-1392(%rbp)
+	pushq	%rsi
+	movq	%rax,%rsi
+	movq	-1392(%rbp),%rsi
+	movq	-1360(%rbp),%rdi
+	call	pub_Utils$Error$Error_init
+	popq	%rsi
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,-1400(%rbp)
+	pushq	%rsi
+	movq	%rax,%rsi
+	movq	-1400(%rbp),%rsi
+	movq	-1344(%rbp),%rdi
+	call	result.reject_ovl6.bool
+	popq	%rsi
+	popq	%rdx
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-652(%rbp),%rdi
+	movq	$44,%rcx
+L_7406474858260664:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_7406474858260664
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-1320(%rbp)
+.stack_cleanup_546:
+	movq	-696(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_547
+	movq	(%rax),%rcx
+	movq	%rcx,-696(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_546
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_546
+.stack_cleanup_547:
+	movq	-652(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_548:
+	movq	-696(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_549
+	movq	(%rax),%rcx
+	movq	%rcx,-696(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_548
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_548
+.stack_cleanup_549:
+.Lresult.accept_ovl3.bool489:
+	movq	-688(%rbp),%r15
+	movq	%r15,%rbx
+	movq	%rbx,-696(%rbp)
+	movq	$0,-704(%rbp)
+	pushq	%rdi
+	pushq	%rdx
+	pushq	%rdi
+	pushq	%rdx
+	movq	-688(%rbp),%r15
+	movq	%r15,%rax
+	pushq	%rax
+	movq	$2,%rcx
+	popq	%rax
+	xor	%rdx,%rdx
+	div	%rcx
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,%rdx
+	pushq	%r14
+	movq	-660(%rbp),%r14
+	movq	8(%r14),%r15
+	popq	%r14
+	movq	%r15,%rdi
+	cmpq	%rdx,%rdi
+	setbe	%al
+	popq	%rdx
+	popq	%rdi
+	cmpb	$0,%al
+	je	.Lresult.reject_ovl6.bool550
+	pushq	%rdi
+	pushq	%rdx
+	movq	$2,%rdx
+	pushq	%r14
+	movq	-660(%rbp),%r14
+	movq	8(%r14),%r15
+	popq	%r14
+	movq	%r15,%rdi
+	movq	$2,%rdx
+	imul	%rdx,%rdi
+	movq	%rdi,%rax
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,%rbx
+	movq	%rbx,-696(%rbp)
+.Lresult.reject_ovl6.bool550:
+	movq	-660(%rbp),%rax
+	pushq	%rdi
+	movq	%rax,%rax
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-796(%rbp)
+	lea	-840(%rbp),%rax
+	movq	%rax,-872(%rbp)
+	lea	-864(%rbp),%rax
+	movq	-644(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-840(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-644(%rbp)
+	lea	-840(%rbp),%rax
+	movq	-696(%rbp),%r15
+	movq	%r15,-880(%rbp)
+	pushq	%rdx
+	movq	%r15,%rax
+	movq	%rax,%rdx
+	movq	-880(%rbp),%rdx
+	movq	-796(%rbp),%rsi
+	movq	-872(%rbp),%rdi
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___reserve
+	popq	%rdx
+	popq	%rdx
+	popq	%rdi
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-652(%rbp),%rdi
+	movq	$44,%rcx
+L_8081022975646379:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_8081022975646379
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-848(%rbp)
+.stack_cleanup_762:
+	movq	-644(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_763
+	movq	(%rax),%rcx
+	movq	%rcx,-644(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_762
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_762
+.stack_cleanup_763:
+	movq	-652(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_764:
+	movq	-644(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_765
+	movq	(%rax),%rcx
+	movq	%rcx,-644(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_764
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_764
+.stack_cleanup_765:
+	leave
+	ret
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___address:
+	pushq	%rbp
+	movq	%rsp,%rbp
+	pushq	%rbx
+	subq	$1696,%rsp
+	movq	$0,-957(%rbp)
+	movq	%rdi,-965(%rbp)
+	movq	%rsi,-973(%rbp)
+	movq	%rdx,-981(%rbp)
+	movq	$0,-989(%rbp)
+	pushq	%rdi
+	pushq	%rdx
+	pushq	%r14
+	movq	-973(%rbp),%r14
+	movq	8(%r14),%r15
+	popq	%r14
+	movq	%r15,%rdx
+	movq	-981(%rbp),%r15
+	movq	%r15,%rdi
+	cmpq	%rdx,%rdi
+	setae	%al
+	popq	%rdx
+	popq	%rdi
+	cmpb	$0,%al
+	je	.Lresult.accept_ovl3.bool767
+	pushq	%rdx
+	lea	-1605(%rbp),%rax
+	movq	%rax,-1637(%rbp)
+	lea	-1629(%rbp),%rax
+	movq	-989(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-1605(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-989(%rbp)
+	lea	-1605(%rbp),%rax
+	pushq	%rdx
+	movq	$40,-1645(%rbp)
+	pushq	%rdi
+	movq	$40,%rax
+	movq	%rax,%rdi
+	movq	-1645(%rbp),%rdi
+	call	af_malloc
+	popq	%rdi
+	popq	%rdx
+	movq	%rax,%rcx
+	lea	40(%rax),%rdx
+.zero_init_817:
+	cmpq	%rdx,%rcx
+	je	.zero_init_818
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_817
+.zero_init_818:
+	pushq	%rdi
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-1653(%rbp)
+	pushq	%rdx
+	movq	$20,-1661(%rbp)
+	pushq	%rdi
+	movq	$20,%rax
+	movq	%rax,%rdi
+	movq	-1661(%rbp),%rdi
+	call	af_malloc
+	popq	%rdi
+	popq	%rdx
+	movq	%rax,%rcx
+	lea	20(%rax),%rdx
+.zero_init_821:
+	cmpq	%rdx,%rcx
+	je	.zero_init_822
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_821
+.zero_init_822:
+	pushq	%rdi
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-1669(%rbp)
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.address823,-1677(%rbp)
+	pushq	%rsi
+	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.address823,%rax
+	movq	%rax,%rsi
+	movq	-1677(%rbp),%rsi
+	movq	-1669(%rbp),%rdi
+	call	pub_String$string_init
+	popq	%rsi
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,-1685(%rbp)
+	pushq	%rsi
+	movq	%rax,%rsi
+	movq	-1685(%rbp),%rsi
+	movq	-1653(%rbp),%rdi
+	call	pub_Utils$Error$Error_init
+	popq	%rsi
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,-1693(%rbp)
+	pushq	%rsi
+	movq	%rax,%rsi
+	movq	-1693(%rbp),%rsi
+	movq	-1637(%rbp),%rdi
+	call	result.reject_ovl6.adr
+	popq	%rsi
+	popq	%rdx
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-965(%rbp),%rdi
+	movq	$44,%rcx
+L_7491706085394154:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_7491706085394154
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-1613(%rbp)
+.stack_cleanup_824:
+	movq	-989(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_825
+	movq	(%rax),%rcx
+	movq	%rcx,-989(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_824
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_824
+.stack_cleanup_825:
+	movq	-965(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_826:
+	movq	-989(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_827
+	movq	(%rax),%rcx
+	movq	%rcx,-989(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_826
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_826
+.stack_cleanup_827:
+.Lresult.accept_ovl3.bool767:
+	pushq	%rdx
+	lea	-1109(%rbp),%rax
+	movq	%rax,-1141(%rbp)
+	lea	-1133(%rbp),%rax
+	movq	-957(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-1109(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-957(%rbp)
+	lea	-1109(%rbp),%rax
+	pushq	%rdi
+	pushq	%rdx
+	pushq	%rdi
+	pushq	%rdx
+	pushq	%r14
+	movq	-973(%rbp),%r14
+	movq	16(%r14),%r15
+	popq	%r14
+	movq	%r15,%rdx
+	movq	-981(%rbp),%r15
+	movq	%r15,%rdi
+	imul	%rdx,%rdi
+	movq	%rdi,%rax
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,%rdx
+	pushq	%r14
+	movq	-973(%rbp),%r14
+	movq	0(%r14),%r15
+	popq	%r14
+	movq	%r15,%rdi
+	addq	%rdx,%rdi
+	movq	%rdi,%rax
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,-1149(%rbp)
+	pushq	%rsi
+	movq	%rax,%rsi
+	movq	-1149(%rbp),%rsi
+	movq	-1141(%rbp),%rdi
+	call	result.accept_ovl3.adr
+	popq	%rsi
+	popq	%rdx
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-965(%rbp),%rdi
+	movq	$44,%rcx
+L_1554983852227034:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_1554983852227034
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-1117(%rbp)
+.stack_cleanup_828:
+	movq	-957(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_829
+	movq	(%rax),%rcx
+	movq	%rcx,-957(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_828
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_828
+.stack_cleanup_829:
+	movq	-965(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_830:
+	movq	-957(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_831
+	movq	(%rax),%rcx
+	movq	%rcx,-957(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_830
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_830
+.stack_cleanup_831:
+	leave
+	ret
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___write:
+	pushq	%rbp
+	movq	%rsp,%rbp
+	pushq	%rbx
+	subq	$1296,%rsp
+	movq	$0,-765(%rbp)
+	movq	%rdi,-773(%rbp)
+	movq	%rsi,-781(%rbp)
+	movq	%rdx,-789(%rbp)
+	movl	%ecx,-793(%rbp)
+	pushq	%r14
+	movq	-781(%rbp),%r14
+	movq	24(%r14),%rax
+	popq	%r14
+	pushq	%rdi
+	movq	%rax,%rax
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-801(%rbp)
+	lea	-809(%rbp),%rax
+	movq	%rax,-841(%rbp)
+	lea	-833(%rbp),%rax
+	movq	-765(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-809(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_concurrency$LockGuard_del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-765(%rbp)
+	lea	-809(%rbp),%rax
+	movq	-801(%rbp),%rsi
+	movq	-841(%rbp),%rdi
+	call	pub_concurrency$Lock_guard_ovl1
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,%rbx
+	movq	%rbx,-849(%rbp)
+	movq	$0,%rbx
+	movq	%rbx,-857(%rbp)
+	movq	-781(%rbp),%rax
+	pushq	%rdi
+	movq	%rax,%rax
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-865(%rbp)
+	lea	-909(%rbp),%rax
+	movq	%rax,-941(%rbp)
+	lea	-933(%rbp),%rax
+	movq	-765(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-909(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-765(%rbp)
+	lea	-909(%rbp),%rax
+	movq	-789(%rbp),%r15
+	movq	%r15,-949(%rbp)
+	pushq	%rdx
+	movq	%r15,%rax
+	movq	%rax,%rdx
+	movq	-949(%rbp),%rdx
+	movq	-865(%rbp),%rsi
+	movq	-941(%rbp),%rdi
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___address
+	popq	%rdx
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,%rbx
+	movq	%rbx,-957(%rbp)
+	movq	-957(%rbp),%r15
+	pushq	%rdx
+	movq	%r15,%rdx
+	movl	40(%rdx),%eax
+	cmpl	$0,%eax
+	jne	.match_next_a8a642d247ff437e93af60984d4a03f9_Ok
+	movq	$0,-965(%rbp)
+	movq	(%rdx),%rax
+	movq	%rax,-973(%rbp)
+	movq	-973(%rbp),%r15
+	movq	%r15,%rbx
+	movq	%rbx,-857(%rbp)
+	jmp	.match_end_a8a642d247ff437e93af60984d4a03f9
+.match_next_a8a642d247ff437e93af60984d4a03f9_Ok:
+	cmpl	$1,%eax
+	jne	.match_next_a8a642d247ff437e93af60984d4a03f9_Err
+	movq	$0,-965(%rbp)
+	movq	%rdx,-973(%rbp)
+	movq	-957(%rbp),%rax
+	movl	$-1,40(%rax)
+	pushq	%rdx
+	lea	-1253(%rbp),%rax
+	movq	%rax,-1285(%rbp)
+	lea	-1277(%rbp),%rax
+	movq	-965(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-1253(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-965(%rbp)
+	lea	-1253(%rbp),%rax
+	movq	-973(%rbp),%r15
+	movq	%r15,-1293(%rbp)
+	pushq	%rsi
+	movq	%r15,%rax
+	movq	%rax,%rsi
+	movq	-1293(%rbp),%rsi
+	movq	-1285(%rbp),%rdi
+	call	result.reject_ovl6.bool
+	popq	%rsi
+	popq	%rdx
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-773(%rbp),%rdi
+	movq	$44,%rcx
+L_6363344397258902:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_6363344397258902
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-1261(%rbp)
+.stack_cleanup_832:
+	movq	-965(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_833
+	movq	(%rax),%rcx
+	movq	%rcx,-965(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_832
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_832
+.stack_cleanup_833:
+.stack_cleanup_834:
+	movq	-765(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_835
+	movq	(%rax),%rcx
+	movq	%rcx,-765(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_834
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_834
+.stack_cleanup_835:
+	movq	-773(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_836:
+	movq	-965(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_837
+	movq	(%rax),%rcx
+	movq	%rcx,-965(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_836
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_836
+.stack_cleanup_837:
+	jmp	.match_end_a8a642d247ff437e93af60984d4a03f9
+.match_next_a8a642d247ff437e93af60984d4a03f9_Err:
+.match_end_a8a642d247ff437e93af60984d4a03f9:
+	popq	%rdx
+	pushq	%rdx
+	movq	-857(%rbp),%r15
+	movq	%r15,-965(%rbp)
+	pushq	%rdi
+	movq	%r15,%rax
+	movq	%rax,%rdi
+	lea	-793(%rbp),%rax
+	movq	%rax,-973(%rbp)
+	pushq	%rsi
+	movq	%rax,%rsi
+	pushq	%r14
+	movq	-781(%rbp),%r14
+	movq	16(%r14),%r15
+	popq	%r14
+	movq	%r15,-981(%rbp)
+	pushq	%rdx
+	movq	%r15,%rax
+	movq	%rax,%rdx
+	movq	-965(%rbp),%rdi
+	movq	-973(%rbp),%rsi
+	movq	-981(%rbp),%rdx
+	call	af_memcpy
+	popq	%rdx
+	popq	%rsi
+	popq	%rdi
+	popq	%rdx
+	pushq	%rdx
+	lea	-1102(%rbp),%rax
+	movq	%rax,-1134(%rbp)
+	lea	-1126(%rbp),%rax
+	movq	-765(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-1102(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-765(%rbp)
+	lea	-1102(%rbp),%rax
+	movb	$1,-1135(%rbp)
+	pushq	%rsi
+	movb	$1,%al
+	movb	%al,%sil
+	movb	-1135(%rbp),%sil
+	movq	-1134(%rbp),%rdi
+	call	result.accept_ovl3.bool
+	popq	%rsi
+	popq	%rdx
+	pushq	%rsi
+	pushq	%rdi
+	pushq	%rcx
+	pushq	%rax
+	movq	%rax,%rsi
+	movq	-773(%rbp),%rdi
+	movq	$44,%rcx
+L_4765713338510876:
+	movb	(%rsi),%al
+	movb	%al,(%rdi)
+	addq	$1,%rsi
+	addq	$1,%rdi
+	subq	$1,%rcx
+	cmpq	$0,%rcx
+	jne	L_4765713338510876
+	popq	%rax
+	popq	%rcx
+	popq	%rdi
+	popq	%rsi
+	movq	$0,-1110(%rbp)
+.stack_cleanup_838:
+	movq	-765(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_839
+	movq	(%rax),%rcx
+	movq	%rcx,-765(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_838
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_838
+.stack_cleanup_839:
+	movq	-773(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_840:
+	movq	-765(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_841
+	movq	(%rax),%rcx
+	movq	%rcx,-765(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_840
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_840
+.stack_cleanup_841:
+	leave
+	ret
+pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back:
+	pushq	%rbp
+	movq	%rsp,%rbp
+	pushq	%rbx
+	subq	$784,%rsp
+	movq	$0,-484(%rbp)
+	movq	%rdi,-492(%rbp)
+	movl	%esi,-496(%rbp)
+	pushq	%r14
+	movq	-492(%rbp),%r14
+	movq	24(%r14),%rax
+	popq	%r14
+	pushq	%rdi
+	movq	%rax,%rax
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-504(%rbp)
+	lea	-512(%rbp),%rax
+	movq	%rax,-544(%rbp)
+	lea	-536(%rbp),%rax
+	movq	-484(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-512(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_concurrency$LockGuard_del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-484(%rbp)
+	lea	-512(%rbp),%rax
+	movq	-504(%rbp),%rsi
+	movq	-544(%rbp),%rdi
+	call	pub_concurrency$Lock_guard_ovl1
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,%rbx
+	movq	%rbx,-552(%rbp)
+	movq	-492(%rbp),%rax
+	pushq	%rdi
+	movq	%rax,%rax
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-560(%rbp)
+	lea	-604(%rbp),%rax
+	movq	%rax,-636(%rbp)
+	lea	-628(%rbp),%rax
+	movq	-484(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-604(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-484(%rbp)
+	lea	-604(%rbp),%rax
+	movq	-560(%rbp),%rsi
+	movq	-636(%rbp),%rdi
+	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___make_room
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,-644(%rbp)
+	movq	-644(%rbp),%rax
+	pushq	%rdi
+	movq	%rax,%rax
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-652(%rbp)
+	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.reserve766,-660(%rbp)
+	pushq	%rsi
+	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.reserve766,%rax
+	movq	%rax,%rsi
+	movq	-660(%rbp),%rsi
+	movq	-652(%rbp),%rdi
+	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___expect
+	popq	%rsi
+	popq	%rdx
+	popq	%rdi
+	movb	%al,-661(%rbp)
+	movb	-661(%rbp),%al
+	pushq	%r14
+	movq	-492(%rbp),%r14
+	movq	0(%r14),%rax
+	popq	%r14
+	pushq	%rdi
+	movq	%rax,%rax
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-669(%rbp)
+	lea	-713(%rbp),%rax
+	movq	%rax,-745(%rbp)
+	lea	-737(%rbp),%rax
+	movq	-484(%rbp),%rcx
+	movq	%rcx,(%rax)
+	lea	-713(%rbp),%rcx
+	movq	%rcx,8(%rax)
+	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
+	movq	%rcx,16(%rax)
+	movq	%rax,-484(%rbp)
+	lea	-713(%rbp),%rax
+	pushq	%r14
+	movq	-492(%rbp),%r14
+	movq	16(%r14),%r15
+	popq	%r14
+	movq	%r15,-753(%rbp)
+	pushq	%rdx
+	movq	%r15,%rax
+	movq	%rax,%rdx
+	movl	-496(%rbp),%r15d
+	movl	%r15d,-757(%rbp)
+	pushq	%rcx
+	movl	%r15d,%eax
+	movl	%eax,%ecx
+	movq	-753(%rbp),%rdx
+	movl	-757(%rbp),%ecx
+	movq	-669(%rbp),%rsi
+	movq	-745(%rbp),%rdi
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___write
+	popq	%rcx
+	popq	%rdx
+	popq	%rdx
+	popq	%rdi
+	movq	%rax,-765(%rbp)
+	movq	-765(%rbp),%rax
+	pushq	%rdi
+	movq	%rax,%rax
+	movq	%rax,%rdi
+	pushq	%rdx
+	movq	%rdi,-773(%rbp)
+	movq	-773(%rbp),%rdi
+	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___unwrap
+	popq	%rdx
+	popq	%rdi
+	movb	%al,-774(%rbp)
+	movb	-774(%rbp),%al
+	pushq	%rdi
+	pushq	%rdx
+	movq	$1,%rdx
+	pushq	%r14
+	movq	-492(%rbp),%r14
+	movq	16(%r14),%r15
+	popq	%r14
+	movq	%r15,%rdi
+	movq	$1,%rdx
+	addq	%rdx,%rdi
+	movq	%rdi,%rax
+	popq	%rdx
+	popq	%rdi
+	pushq	%r14
+	movq	-492(%rbp),%r14
+	movq	%rax,%rbx
+	movq	%rbx,16(%r14)
+	popq	%r14
+	movq	-492(%rbp),%r15
+	movq	%r15,%rax
+	movq	%rax,-782(%rbp)
+.stack_cleanup_842:
+	movq	-484(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_843
+	movq	(%rax),%rcx
+	movq	%rcx,-484(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_842
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_842
+.stack_cleanup_843:
+	movq	-782(%rbp),%rax
+	leave
+	ret
+.stack_cleanup_844:
+	movq	-484(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_845
+	movq	(%rax),%rcx
+	movq	%rcx,-484(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_844
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_844
+.stack_cleanup_845:
+	leave
+	ret
+pub_Utils$option$option__std__generic__start__u32__std__generic__end___del:
+	pushq	%rbp
+	movq	%rsp,%rbp
+	pushq	%rbx
+	subq	$32,%rsp
+	movq	$0,-8(%rbp)
+	movq	%rdi,-16(%rbp)
+	movq	-16(%rbp),%r15
+	pushq	%rdx
+	movq	%r15,%rdx
+	movl	4(%rdx),%eax
+	movq	$0,-24(%rbp)
+	jmp	.match_end_69642d12f711404587783d6a2585a0fa
+.match_arm_69642d12f711404587783d6a2585a0fa_default:
+.match_end_69642d12f711404587783d6a2585a0fa:
+	popq	%rdx
+	pushq	%r14
+	movq	-16(%rbp),%r14
+	movl	$-1,%ebx
+	movl	%ebx,4(%r14)
+	popq	%r14
+	leave
+	ret
+option.None_ovl1.u32:
+	pushq	%rbp
+	movq	%rsp,%rbp
+	pushq	%rbx
+	subq	$496,%rsp
 	movq	$0,-344(%rbp)
 	movq	%rdi,-352(%rbp)
 	lea	-400(%rbp),%rax
@@ -8801,7 +12326,7 @@ option.None_ovl1.byte:
 	movq	%rcx,(%rax)
 	lea	-400(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-344(%rbp)
 	lea	-400(%rbp),%rax
@@ -8809,7 +12334,7 @@ option.None_ovl1.byte:
 	pushq	%rdi
 	pushq	%rax
 	movq	-432(%rbp),%rdi
-	movq	$1000026,%rax
+	movq	$1000047,%rax
 	movq	%rax,(%rdi)
 	popq	%rax
 	popq	%rdi
@@ -8829,49 +12354,49 @@ option.None_ovl1.byte:
 	movq	%rax,%rsi
 	movq	-352(%rbp),%rdi
 	movq	$8,%rcx
-L_7048042961042220:
+L_3508041135934150:
 	movb	(%rsi),%al
 	movb	%al,(%rdi)
 	addq	$1,%rsi
 	addq	$1,%rdi
 	subq	$1,%rcx
 	cmpq	$0,%rcx
-	jne	L_7048042961042220
+	jne	L_3508041135934150
 	popq	%rax
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
 	movq	$0,-408(%rbp)
-.stack_cleanup_261:
+.stack_cleanup_853:
 	movq	-344(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_262
+	je	.stack_cleanup_854
 	movq	(%rax),%rcx
 	movq	%rcx,-344(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_261
+	je	.stack_cleanup_853
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_261
-.stack_cleanup_262:
+	jmp	.stack_cleanup_853
+.stack_cleanup_854:
 	movq	-352(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_263:
+.stack_cleanup_855:
 	movq	-344(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_264
+	je	.stack_cleanup_856
 	movq	(%rax),%rcx
 	movq	%rcx,-344(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_263
+	je	.stack_cleanup_855
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_263
-.stack_cleanup_264:
+	jmp	.stack_cleanup_855
+.stack_cleanup_856:
 	leave
 	ret
-pub_Utils$result$result__std__generic__start__byte__std__generic__end___del:
+pub_Utils$result$result__std__generic__start__u32__std__generic__end___del:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -8883,7 +12408,7 @@ pub_Utils$result$result__std__generic__start__byte__std__generic__end___del:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$1,%eax
-	jne	.match_next_99302c9f07cb45c8bae14de2404f0606_Err
+	jne	.match_next_4ef46d7ee2ba4eefb494518570568a65_Err
 	movq	$0,-24(%rbp)
 	movq	%rdx,-32(%rbp)
 	movq	-32(%rbp),%rax
@@ -8896,12 +12421,12 @@ pub_Utils$result$result__std__generic__start__byte__std__generic__end___del:
 	call	pub_Utils$Error$Error_del
 	popq	%rdx
 	popq	%rdi
-	jmp	.match_end_99302c9f07cb45c8bae14de2404f0606
-.match_next_99302c9f07cb45c8bae14de2404f0606_Err:
+	jmp	.match_end_4ef46d7ee2ba4eefb494518570568a65
+.match_next_4ef46d7ee2ba4eefb494518570568a65_Err:
 	movq	$0,-24(%rbp)
-	jmp	.match_end_99302c9f07cb45c8bae14de2404f0606
-.match_arm_99302c9f07cb45c8bae14de2404f0606_default:
-.match_end_99302c9f07cb45c8bae14de2404f0606:
+	jmp	.match_end_4ef46d7ee2ba4eefb494518570568a65
+.match_arm_4ef46d7ee2ba4eefb494518570568a65_default:
+.match_end_4ef46d7ee2ba4eefb494518570568a65:
 	popq	%rdx
 	pushq	%r14
 	movq	-16(%rbp),%r14
@@ -8910,7 +12435,7 @@ pub_Utils$result$result__std__generic__start__byte__std__generic__end___del:
 	popq	%r14
 	leave
 	ret
-result.reject_ovl5.byte:
+result.reject_ovl5.u32:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -8924,7 +12449,7 @@ result.reject_ovl5.byte:
 	movq	%rcx,(%rax)
 	lea	-904(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-760(%rbp)
 	lea	-904(%rbp),%rax
@@ -8956,49 +12481,49 @@ result.reject_ovl5.byte:
 	movq	%rax,%rsi
 	movq	-768(%rbp),%rdi
 	movq	$44,%rcx
-L_2544993605029435:
+L_6508122691042740:
 	movb	(%rsi),%al
 	movb	%al,(%rdi)
 	addq	$1,%rsi
 	addq	$1,%rdi
 	subq	$1,%rcx
 	cmpq	$0,%rcx
-	jne	L_2544993605029435
+	jne	L_6508122691042740
 	popq	%rax
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
 	movq	$0,-912(%rbp)
-.stack_cleanup_271:
+.stack_cleanup_863:
 	movq	-760(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_272
+	je	.stack_cleanup_864
 	movq	(%rax),%rcx
 	movq	%rcx,-760(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_271
+	je	.stack_cleanup_863
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_271
-.stack_cleanup_272:
+	jmp	.stack_cleanup_863
+.stack_cleanup_864:
 	movq	-768(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_273:
+.stack_cleanup_865:
 	movq	-760(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_274
+	je	.stack_cleanup_866
 	movq	(%rax),%rcx
 	movq	%rcx,-760(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_273
+	je	.stack_cleanup_865
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_273
-.stack_cleanup_274:
+	jmp	.stack_cleanup_865
+.stack_cleanup_866:
 	leave
 	ret
-result.reject_ovl6.byte:
+result.reject_ovl6.u32:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -9012,7 +12537,7 @@ result.reject_ovl6.byte:
 	movq	%rcx,(%rax)
 	lea	-980(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-836(%rbp)
 	lea	-980(%rbp),%rax
@@ -9052,134 +12577,134 @@ result.reject_ovl6.byte:
 	movq	%rax,%rsi
 	movq	-844(%rbp),%rdi
 	movq	$44,%rcx
-L_1743146942264128:
+L_3280370034927425:
 	movb	(%rsi),%al
 	movb	%al,(%rdi)
 	addq	$1,%rsi
 	addq	$1,%rdi
 	subq	$1,%rcx
 	cmpq	$0,%rcx
-	jne	L_1743146942264128
+	jne	L_3280370034927425
 	popq	%rax
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
 	movq	$0,-988(%rbp)
-.stack_cleanup_275:
+.stack_cleanup_867:
 	movq	-836(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_276
+	je	.stack_cleanup_868
 	movq	(%rax),%rcx
 	movq	%rcx,-836(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_275
+	je	.stack_cleanup_867
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_275
-.stack_cleanup_276:
+	jmp	.stack_cleanup_867
+.stack_cleanup_868:
 	movq	-844(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_277:
+.stack_cleanup_869:
 	movq	-836(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_278
+	je	.stack_cleanup_870
 	movq	(%rax),%rcx
 	movq	%rcx,-836(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_277
+	je	.stack_cleanup_869
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_277
-.stack_cleanup_278:
+	jmp	.stack_cleanup_869
+.stack_cleanup_870:
 	leave
 	ret
-result.accept_ovl3.byte:
+result.accept_ovl3.u32:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
 	subq	$912,%rsp
-	movq	$0,-661(%rbp)
-	movq	%rdi,-669(%rbp)
-	movb	%sil,-670(%rbp)
-	lea	-790(%rbp),%rax
-	lea	-814(%rbp),%rax
-	movq	-661(%rbp),%rcx
+	movq	$0,-664(%rbp)
+	movq	%rdi,-672(%rbp)
+	movl	%esi,-676(%rbp)
+	lea	-796(%rbp),%rax
+	lea	-820(%rbp),%rax
+	movq	-664(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-790(%rbp),%rcx
+	lea	-796(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-661(%rbp)
-	lea	-790(%rbp),%rax
-	movq	%rax,-822(%rbp)
-	movb	-670(%rbp),%r15b
+	movq	%rax,-664(%rbp)
+	lea	-796(%rbp),%rax
+	movq	%rax,-828(%rbp)
+	movl	-676(%rbp),%r15d
 	pushq	%rdi
 	pushq	%rax
-	movq	-822(%rbp),%rdi
-	movb	%r15b,%al
-	movb	%al,(%rdi)
+	movq	-828(%rbp),%rdi
+	movl	%r15d,%eax
+	movl	%eax,(%rdi)
 	popq	%rax
 	popq	%rdi
 	pushq	%rdi
 	pushq	%rax
-	movq	-822(%rbp),%rdi
+	movq	-828(%rbp),%rdi
 	addq	$40,%rdi
 	movl	$0,%eax
 	movl	%eax,(%rdi)
 	popq	%rax
 	popq	%rdi
-	movq	-822(%rbp),%rax
+	movq	-828(%rbp),%rax
 	pushq	%rsi
 	pushq	%rdi
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-669(%rbp),%rdi
+	movq	-672(%rbp),%rdi
 	movq	$44,%rcx
-L_7689068790333732:
+L_2245175716981333:
 	movb	(%rsi),%al
 	movb	%al,(%rdi)
 	addq	$1,%rsi
 	addq	$1,%rdi
 	subq	$1,%rcx
 	cmpq	$0,%rcx
-	jne	L_7689068790333732
+	jne	L_2245175716981333
 	popq	%rax
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-798(%rbp)
-.stack_cleanup_285:
-	movq	-661(%rbp),%rax
+	movq	$0,-804(%rbp)
+.stack_cleanup_877:
+	movq	-664(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_286
+	je	.stack_cleanup_878
 	movq	(%rax),%rcx
-	movq	%rcx,-661(%rbp)
+	movq	%rcx,-664(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_285
+	je	.stack_cleanup_877
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_285
-.stack_cleanup_286:
-	movq	-669(%rbp),%rax
+	jmp	.stack_cleanup_877
+.stack_cleanup_878:
+	movq	-672(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_287:
-	movq	-661(%rbp),%rax
+.stack_cleanup_879:
+	movq	-664(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_288
+	je	.stack_cleanup_880
 	movq	(%rax),%rcx
-	movq	%rcx,-661(%rbp)
+	movq	%rcx,-664(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_287
+	je	.stack_cleanup_879
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_287
-.stack_cleanup_288:
+	jmp	.stack_cleanup_879
+.stack_cleanup_880:
 	leave
 	ret
-pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___read:
+pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___read:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -9242,7 +12767,7 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__
 	movq	-568(%rbp),%rdx
 	movq	-484(%rbp),%rsi
 	movq	-560(%rbp),%rdi
-	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___address
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___address
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -9253,17 +12778,17 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_f40435210d6e4e70b9e50caa940dbfd9_Ok
+	jne	.match_next_8e57f0609cae49d0b4e915675a31a212_Ok
 	movq	$0,-584(%rbp)
 	movq	(%rdx),%rax
 	movq	%rax,-592(%rbp)
 	movq	-592(%rbp),%r15
 	movq	%r15,%rbx
 	movq	%rbx,-476(%rbp)
-	jmp	.match_end_f40435210d6e4e70b9e50caa940dbfd9
-.match_next_f40435210d6e4e70b9e50caa940dbfd9_Ok:
+	jmp	.match_end_8e57f0609cae49d0b4e915675a31a212
+.match_next_8e57f0609cae49d0b4e915675a31a212_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_f40435210d6e4e70b9e50caa940dbfd9_Err
+	jne	.match_next_8e57f0609cae49d0b4e915675a31a212_Err
 	movq	$0,-584(%rbp)
 	movq	%rdx,-592(%rbp)
 	movq	-576(%rbp),%rax
@@ -9276,7 +12801,7 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__
 	movq	%rcx,(%rax)
 	lea	-872(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-584(%rbp)
 	lea	-872(%rbp),%rax
@@ -9287,7 +12812,7 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__
 	movq	%rax,%rsi
 	movq	-912(%rbp),%rsi
 	movq	-904(%rbp),%rdi
-	call	result.reject_ovl6.byte
+	call	result.reject_ovl6.u32
 	popq	%rsi
 	popq	%rdx
 	pushq	%rsi
@@ -9297,82 +12822,82 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__
 	movq	%rax,%rsi
 	movq	-396(%rbp),%rdi
 	movq	$44,%rcx
-L_8928886838333804:
+L_2443860892231834:
 	movb	(%rsi),%al
 	movb	%al,(%rdi)
 	addq	$1,%rsi
 	addq	$1,%rdi
 	subq	$1,%rcx
 	cmpq	$0,%rcx
-	jne	L_8928886838333804
+	jne	L_2443860892231834
 	popq	%rax
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
 	movq	$0,-880(%rbp)
-.stack_cleanup_279:
+.stack_cleanup_871:
 	movq	-584(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_280
+	je	.stack_cleanup_872
 	movq	(%rax),%rcx
 	movq	%rcx,-584(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_279
+	je	.stack_cleanup_871
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_279
-.stack_cleanup_280:
-.stack_cleanup_281:
+	jmp	.stack_cleanup_871
+.stack_cleanup_872:
+.stack_cleanup_873:
 	movq	-388(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_282
+	je	.stack_cleanup_874
 	movq	(%rax),%rcx
 	movq	%rcx,-388(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_281
+	je	.stack_cleanup_873
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_281
-.stack_cleanup_282:
+	jmp	.stack_cleanup_873
+.stack_cleanup_874:
 	movq	-396(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_283:
+.stack_cleanup_875:
 	movq	-584(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_284
+	je	.stack_cleanup_876
 	movq	(%rax),%rcx
 	movq	%rcx,-584(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_283
+	je	.stack_cleanup_875
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_283
-.stack_cleanup_284:
-	jmp	.match_end_f40435210d6e4e70b9e50caa940dbfd9
-.match_next_f40435210d6e4e70b9e50caa940dbfd9_Err:
-.match_end_f40435210d6e4e70b9e50caa940dbfd9:
+	jmp	.stack_cleanup_875
+.stack_cleanup_876:
+	jmp	.match_end_8e57f0609cae49d0b4e915675a31a212
+.match_next_8e57f0609cae49d0b4e915675a31a212_Err:
+.match_end_8e57f0609cae49d0b4e915675a31a212:
 	popq	%rdx
 	pushq	%rdx
-	lea	-697(%rbp),%rax
-	movq	%rax,-729(%rbp)
-	lea	-721(%rbp),%rax
+	lea	-700(%rbp),%rax
+	movq	%rax,-732(%rbp)
+	lea	-724(%rbp),%rax
 	movq	-388(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-697(%rbp),%rcx
+	lea	-700(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-388(%rbp)
-	lea	-697(%rbp),%rax
+	lea	-700(%rbp),%rax
 	movq	-476(%rbp),%rax
-	movb	(%rax),%al
-	movb	%al,-730(%rbp)
+	movl	(%rax),%eax
+	movl	%eax,-736(%rbp)
 	pushq	%rsi
-	movb	%al,%sil
-	movb	-730(%rbp),%sil
-	movq	-729(%rbp),%rdi
-	call	result.accept_ovl3.byte
+	movl	%eax,%esi
+	movl	-736(%rbp),%esi
+	movq	-732(%rbp),%rdi
+	call	result.accept_ovl3.u32
 	popq	%rsi
 	popq	%rdx
 	pushq	%rsi
@@ -9382,134 +12907,134 @@ L_8928886838333804:
 	movq	%rax,%rsi
 	movq	-396(%rbp),%rdi
 	movq	$44,%rcx
-L_6526587960410487:
+L_7986704848168521:
 	movb	(%rsi),%al
 	movb	%al,(%rdi)
 	addq	$1,%rsi
 	addq	$1,%rdi
 	subq	$1,%rcx
 	cmpq	$0,%rcx
-	jne	L_6526587960410487
+	jne	L_7986704848168521
 	popq	%rax
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-705(%rbp)
-.stack_cleanup_289:
+	movq	$0,-708(%rbp)
+.stack_cleanup_881:
 	movq	-388(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_290
+	je	.stack_cleanup_882
 	movq	(%rax),%rcx
 	movq	%rcx,-388(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_289
+	je	.stack_cleanup_881
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_289
-.stack_cleanup_290:
+	jmp	.stack_cleanup_881
+.stack_cleanup_882:
 	movq	-396(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_291:
+.stack_cleanup_883:
 	movq	-388(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_292
+	je	.stack_cleanup_884
 	movq	(%rax),%rcx
 	movq	%rcx,-388(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_291
+	je	.stack_cleanup_883
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_291
-.stack_cleanup_292:
+	jmp	.stack_cleanup_883
+.stack_cleanup_884:
 	leave
 	ret
-option.Some_ovl3.byte:
+option.Some_ovl3.u32:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
 	subq	$544,%rsp
-	movq	$0,-446(%rbp)
-	movq	%rdi,-454(%rbp)
-	movb	%sil,-455(%rbp)
-	lea	-503(%rbp),%rax
-	lea	-527(%rbp),%rax
-	movq	-446(%rbp),%rcx
+	movq	$0,-452(%rbp)
+	movq	%rdi,-460(%rbp)
+	movl	%esi,-464(%rbp)
+	lea	-512(%rbp),%rax
+	lea	-536(%rbp),%rax
+	movq	-452(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-503(%rbp),%rcx
+	lea	-512(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-446(%rbp)
-	lea	-503(%rbp),%rax
-	movq	%rax,-535(%rbp)
-	movb	-455(%rbp),%r15b
+	movq	%rax,-452(%rbp)
+	lea	-512(%rbp),%rax
+	movq	%rax,-544(%rbp)
+	movl	-464(%rbp),%r15d
 	pushq	%rdi
 	pushq	%rax
-	movq	-535(%rbp),%rdi
-	movb	%r15b,%al
-	movb	%al,(%rdi)
+	movq	-544(%rbp),%rdi
+	movl	%r15d,%eax
+	movl	%eax,(%rdi)
 	popq	%rax
 	popq	%rdi
 	pushq	%rdi
 	pushq	%rax
-	movq	-535(%rbp),%rdi
+	movq	-544(%rbp),%rdi
 	addq	$4,%rdi
 	movl	$0,%eax
 	movl	%eax,(%rdi)
 	popq	%rax
 	popq	%rdi
-	movq	-535(%rbp),%rax
+	movq	-544(%rbp),%rax
 	pushq	%rsi
 	pushq	%rdi
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-454(%rbp),%rdi
+	movq	-460(%rbp),%rdi
 	movq	$8,%rcx
-L_0862479392830178:
+L_9960649908931489:
 	movb	(%rsi),%al
 	movb	%al,(%rdi)
 	addq	$1,%rsi
 	addq	$1,%rdi
 	subq	$1,%rcx
 	cmpq	$0,%rcx
-	jne	L_0862479392830178
+	jne	L_9960649908931489
 	popq	%rax
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-511(%rbp)
-.stack_cleanup_293:
-	movq	-446(%rbp),%rax
+	movq	$0,-520(%rbp)
+.stack_cleanup_885:
+	movq	-452(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_294
+	je	.stack_cleanup_886
 	movq	(%rax),%rcx
-	movq	%rcx,-446(%rbp)
+	movq	%rcx,-452(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_293
+	je	.stack_cleanup_885
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_293
-.stack_cleanup_294:
-	movq	-454(%rbp),%rax
+	jmp	.stack_cleanup_885
+.stack_cleanup_886:
+	movq	-460(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_295:
-	movq	-446(%rbp),%rax
+.stack_cleanup_887:
+	movq	-452(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_296
+	je	.stack_cleanup_888
 	movq	(%rax),%rcx
-	movq	%rcx,-446(%rbp)
+	movq	%rcx,-452(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_295
+	je	.stack_cleanup_887
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_295
-.stack_cleanup_296:
+	jmp	.stack_cleanup_887
+.stack_cleanup_888:
 	leave
 	ret
-pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___get:
+pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
@@ -9560,7 +13085,7 @@ pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___ge
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lsha_256_schedule260
+	je	.Lresult.accept_ovl3.bool852
 	pushq	%rdx
 	lea	-344(%rbp),%rax
 	movq	%rax,-376(%rbp)
@@ -9569,12 +13094,12 @@ pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___ge
 	movq	%rcx,(%rax)
 	lea	-344(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-296(%rbp)
 	lea	-344(%rbp),%rax
 	movq	-376(%rbp),%rdi
-	call	option.None_ovl1.byte
+	call	option.None_ovl1.u32
 	popq	%rdx
 	pushq	%rsi
 	pushq	%rdi
@@ -9583,59 +13108,59 @@ pub_Collections$Vector$vector__std__generic__start__byte__std__generic__end___ge
 	movq	%rax,%rsi
 	movq	-216(%rbp),%rdi
 	movq	$8,%rcx
-L_5529028380409196:
+L_8356599076376150:
 	movb	(%rsi),%al
 	movb	%al,(%rdi)
 	addq	$1,%rsi
 	addq	$1,%rdi
 	subq	$1,%rcx
 	cmpq	$0,%rcx
-	jne	L_5529028380409196
+	jne	L_8356599076376150
 	popq	%rax
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
 	movq	$0,-352(%rbp)
-.stack_cleanup_265:
+.stack_cleanup_857:
 	movq	-296(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_266
+	je	.stack_cleanup_858
 	movq	(%rax),%rcx
 	movq	%rcx,-296(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_265
+	je	.stack_cleanup_857
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_265
-.stack_cleanup_266:
-.stack_cleanup_267:
+	jmp	.stack_cleanup_857
+.stack_cleanup_858:
+.stack_cleanup_859:
 	movq	-208(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_268
+	je	.stack_cleanup_860
 	movq	(%rax),%rcx
 	movq	%rcx,-208(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_267
+	je	.stack_cleanup_859
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_267
-.stack_cleanup_268:
+	jmp	.stack_cleanup_859
+.stack_cleanup_860:
 	movq	-216(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_269:
+.stack_cleanup_861:
 	movq	-296(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_270
+	je	.stack_cleanup_862
 	movq	(%rax),%rcx
 	movq	%rcx,-296(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_269
+	je	.stack_cleanup_861
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_269
-.stack_cleanup_270:
-.Lsha_256_schedule260:
+	jmp	.stack_cleanup_861
+.stack_cleanup_862:
+.Lresult.accept_ovl3.bool852:
 	pushq	%r14
 	movq	-224(%rbp),%r14
 	movq	0(%r14),%rax
@@ -9652,7 +13177,7 @@ L_5529028380409196:
 	movq	%rcx,(%rax)
 	lea	-340(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-208(%rbp)
 	lea	-340(%rbp),%rax
@@ -9664,7 +13189,7 @@ L_5529028380409196:
 	movq	-380(%rbp),%rdx
 	movq	-296(%rbp),%rsi
 	movq	-372(%rbp),%rdi
-	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end___read
+	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___read
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
@@ -9675,97 +13200,10 @@ L_5529028380409196:
 	movq	%r15,%rdx
 	movl	40(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_a1e9d22766ea4589b5400d6299045435_Ok
+	jne	.match_next_4c66dba072f24d1a97db3575b91ab7a5_Ok
 	movq	$0,-396(%rbp)
 	movq	(%rdx),%rax
-	movb	%al,-397(%rbp)
-	pushq	%rdx
-	lea	-446(%rbp),%rax
-	movq	%rax,-478(%rbp)
-	lea	-470(%rbp),%rax
-	movq	-396(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-446(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-396(%rbp)
-	lea	-446(%rbp),%rax
-	movb	-397(%rbp),%r15b
-	movb	%r15b,-479(%rbp)
-	pushq	%rsi
-	movb	%r15b,%al
-	movb	%al,%sil
-	movb	-479(%rbp),%sil
-	movq	-478(%rbp),%rdi
-	call	option.Some_ovl3.byte
-	popq	%rsi
-	popq	%rdx
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-216(%rbp),%rdi
-	movq	$8,%rcx
-L_9154925749945935:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_9154925749945935
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-454(%rbp)
-.stack_cleanup_297:
-	movq	-396(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_298
-	movq	(%rax),%rcx
-	movq	%rcx,-396(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_297
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_297
-.stack_cleanup_298:
-.stack_cleanup_299:
-	movq	-208(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_300
-	movq	(%rax),%rcx
-	movq	%rcx,-208(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_299
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_299
-.stack_cleanup_300:
-	movq	-216(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_301:
-	movq	-396(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_302
-	movq	(%rax),%rcx
-	movq	%rcx,-396(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_301
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_301
-.stack_cleanup_302:
-	jmp	.match_end_a1e9d22766ea4589b5400d6299045435
-.match_next_a1e9d22766ea4589b5400d6299045435_Ok:
-	cmpl	$1,%eax
-	jne	.match_next_a1e9d22766ea4589b5400d6299045435_Err
-	movq	$0,-396(%rbp)
-	movq	%rdx,-404(%rbp)
+	movl	%eax,-400(%rbp)
 	pushq	%rdx
 	lea	-452(%rbp),%rax
 	movq	%rax,-484(%rbp)
@@ -9774,3037 +13212,17 @@ L_9154925749945935:
 	movq	%rcx,(%rax)
 	lea	-452(%rbp),%rcx
 	movq	%rcx,8(%rax)
-	lea	pub_Utils$option$option__std__generic__start__byte__std__generic__end___del(%rip),%rcx
+	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
 	movq	%rax,-396(%rbp)
 	lea	-452(%rbp),%rax
+	movl	-400(%rbp),%r15d
+	movl	%r15d,-488(%rbp)
+	pushq	%rsi
+	movl	%r15d,%eax
+	movl	%eax,%esi
+	movl	-488(%rbp),%esi
 	movq	-484(%rbp),%rdi
-	call	option.None_ovl1.byte
-	popq	%rdx
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-216(%rbp),%rdi
-	movq	$8,%rcx
-L_7081997825349020:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_7081997825349020
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-460(%rbp)
-.stack_cleanup_303:
-	movq	-396(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_304
-	movq	(%rax),%rcx
-	movq	%rcx,-396(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_303
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_303
-.stack_cleanup_304:
-.stack_cleanup_305:
-	movq	-208(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_306
-	movq	(%rax),%rcx
-	movq	%rcx,-208(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_305
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_305
-.stack_cleanup_306:
-	movq	-216(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_307:
-	movq	-396(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_308
-	movq	(%rax),%rcx
-	movq	%rcx,-396(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_307
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_307
-.stack_cleanup_308:
-	jmp	.match_end_a1e9d22766ea4589b5400d6299045435
-.match_next_a1e9d22766ea4589b5400d6299045435_Err:
-.match_end_a1e9d22766ea4589b5400d6299045435:
-	popq	%rdx
-.stack_cleanup_309:
-	movq	-208(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_310
-	movq	(%rax),%rcx
-	movq	%rcx,-208(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_309
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_309
-.stack_cleanup_310:
-	leave
-	ret
-pub_Utils$option$option__std__generic__start__byte__std__generic__end___unwrap:
-	pushq	%rbp
-	movq	%rsp,%rbp
-	pushq	%rbx
-	subq	$256,%rsp
-	movq	$0,-224(%rbp)
-	movq	%rdi,-232(%rbp)
-	movq	-232(%rbp),%r15
-	pushq	%rdx
-	movq	%r15,%rdx
-	movl	4(%rdx),%eax
-	cmpl	$0,%eax
-	jne	.match_next_772bb4dfd67243f59478b7ba52247972_Some
-	movq	$0,-240(%rbp)
-	movq	(%rdx),%rax
-	movb	%al,-241(%rbp)
-	movb	-241(%rbp),%r15b
-	movb	%r15b,%al
-	movb	%al,-242(%rbp)
-	movb	-242(%rbp),%al
-	leave
-	ret
-	jmp	.match_end_772bb4dfd67243f59478b7ba52247972
-.match_next_772bb4dfd67243f59478b7ba52247972_Some:
-	cmpl	$1,%eax
-	jne	.match_next_772bb4dfd67243f59478b7ba52247972_None
-	movq	$0,-240(%rbp)
-	pushq	%rdx
-	movq	$.strUtils$option$option__std__generic__start__byte__std__generic__end__.unwrap311,-248(%rbp)
-	pushq	%rdi
-	movq	$.strUtils$option$option__std__generic__start__byte__std__generic__end__.unwrap311,%rax
-	movq	%rax,%rdi
-	movq	-248(%rbp),%rdi
-	call	panic
-	popq	%rdi
-	popq	%rdx
-	jmp	.match_end_772bb4dfd67243f59478b7ba52247972
-.match_next_772bb4dfd67243f59478b7ba52247972_None:
-.match_end_772bb4dfd67243f59478b7ba52247972:
-	popq	%rdx
-	leave
-	ret
-pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___grow:
-	pushq	%rbp
-	movq	%rsp,%rbp
-	pushq	%rbx
-	subq	$1696,%rsp
-	movq	$0,-1004(%rbp)
-	movq	%rdi,-1012(%rbp)
-	movq	%rsi,-1020(%rbp)
-	movq	%rdx,-1028(%rbp)
-	pushq	%r14
-	movq	-1020(%rbp),%r14
-	movq	24(%r14),%rax
-	popq	%r14
-	pushq	%rdi
-	movq	%rax,%rax
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	%rdi,-1036(%rbp)
-	lea	-1044(%rbp),%rax
-	movq	%rax,-1076(%rbp)
-	lea	-1068(%rbp),%rax
-	movq	-1004(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-1044(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_concurrency$LockGuard_del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-1004(%rbp)
-	lea	-1044(%rbp),%rax
-	movq	-1036(%rbp),%rsi
-	movq	-1076(%rbp),%rdi
-	call	pub_concurrency$Lock_guard_ovl1
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,%rbx
-	movq	%rbx,-1084(%rbp)
-	movq	$0,-1092(%rbp)
-	pushq	%rdi
-	pushq	%rdx
-	pushq	%r14
-	movq	-1020(%rbp),%r14
-	movq	8(%r14),%r15
-	popq	%r14
-	movq	%r15,%rdx
-	movq	-1028(%rbp),%r15
-	movq	%r15,%rdi
-	cmpq	%rdx,%rdi
-	setb	%al
-	popq	%rdx
-	popq	%rdi
-	cmpb	$0,%al
-	je	.Lresult.accept_ovl3.bool352
-	pushq	%rdx
-	lea	-1596(%rbp),%rax
-	movq	%rax,-1628(%rbp)
-	lea	-1620(%rbp),%rax
-	movq	-1092(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-1596(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-1092(%rbp)
-	lea	-1596(%rbp),%rax
-	pushq	%rdx
-	movq	$40,-1636(%rbp)
-	pushq	%rdi
-	movq	$40,%rax
-	movq	%rax,%rdi
-	movq	-1636(%rbp),%rdi
-	call	af_malloc
-	popq	%rdi
-	popq	%rdx
-	pushq	%rdi
-	movq	%rax,%rdi
-	pushq	%rdx
-	pushq	%rdx
-	movq	$20,-1644(%rbp)
-	pushq	%rdi
-	movq	$20,%rax
-	movq	%rax,%rdi
-	movq	-1644(%rbp),%rdi
-	call	af_malloc
-	popq	%rdi
-	popq	%rdx
-	pushq	%rdi
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow376,-1652(%rbp)
-	pushq	%rsi
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow376,%rax
-	movq	%rax,%rsi
-	movq	-1652(%rbp),%rsi
-	call	pub_String$string_init
-	popq	%rsi
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,-1660(%rbp)
-	pushq	%rsi
-	movq	%rax,%rsi
-	movq	-1660(%rbp),%rsi
-	call	pub_Utils$Error$Error_init
-	popq	%rsi
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,-1668(%rbp)
-	pushq	%rsi
-	movq	%rax,%rsi
-	movq	-1668(%rbp),%rsi
-	movq	-1628(%rbp),%rdi
-	call	result.reject_ovl6.bool
-	popq	%rsi
-	popq	%rdx
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-1012(%rbp),%rdi
-	movq	$44,%rcx
-L_4520290994510378:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_4520290994510378
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-1604(%rbp)
-.stack_cleanup_377:
-	movq	-1092(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_378
-	movq	(%rax),%rcx
-	movq	%rcx,-1092(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_377
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_377
-.stack_cleanup_378:
-.stack_cleanup_379:
-	movq	-1004(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_380
-	movq	(%rax),%rcx
-	movq	%rcx,-1004(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_379
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_379
-.stack_cleanup_380:
-	movq	-1012(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_381:
-	movq	-1092(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_382
-	movq	(%rax),%rcx
-	movq	%rcx,-1092(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_381
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_381
-.stack_cleanup_382:
-.Lresult.accept_ovl3.bool352:
-	movq	$0,-1092(%rbp)
-	pushq	%rdi
-	pushq	%rdx
-	pushq	%r14
-	movq	-1020(%rbp),%r14
-	movq	8(%r14),%r15
-	popq	%r14
-	movq	%r15,%rdx
-	movq	-1028(%rbp),%r15
-	movq	%r15,%rdi
-	cmpq	%rdx,%rdi
-	sete	%al
-	popq	%rdx
-	popq	%rdi
-	cmpb	$0,%al
-	je	.Lresult.reject_ovl6.bool383
-	pushq	%rdx
-	lea	-1213(%rbp),%rax
-	movq	%rax,-1245(%rbp)
-	lea	-1237(%rbp),%rax
-	movq	-1092(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-1213(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-1092(%rbp)
-	lea	-1213(%rbp),%rax
-	movb	$1,-1246(%rbp)
-	pushq	%rsi
-	movb	$1,%al
-	movb	%al,%sil
-	movb	-1246(%rbp),%sil
-	movq	-1245(%rbp),%rdi
-	call	result.accept_ovl3.bool
-	popq	%rsi
-	popq	%rdx
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-1012(%rbp),%rdi
-	movq	$44,%rcx
-L_8604676097597853:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_8604676097597853
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-1221(%rbp)
-.stack_cleanup_384:
-	movq	-1092(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_385
-	movq	(%rax),%rcx
-	movq	%rcx,-1092(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_384
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_384
-.stack_cleanup_385:
-.stack_cleanup_386:
-	movq	-1004(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_387
-	movq	(%rax),%rcx
-	movq	%rcx,-1004(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_386
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_386
-.stack_cleanup_387:
-	movq	-1012(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_388:
-	movq	-1092(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_389
-	movq	(%rax),%rcx
-	movq	%rcx,-1092(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_388
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_388
-.stack_cleanup_389:
-.Lresult.reject_ovl6.bool383:
-	movq	$0,-1092(%rbp)
-	movq	-1020(%rbp),%rax
-	pushq	%rdi
-	movq	%rax,%rax
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	%rdi,-1100(%rbp)
-	movq	-1028(%rbp),%r15
-	movq	%r15,-1108(%rbp)
-	pushq	%rsi
-	movq	%r15,%rax
-	movq	%rax,%rsi
-	movq	-1108(%rbp),%rsi
-	movq	-1100(%rbp),%rdi
-	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___validate_capacity
-	popq	%rsi
-	popq	%rdx
-	popq	%rdi
-	movzbl	%al,%eax
-	xorb	$1,%al
-	cmpb	$0,%al
-	je	.Lresult.accept_ovl3.bool390
-	pushq	%rdx
-	lea	-1612(%rbp),%rax
-	movq	%rax,-1644(%rbp)
-	lea	-1636(%rbp),%rax
-	movq	-1092(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-1612(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-1092(%rbp)
-	lea	-1612(%rbp),%rax
-	pushq	%rdx
-	movq	$40,-1652(%rbp)
-	pushq	%rdi
-	movq	$40,%rax
-	movq	%rax,%rdi
-	movq	-1652(%rbp),%rdi
-	call	af_malloc
-	popq	%rdi
-	popq	%rdx
-	pushq	%rdi
-	movq	%rax,%rdi
-	pushq	%rdx
-	pushq	%rdx
-	movq	$20,-1660(%rbp)
-	pushq	%rdi
-	movq	$20,%rax
-	movq	%rax,%rdi
-	movq	-1660(%rbp),%rdi
-	call	af_malloc
-	popq	%rdi
-	popq	%rdx
-	pushq	%rdi
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow414,-1668(%rbp)
-	pushq	%rsi
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow414,%rax
-	movq	%rax,%rsi
-	movq	-1668(%rbp),%rsi
-	call	pub_String$string_init
-	popq	%rsi
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,-1676(%rbp)
-	pushq	%rsi
-	movq	%rax,%rsi
-	movq	-1676(%rbp),%rsi
-	call	pub_Utils$Error$Error_init
-	popq	%rsi
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,-1684(%rbp)
-	pushq	%rsi
-	movq	%rax,%rsi
-	movq	-1684(%rbp),%rsi
-	movq	-1644(%rbp),%rdi
-	call	result.reject_ovl6.bool
-	popq	%rsi
-	popq	%rdx
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-1012(%rbp),%rdi
-	movq	$44,%rcx
-L_3837937874190988:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_3837937874190988
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-1620(%rbp)
-.stack_cleanup_415:
-	movq	-1092(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_416
-	movq	(%rax),%rcx
-	movq	%rcx,-1092(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_415
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_415
-.stack_cleanup_416:
-.stack_cleanup_417:
-	movq	-1004(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_418
-	movq	(%rax),%rcx
-	movq	%rcx,-1004(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_417
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_417
-.stack_cleanup_418:
-	movq	-1012(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_419:
-	movq	-1092(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_420
-	movq	(%rax),%rcx
-	movq	%rcx,-1092(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_419
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_419
-.stack_cleanup_420:
-.Lresult.accept_ovl3.bool390:
-	pushq	%rdi
-	pushq	%rdx
-	pushq	%r14
-	movq	-1020(%rbp),%r14
-	movq	16(%r14),%r15
-	popq	%r14
-	movq	%r15,%rdx
-	movq	-1028(%rbp),%r15
-	movq	%r15,%rdi
-	imul	%rdx,%rdi
-	movq	%rdi,%rax
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,%rbx
-	movq	%rbx,-1092(%rbp)
-	pushq	%rdx
-	movq	-1092(%rbp),%r15
-	movq	%r15,-1100(%rbp)
-	pushq	%rdi
-	movq	%r15,%rax
-	movq	%rax,%rdi
-	movq	-1100(%rbp),%rdi
-	call	af_malloc
-	popq	%rdi
-	popq	%rdx
-	movq	%rax,%rbx
-	movq	%rbx,-1108(%rbp)
-	movq	$0,-1116(%rbp)
-	pushq	%rdi
-	pushq	%rdx
-	movq	$0,%rdx
-	movq	-1108(%rbp),%r15
-	movq	%r15,%rdi
-	cmpq	%rdx,%rdi
-	sete	%al
-	popq	%rdx
-	popq	%rdi
-	cmpb	$0,%al
-	je	.Lresult.reject_ovl6.bool421
-	pushq	%rdx
-	lea	-1620(%rbp),%rax
-	movq	%rax,-1652(%rbp)
-	lea	-1644(%rbp),%rax
-	movq	-1116(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-1620(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-1116(%rbp)
-	lea	-1620(%rbp),%rax
-	pushq	%rdx
-	movq	$40,-1660(%rbp)
-	pushq	%rdi
-	movq	$40,%rax
-	movq	%rax,%rdi
-	movq	-1660(%rbp),%rdi
-	call	af_malloc
-	popq	%rdi
-	popq	%rdx
-	pushq	%rdi
-	movq	%rax,%rdi
-	pushq	%rdx
-	pushq	%rdx
-	movq	$20,-1668(%rbp)
-	pushq	%rdi
-	movq	$20,%rax
-	movq	%rax,%rdi
-	movq	-1668(%rbp),%rdi
-	call	af_malloc
-	popq	%rdi
-	popq	%rdx
-	pushq	%rdi
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow445,-1676(%rbp)
-	pushq	%rsi
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow445,%rax
-	movq	%rax,%rsi
-	movq	-1676(%rbp),%rsi
-	call	pub_String$string_init
-	popq	%rsi
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,-1684(%rbp)
-	pushq	%rsi
-	movq	%rax,%rsi
-	movq	-1684(%rbp),%rsi
-	call	pub_Utils$Error$Error_init
-	popq	%rsi
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,-1692(%rbp)
-	pushq	%rsi
-	movq	%rax,%rsi
-	movq	-1692(%rbp),%rsi
-	movq	-1652(%rbp),%rdi
-	call	result.reject_ovl6.bool
-	popq	%rsi
-	popq	%rdx
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-1012(%rbp),%rdi
-	movq	$44,%rcx
-L_5843713809799324:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_5843713809799324
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-1628(%rbp)
-.stack_cleanup_446:
-	movq	-1116(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_447
-	movq	(%rax),%rcx
-	movq	%rcx,-1116(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_446
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_446
-.stack_cleanup_447:
-.stack_cleanup_448:
-	movq	-1004(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_449
-	movq	(%rax),%rcx
-	movq	%rcx,-1004(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_448
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_448
-.stack_cleanup_449:
-	movq	-1012(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_450:
-	movq	-1116(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_451
-	movq	(%rax),%rcx
-	movq	%rcx,-1116(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_450
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_450
-.stack_cleanup_451:
-.Lresult.reject_ovl6.bool421:
-	movq	$0,-1116(%rbp)
-	pushq	%rdi
-	pushq	%rdx
-	movq	$0,%rdx
-	pushq	%r14
-	movq	-1020(%rbp),%r14
-	movq	0(%r14),%r15
-	popq	%r14
-	movq	%r15,%rdi
-	cmpq	%rdx,%rdi
-	setne	%al
-	popq	%rdx
-	popq	%rdi
-	cmpb	$0,%al
-	je	.Lresult.reject_ovl6.bool452
-	pushq	%rdx
-	movq	-1108(%rbp),%r15
-	movq	%r15,-1124(%rbp)
-	pushq	%rdi
-	movq	%r15,%rax
-	movq	%rax,%rdi
-	pushq	%r14
-	movq	-1020(%rbp),%r14
-	movq	0(%r14),%r15
-	popq	%r14
-	movq	%r15,-1132(%rbp)
-	pushq	%rsi
-	movq	%r15,%rax
-	movq	%rax,%rsi
-	pushq	%rdi
-	pushq	%rdx
-	pushq	%r14
-	movq	-1020(%rbp),%r14
-	movq	16(%r14),%r15
-	popq	%r14
-	movq	%r15,%rdx
-	pushq	%r14
-	movq	-1020(%rbp),%r14
-	movq	8(%r14),%r15
-	popq	%r14
-	movq	%r15,%rdi
-	imul	%rdx,%rdi
-	movq	%rdi,%rax
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,-1140(%rbp)
-	pushq	%rdx
-	movq	%rax,%rdx
-	movq	-1124(%rbp),%rdi
-	movq	-1132(%rbp),%rsi
-	movq	-1140(%rbp),%rdx
-	call	af_memcpy
-	popq	%rdx
-	popq	%rsi
-	popq	%rdi
-	popq	%rdx
-	pushq	%rdx
-	pushq	%r14
-	movq	-1020(%rbp),%r14
-	movq	0(%r14),%r15
-	popq	%r14
-	movq	%r15,-1148(%rbp)
-	pushq	%rdi
-	movq	%r15,%rax
-	movq	%rax,%rdi
-	movq	-1148(%rbp),%rdi
-	call	af_free
-	popq	%rdi
-	popq	%rdx
-.Lresult.reject_ovl6.bool452:
-	movq	-1108(%rbp),%r15
-	pushq	%r14
-	movq	-1020(%rbp),%r14
-	movq	%r15,%rbx
-	movq	%rbx,0(%r14)
-	popq	%r14
-	movq	-1028(%rbp),%r15
-	pushq	%r14
-	movq	-1020(%rbp),%r14
-	movq	%r15,%rbx
-	movq	%rbx,8(%r14)
-	popq	%r14
-	pushq	%rdx
-	lea	-1229(%rbp),%rax
-	movq	%rax,-1261(%rbp)
-	lea	-1253(%rbp),%rax
-	movq	-1004(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-1229(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-1004(%rbp)
-	lea	-1229(%rbp),%rax
-	movb	$1,-1262(%rbp)
-	pushq	%rsi
-	movb	$1,%al
-	movb	%al,%sil
-	movb	-1262(%rbp),%sil
-	movq	-1261(%rbp),%rdi
-	call	result.accept_ovl3.bool
-	popq	%rsi
-	popq	%rdx
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-1012(%rbp),%rdi
-	movq	$44,%rcx
-L_3712202175174171:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_3712202175174171
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-1237(%rbp)
-.stack_cleanup_453:
-	movq	-1004(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_454
-	movq	(%rax),%rcx
-	movq	%rcx,-1004(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_453
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_453
-.stack_cleanup_454:
-	movq	-1012(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_455:
-	movq	-1004(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_456
-	movq	(%rax),%rcx
-	movq	%rcx,-1004(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_455
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_455
-.stack_cleanup_456:
-	leave
-	ret
-pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___reserve:
-	pushq	%rbp
-	movq	%rsp,%rbp
-	pushq	%rbx
-	subq	$1072,%rsp
-	movq	$0,-880(%rbp)
-	movq	%rdi,-888(%rbp)
-	movq	%rsi,-896(%rbp)
-	movq	%rdx,-904(%rbp)
-	movq	$0,-912(%rbp)
-	pushq	%rdi
-	pushq	%rdx
-	pushq	%r14
-	movq	-896(%rbp),%r14
-	movq	8(%r14),%r15
-	popq	%r14
-	movq	%r15,%rdx
-	movq	-904(%rbp),%r15
-	movq	%r15,%rdi
-	cmpq	%rdx,%rdi
-	setbe	%al
-	popq	%rdx
-	popq	%rdi
-	cmpb	$0,%al
-	je	.Lresult.reject_ovl6.bool347
-	pushq	%rdx
-	lea	-1033(%rbp),%rax
-	movq	%rax,-1065(%rbp)
-	lea	-1057(%rbp),%rax
-	movq	-912(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-1033(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-912(%rbp)
-	lea	-1033(%rbp),%rax
-	movb	$1,-1066(%rbp)
-	pushq	%rsi
-	movb	$1,%al
-	movb	%al,%sil
-	movb	-1066(%rbp),%sil
-	movq	-1065(%rbp),%rdi
-	call	result.accept_ovl3.bool
-	popq	%rsi
-	popq	%rdx
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-888(%rbp),%rdi
-	movq	$44,%rcx
-L_6289607010137726:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_6289607010137726
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-1041(%rbp)
-.stack_cleanup_348:
-	movq	-912(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_349
-	movq	(%rax),%rcx
-	movq	%rcx,-912(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_348
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_348
-.stack_cleanup_349:
-	movq	-888(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_350:
-	movq	-912(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_351
-	movq	(%rax),%rcx
-	movq	%rcx,-912(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_350
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_350
-.stack_cleanup_351:
-.Lresult.reject_ovl6.bool347:
-	pushq	%r14
-	movq	-896(%rbp),%r14
-	movq	0(%r14),%rax
-	popq	%r14
-	pushq	%rdi
-	movq	%rax,%rax
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	%rdi,-912(%rbp)
-	lea	-956(%rbp),%rax
-	movq	%rax,-988(%rbp)
-	lea	-980(%rbp),%rax
-	movq	-880(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-956(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-880(%rbp)
-	lea	-956(%rbp),%rax
-	movq	-904(%rbp),%r15
-	movq	%r15,-996(%rbp)
-	pushq	%rdx
-	movq	%r15,%rax
-	movq	%rax,%rdx
-	movq	-996(%rbp),%rdx
-	movq	-912(%rbp),%rsi
-	movq	-988(%rbp),%rdi
-	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___grow
-	popq	%rdx
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,%rbx
-	movq	%rbx,-1004(%rbp)
-	movq	$0,-1012(%rbp)
-	movq	-1004(%rbp),%rax
-	pushq	%rdi
-	movq	%rax,%rax
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	%rdi,-1020(%rbp)
-	movq	-1020(%rbp),%rdi
-	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___isOk
-	popq	%rdx
-	popq	%rdi
-	cmpb	$0,%al
-	je	.Lresult.accept_ovl3.bool457
-	movq	-904(%rbp),%r15
-	pushq	%r14
-	movq	-896(%rbp),%r14
-	movq	%r15,%rbx
-	movq	%rbx,8(%r14)
-	popq	%r14
-.Lresult.accept_ovl3.bool457:
-	movq	-1004(%rbp),%r15
-	movq	%r15,%rax
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-888(%rbp),%rdi
-	movq	$44,%rcx
-L_1170408516621964:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_1170408516621964
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-964(%rbp)
-.stack_cleanup_458:
-	movq	-880(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_459
-	movq	(%rax),%rcx
-	movq	%rcx,-880(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_458
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_458
-.stack_cleanup_459:
-	movq	-888(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_460:
-	movq	-880(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_461
-	movq	(%rax),%rcx
-	movq	%rcx,-880(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_460
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_460
-.stack_cleanup_461:
-	leave
-	ret
-pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___make_room:
-	pushq	%rbp
-	movq	%rsp,%rbp
-	pushq	%rbx
-	subq	$1264,%rsp
-	movq	$0,-636(%rbp)
-	movq	%rdi,-644(%rbp)
-	movq	%rsi,-652(%rbp)
-	movq	$0,-660(%rbp)
-	pushq	%rdi
-	pushq	%rdx
-	pushq	%r14
-	movq	-652(%rbp),%r14
-	movq	8(%r14),%r15
-	popq	%r14
-	movq	%r15,%rdx
-	pushq	%r14
-	movq	-652(%rbp),%r14
-	movq	16(%r14),%r15
-	popq	%r14
-	movq	%r15,%rdi
-	cmpq	%rdx,%rdi
-	setb	%al
-	popq	%rdx
-	popq	%rdi
-	cmpb	$0,%al
-	je	.Loption.None_ovl1.byte312
-	pushq	%rdx
-	lea	-781(%rbp),%rax
-	movq	%rax,-813(%rbp)
-	lea	-805(%rbp),%rax
-	movq	-660(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-781(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-660(%rbp)
-	lea	-781(%rbp),%rax
-	movb	$1,-814(%rbp)
-	pushq	%rsi
-	movb	$1,%al
-	movb	%al,%sil
-	movb	-814(%rbp),%sil
-	movq	-813(%rbp),%rdi
-	call	result.accept_ovl3.bool
-	popq	%rsi
-	popq	%rdx
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-644(%rbp),%rdi
-	movq	$44,%rcx
-L_1962120731190567:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_1962120731190567
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-789(%rbp)
-.stack_cleanup_313:
-	movq	-660(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_314
-	movq	(%rax),%rcx
-	movq	%rcx,-660(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_313
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_313
-.stack_cleanup_314:
-	movq	-644(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_315:
-	movq	-660(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_316
-	movq	(%rax),%rcx
-	movq	%rcx,-660(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_315
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_315
-.stack_cleanup_316:
-.Loption.None_ovl1.byte312:
-	movl	$4,%ebx
-	movl	%ebx,-656(%rbp)
-	movq	$-1,%rbx
-	movq	%rbx,-664(%rbp)
-	movl	-656(%rbp),%r15d
-	movl	%r15d,%eax
-	salq	$32,%rax
-	sarq	$32,%rax
-	movq	%rax,%rbx
-	movq	%rbx,-672(%rbp)
-	pushq	%rdi
-	pushq	%rdx
-	movq	-664(%rbp),%r15
-	movq	%r15,%rax
-	pushq	%rax
-	movq	-672(%rbp),%r15
-	movq	%r15,%rcx
-	popq	%rax
-	xor	%rdx,%rdx
-	div	%rcx
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,%rbx
-	movq	%rbx,-680(%rbp)
-	movq	$0,-688(%rbp)
-	pushq	%rdi
-	pushq	%rdx
-	movq	-680(%rbp),%r15
-	movq	%r15,%rdx
-	pushq	%r14
-	movq	-652(%rbp),%r14
-	movq	8(%r14),%r15
-	popq	%r14
-	movq	%r15,%rdi
-	cmpq	%rdx,%rdi
-	setae	%al
-	popq	%rdx
-	popq	%rdi
-	cmpb	$0,%al
-	je	.Lresult.accept_ovl3.bool317
-	pushq	%rdx
-	lea	-1192(%rbp),%rax
-	movq	%rax,-1224(%rbp)
-	lea	-1216(%rbp),%rax
-	movq	-688(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-1192(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-688(%rbp)
-	lea	-1192(%rbp),%rax
-	pushq	%rdx
-	movq	$40,-1232(%rbp)
-	pushq	%rdi
-	movq	$40,%rax
-	movq	%rax,%rdi
-	movq	-1232(%rbp),%rdi
-	call	af_malloc
-	popq	%rdi
-	popq	%rdx
-	pushq	%rdi
-	movq	%rax,%rdi
-	pushq	%rdx
-	pushq	%rdx
-	movq	$20,-1240(%rbp)
-	pushq	%rdi
-	movq	$20,%rax
-	movq	%rax,%rdi
-	movq	-1240(%rbp),%rdi
-	call	af_malloc
-	popq	%rdi
-	popq	%rdx
-	pushq	%rdi
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.make_room341,-1248(%rbp)
-	pushq	%rsi
-	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.make_room341,%rax
-	movq	%rax,%rsi
-	movq	-1248(%rbp),%rsi
-	call	pub_String$string_init
-	popq	%rsi
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,-1256(%rbp)
-	pushq	%rsi
-	movq	%rax,%rsi
-	movq	-1256(%rbp),%rsi
-	call	pub_Utils$Error$Error_init
-	popq	%rsi
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,-1264(%rbp)
-	pushq	%rsi
-	movq	%rax,%rsi
-	movq	-1264(%rbp),%rsi
-	movq	-1224(%rbp),%rdi
-	call	result.reject_ovl6.bool
-	popq	%rsi
-	popq	%rdx
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-644(%rbp),%rdi
-	movq	$44,%rcx
-L_7406474858260664:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_7406474858260664
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-1200(%rbp)
-.stack_cleanup_342:
-	movq	-688(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_343
-	movq	(%rax),%rcx
-	movq	%rcx,-688(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_342
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_342
-.stack_cleanup_343:
-	movq	-644(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_344:
-	movq	-688(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_345
-	movq	(%rax),%rcx
-	movq	%rcx,-688(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_344
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_344
-.stack_cleanup_345:
-.Lresult.accept_ovl3.bool317:
-	movq	-680(%rbp),%r15
-	movq	%r15,%rbx
-	movq	%rbx,-688(%rbp)
-	movq	$0,-696(%rbp)
-	pushq	%rdi
-	pushq	%rdx
-	pushq	%rdi
-	pushq	%rdx
-	movq	-680(%rbp),%r15
-	movq	%r15,%rax
-	pushq	%rax
-	movq	$2,%rcx
-	popq	%rax
-	xor	%rdx,%rdx
-	div	%rcx
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,%rdx
-	pushq	%r14
-	movq	-652(%rbp),%r14
-	movq	8(%r14),%r15
-	popq	%r14
-	movq	%r15,%rdi
-	cmpq	%rdx,%rdi
-	setbe	%al
-	popq	%rdx
-	popq	%rdi
-	cmpb	$0,%al
-	je	.Lresult.reject_ovl6.bool346
-	pushq	%rdi
-	pushq	%rdx
-	movq	$2,%rdx
-	pushq	%r14
-	movq	-652(%rbp),%r14
-	movq	8(%r14),%r15
-	popq	%r14
-	movq	%r15,%rdi
-	movq	$2,%rdx
-	imul	%rdx,%rdi
-	movq	%rdi,%rax
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,%rbx
-	movq	%rbx,-688(%rbp)
-.Lresult.reject_ovl6.bool346:
-	movq	-652(%rbp),%rax
-	pushq	%rdi
-	movq	%rax,%rax
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	%rdi,-788(%rbp)
-	lea	-832(%rbp),%rax
-	movq	%rax,-864(%rbp)
-	lea	-856(%rbp),%rax
-	movq	-636(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-832(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-636(%rbp)
-	lea	-832(%rbp),%rax
-	movq	-688(%rbp),%r15
-	movq	%r15,-872(%rbp)
-	pushq	%rdx
-	movq	%r15,%rax
-	movq	%rax,%rdx
-	movq	-872(%rbp),%rdx
-	movq	-788(%rbp),%rsi
-	movq	-864(%rbp),%rdi
-	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___reserve
-	popq	%rdx
-	popq	%rdx
-	popq	%rdi
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-644(%rbp),%rdi
-	movq	$44,%rcx
-L_8081022975646379:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_8081022975646379
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-840(%rbp)
-.stack_cleanup_462:
-	movq	-636(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_463
-	movq	(%rax),%rcx
-	movq	%rcx,-636(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_462
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_462
-.stack_cleanup_463:
-	movq	-644(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_464:
-	movq	-636(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_465
-	movq	(%rax),%rcx
-	movq	%rcx,-636(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_464
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_464
-.stack_cleanup_465:
-	leave
-	ret
-pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___address:
-	pushq	%rbp
-	movq	%rsp,%rbp
-	pushq	%rbx
-	subq	$1568,%rsp
-	movq	$0,-949(%rbp)
-	movq	%rdi,-957(%rbp)
-	movq	%rsi,-965(%rbp)
-	movq	%rdx,-973(%rbp)
-	movq	$0,-981(%rbp)
-	pushq	%rdi
-	pushq	%rdx
-	pushq	%r14
-	movq	-965(%rbp),%r14
-	movq	8(%r14),%r15
-	popq	%r14
-	movq	%r15,%rdx
-	movq	-973(%rbp),%r15
-	movq	%r15,%rdi
-	cmpq	%rdx,%rdi
-	setae	%al
-	popq	%rdx
-	popq	%rdi
-	cmpb	$0,%al
-	je	.Lresult.accept_ovl3.bool467
-	pushq	%rdx
-	lea	-1485(%rbp),%rax
-	movq	%rax,-1517(%rbp)
-	lea	-1509(%rbp),%rax
-	movq	-981(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-1485(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-981(%rbp)
-	lea	-1485(%rbp),%rax
-	pushq	%rdx
-	movq	$40,-1525(%rbp)
-	pushq	%rdi
-	movq	$40,%rax
-	movq	%rax,%rdi
-	movq	-1525(%rbp),%rdi
-	call	af_malloc
-	popq	%rdi
-	popq	%rdx
-	pushq	%rdi
-	movq	%rax,%rdi
-	pushq	%rdx
-	pushq	%rdx
-	movq	$20,-1533(%rbp)
-	pushq	%rdi
-	movq	$20,%rax
-	movq	%rax,%rdi
-	movq	-1533(%rbp),%rdi
-	call	af_malloc
-	popq	%rdi
-	popq	%rdx
-	pushq	%rdi
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.address491,-1541(%rbp)
-	pushq	%rsi
-	movq	$.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.address491,%rax
-	movq	%rax,%rsi
-	movq	-1541(%rbp),%rsi
-	call	pub_String$string_init
-	popq	%rsi
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,-1549(%rbp)
-	pushq	%rsi
-	movq	%rax,%rsi
-	movq	-1549(%rbp),%rsi
-	call	pub_Utils$Error$Error_init
-	popq	%rsi
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,-1557(%rbp)
-	pushq	%rsi
-	movq	%rax,%rsi
-	movq	-1557(%rbp),%rsi
-	movq	-1517(%rbp),%rdi
-	call	result.reject_ovl6.adr
-	popq	%rsi
-	popq	%rdx
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-957(%rbp),%rdi
-	movq	$44,%rcx
-L_7491706085394154:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_7491706085394154
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-1493(%rbp)
-.stack_cleanup_492:
-	movq	-981(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_493
-	movq	(%rax),%rcx
-	movq	%rcx,-981(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_492
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_492
-.stack_cleanup_493:
-	movq	-957(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_494:
-	movq	-981(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_495
-	movq	(%rax),%rcx
-	movq	%rcx,-981(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_494
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_494
-.stack_cleanup_495:
-.Lresult.accept_ovl3.bool467:
-	pushq	%rdx
-	lea	-1101(%rbp),%rax
-	movq	%rax,-1133(%rbp)
-	lea	-1125(%rbp),%rax
-	movq	-949(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-1101(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-949(%rbp)
-	lea	-1101(%rbp),%rax
-	pushq	%rdi
-	pushq	%rdx
-	pushq	%rdi
-	pushq	%rdx
-	pushq	%r14
-	movq	-965(%rbp),%r14
-	movq	16(%r14),%r15
-	popq	%r14
-	movq	%r15,%rdx
-	movq	-973(%rbp),%r15
-	movq	%r15,%rdi
-	imul	%rdx,%rdi
-	movq	%rdi,%rax
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,%rdx
-	pushq	%r14
-	movq	-965(%rbp),%r14
-	movq	0(%r14),%r15
-	popq	%r14
-	movq	%r15,%rdi
-	addq	%rdx,%rdi
-	movq	%rdi,%rax
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,-1141(%rbp)
-	pushq	%rsi
-	movq	%rax,%rsi
-	movq	-1141(%rbp),%rsi
-	movq	-1133(%rbp),%rdi
-	call	result.accept_ovl3.adr
-	popq	%rsi
-	popq	%rdx
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-957(%rbp),%rdi
-	movq	$44,%rcx
-L_1554983852227034:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_1554983852227034
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-1109(%rbp)
-.stack_cleanup_496:
-	movq	-949(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_497
-	movq	(%rax),%rcx
-	movq	%rcx,-949(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_496
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_496
-.stack_cleanup_497:
-	movq	-957(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_498:
-	movq	-949(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_499
-	movq	(%rax),%rcx
-	movq	%rcx,-949(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_498
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_498
-.stack_cleanup_499:
-	leave
-	ret
-pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___write:
-	pushq	%rbp
-	movq	%rsp,%rbp
-	pushq	%rbx
-	subq	$1296,%rsp
-	movq	$0,-757(%rbp)
-	movq	%rdi,-765(%rbp)
-	movq	%rsi,-773(%rbp)
-	movq	%rdx,-781(%rbp)
-	movl	%ecx,-785(%rbp)
-	pushq	%r14
-	movq	-773(%rbp),%r14
-	movq	24(%r14),%rax
-	popq	%r14
-	pushq	%rdi
-	movq	%rax,%rax
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	%rdi,-793(%rbp)
-	lea	-801(%rbp),%rax
-	movq	%rax,-833(%rbp)
-	lea	-825(%rbp),%rax
-	movq	-757(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-801(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_concurrency$LockGuard_del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-757(%rbp)
-	lea	-801(%rbp),%rax
-	movq	-793(%rbp),%rsi
-	movq	-833(%rbp),%rdi
-	call	pub_concurrency$Lock_guard_ovl1
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,%rbx
-	movq	%rbx,-841(%rbp)
-	movq	$0,%rbx
-	movq	%rbx,-849(%rbp)
-	movq	-773(%rbp),%rax
-	pushq	%rdi
-	movq	%rax,%rax
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	%rdi,-857(%rbp)
-	lea	-901(%rbp),%rax
-	movq	%rax,-933(%rbp)
-	lea	-925(%rbp),%rax
-	movq	-757(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-901(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-757(%rbp)
-	lea	-901(%rbp),%rax
-	movq	-781(%rbp),%r15
-	movq	%r15,-941(%rbp)
-	pushq	%rdx
-	movq	%r15,%rax
-	movq	%rax,%rdx
-	movq	-941(%rbp),%rdx
-	movq	-857(%rbp),%rsi
-	movq	-933(%rbp),%rdi
-	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___address
-	popq	%rdx
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,%rbx
-	movq	%rbx,-949(%rbp)
-	movq	-949(%rbp),%r15
-	pushq	%rdx
-	movq	%r15,%rdx
-	movl	40(%rdx),%eax
-	cmpl	$0,%eax
-	jne	.match_next_20e92d0c76b145f9b37dfe39b1f79931_Ok
-	movq	$0,-957(%rbp)
-	movq	(%rdx),%rax
-	movq	%rax,-965(%rbp)
-	movq	-965(%rbp),%r15
-	movq	%r15,%rbx
-	movq	%rbx,-849(%rbp)
-	jmp	.match_end_20e92d0c76b145f9b37dfe39b1f79931
-.match_next_20e92d0c76b145f9b37dfe39b1f79931_Ok:
-	cmpl	$1,%eax
-	jne	.match_next_20e92d0c76b145f9b37dfe39b1f79931_Err
-	movq	$0,-957(%rbp)
-	movq	%rdx,-965(%rbp)
-	movq	-949(%rbp),%rax
-	movl	$-1,40(%rax)
-	pushq	%rdx
-	lea	-1245(%rbp),%rax
-	movq	%rax,-1277(%rbp)
-	lea	-1269(%rbp),%rax
-	movq	-957(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-1245(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-957(%rbp)
-	lea	-1245(%rbp),%rax
-	movq	-965(%rbp),%r15
-	movq	%r15,-1285(%rbp)
-	pushq	%rsi
-	movq	%r15,%rax
-	movq	%rax,%rsi
-	movq	-1285(%rbp),%rsi
-	movq	-1277(%rbp),%rdi
-	call	result.reject_ovl6.bool
-	popq	%rsi
-	popq	%rdx
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-765(%rbp),%rdi
-	movq	$44,%rcx
-L_6363344397258902:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_6363344397258902
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-1253(%rbp)
-.stack_cleanup_500:
-	movq	-957(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_501
-	movq	(%rax),%rcx
-	movq	%rcx,-957(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_500
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_500
-.stack_cleanup_501:
-.stack_cleanup_502:
-	movq	-757(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_503
-	movq	(%rax),%rcx
-	movq	%rcx,-757(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_502
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_502
-.stack_cleanup_503:
-	movq	-765(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_504:
-	movq	-957(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_505
-	movq	(%rax),%rcx
-	movq	%rcx,-957(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_504
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_504
-.stack_cleanup_505:
-	jmp	.match_end_20e92d0c76b145f9b37dfe39b1f79931
-.match_next_20e92d0c76b145f9b37dfe39b1f79931_Err:
-.match_end_20e92d0c76b145f9b37dfe39b1f79931:
-	popq	%rdx
-	pushq	%rdx
-	movq	-849(%rbp),%r15
-	movq	%r15,-957(%rbp)
-	pushq	%rdi
-	movq	%r15,%rax
-	movq	%rax,%rdi
-	lea	-785(%rbp),%rax
-	movq	%rax,-965(%rbp)
-	pushq	%rsi
-	movq	%rax,%rsi
-	pushq	%r14
-	movq	-773(%rbp),%r14
-	movq	16(%r14),%r15
-	popq	%r14
-	movq	%r15,-973(%rbp)
-	pushq	%rdx
-	movq	%r15,%rax
-	movq	%rax,%rdx
-	movq	-957(%rbp),%rdi
-	movq	-965(%rbp),%rsi
-	movq	-973(%rbp),%rdx
-	call	af_memcpy
-	popq	%rdx
-	popq	%rsi
-	popq	%rdi
-	popq	%rdx
-	pushq	%rdx
-	lea	-1094(%rbp),%rax
-	movq	%rax,-1126(%rbp)
-	lea	-1118(%rbp),%rax
-	movq	-757(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-1094(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-757(%rbp)
-	lea	-1094(%rbp),%rax
-	movb	$1,-1127(%rbp)
-	pushq	%rsi
-	movb	$1,%al
-	movb	%al,%sil
-	movb	-1127(%rbp),%sil
-	movq	-1126(%rbp),%rdi
-	call	result.accept_ovl3.bool
-	popq	%rsi
-	popq	%rdx
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-765(%rbp),%rdi
-	movq	$44,%rcx
-L_4765713338510876:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_4765713338510876
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-1102(%rbp)
-.stack_cleanup_506:
-	movq	-757(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_507
-	movq	(%rax),%rcx
-	movq	%rcx,-757(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_506
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_506
-.stack_cleanup_507:
-	movq	-765(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_508:
-	movq	-757(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_509
-	movq	(%rax),%rcx
-	movq	%rcx,-757(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_508
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_508
-.stack_cleanup_509:
-	leave
-	ret
-pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___push_back:
-	pushq	%rbp
-	movq	%rsp,%rbp
-	pushq	%rbx
-	subq	$784,%rsp
-	movq	$0,-476(%rbp)
-	movq	%rdi,-484(%rbp)
-	movl	%esi,-488(%rbp)
-	pushq	%r14
-	movq	-484(%rbp),%r14
-	movq	24(%r14),%rax
-	popq	%r14
-	pushq	%rdi
-	movq	%rax,%rax
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	%rdi,-496(%rbp)
-	lea	-504(%rbp),%rax
-	movq	%rax,-536(%rbp)
-	lea	-528(%rbp),%rax
-	movq	-476(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-504(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_concurrency$LockGuard_del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-476(%rbp)
-	lea	-504(%rbp),%rax
-	movq	-496(%rbp),%rsi
-	movq	-536(%rbp),%rdi
-	call	pub_concurrency$Lock_guard_ovl1
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,%rbx
-	movq	%rbx,-544(%rbp)
-	movq	-484(%rbp),%rax
-	pushq	%rdi
-	movq	%rax,%rax
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	%rdi,-552(%rbp)
-	lea	-596(%rbp),%rax
-	movq	%rax,-628(%rbp)
-	lea	-620(%rbp),%rax
-	movq	-476(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-596(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-476(%rbp)
-	lea	-596(%rbp),%rax
-	movq	-552(%rbp),%rsi
-	movq	-628(%rbp),%rdi
-	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___make_room
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,-636(%rbp)
-	movq	-636(%rbp),%rax
-	pushq	%rdi
-	movq	%rax,%rax
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	%rdi,-644(%rbp)
-	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.reserve466,-652(%rbp)
-	pushq	%rsi
-	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.reserve466,%rax
-	movq	%rax,%rsi
-	movq	-652(%rbp),%rsi
-	movq	-644(%rbp),%rdi
-	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___expect
-	popq	%rsi
-	popq	%rdx
-	popq	%rdi
-	movb	%al,-653(%rbp)
-	movb	-653(%rbp),%al
-	pushq	%r14
-	movq	-484(%rbp),%r14
-	movq	0(%r14),%rax
-	popq	%r14
-	pushq	%rdi
-	movq	%rax,%rax
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	%rdi,-661(%rbp)
-	lea	-705(%rbp),%rax
-	movq	%rax,-737(%rbp)
-	lea	-729(%rbp),%rax
-	movq	-476(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-705(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-476(%rbp)
-	lea	-705(%rbp),%rax
-	pushq	%r14
-	movq	-484(%rbp),%r14
-	movq	16(%r14),%r15
-	popq	%r14
-	movq	%r15,-745(%rbp)
-	pushq	%rdx
-	movq	%r15,%rax
-	movq	%rax,%rdx
-	movl	-488(%rbp),%r15d
-	movl	%r15d,-749(%rbp)
-	pushq	%rcx
-	movl	%r15d,%eax
-	movl	%eax,%ecx
-	movq	-745(%rbp),%rdx
-	movl	-749(%rbp),%ecx
-	movq	-661(%rbp),%rsi
-	movq	-737(%rbp),%rdi
-	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___write
-	popq	%rcx
-	popq	%rdx
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,-757(%rbp)
-	movq	-757(%rbp),%rax
-	pushq	%rdi
-	movq	%rax,%rax
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	%rdi,-765(%rbp)
-	movq	-765(%rbp),%rdi
-	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___unwrap
-	popq	%rdx
-	popq	%rdi
-	movb	%al,-766(%rbp)
-	movb	-766(%rbp),%al
-	pushq	%rdi
-	pushq	%rdx
-	movq	$1,%rdx
-	pushq	%r14
-	movq	-484(%rbp),%r14
-	movq	16(%r14),%r15
-	popq	%r14
-	movq	%r15,%rdi
-	movq	$1,%rdx
-	addq	%rdx,%rdi
-	movq	%rdi,%rax
-	popq	%rdx
-	popq	%rdi
-	pushq	%r14
-	movq	-484(%rbp),%r14
-	movq	%rax,%rbx
-	movq	%rbx,16(%r14)
-	popq	%r14
-	movq	-484(%rbp),%r15
-	movq	%r15,%rax
-	movq	%rax,-774(%rbp)
-.stack_cleanup_510:
-	movq	-476(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_511
-	movq	(%rax),%rcx
-	movq	%rcx,-476(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_510
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_510
-.stack_cleanup_511:
-	movq	-774(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_512:
-	movq	-476(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_513
-	movq	(%rax),%rcx
-	movq	%rcx,-476(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_512
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_512
-.stack_cleanup_513:
-	leave
-	ret
-pub_Utils$option$option__std__generic__start__u32__std__generic__end___del:
-	pushq	%rbp
-	movq	%rsp,%rbp
-	pushq	%rbx
-	subq	$32,%rsp
-	movq	$0,-8(%rbp)
-	movq	%rdi,-16(%rbp)
-	movq	-16(%rbp),%r15
-	pushq	%rdx
-	movq	%r15,%rdx
-	movl	4(%rdx),%eax
-	movq	$0,-24(%rbp)
-	jmp	.match_end_68a27ab585f04f5ba82ec6bf4a8bb8ca
-.match_arm_68a27ab585f04f5ba82ec6bf4a8bb8ca_default:
-.match_end_68a27ab585f04f5ba82ec6bf4a8bb8ca:
-	popq	%rdx
-	pushq	%r14
-	movq	-16(%rbp),%r14
-	movl	$-1,%ebx
-	movl	%ebx,4(%r14)
-	popq	%r14
-	leave
-	ret
-option.None_ovl1.u32:
-	pushq	%rbp
-	movq	%rsp,%rbp
-	pushq	%rbx
-	subq	$480,%rsp
-	movq	$0,-336(%rbp)
-	movq	%rdi,-344(%rbp)
-	lea	-392(%rbp),%rax
-	lea	-416(%rbp),%rax
-	movq	-336(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-392(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-336(%rbp)
-	lea	-392(%rbp),%rax
-	movq	%rax,-424(%rbp)
-	pushq	%rdi
-	pushq	%rax
-	movq	-424(%rbp),%rdi
-	movq	$1000047,%rax
-	movq	%rax,(%rdi)
-	popq	%rax
-	popq	%rdi
-	pushq	%rdi
-	pushq	%rax
-	movq	-424(%rbp),%rdi
-	addq	$4,%rdi
-	movl	$1,%eax
-	movl	%eax,(%rdi)
-	popq	%rax
-	popq	%rdi
-	movq	-424(%rbp),%rax
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-344(%rbp),%rdi
-	movq	$8,%rcx
-L_3508041135934150:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_3508041135934150
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-400(%rbp)
-.stack_cleanup_521:
-	movq	-336(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_522
-	movq	(%rax),%rcx
-	movq	%rcx,-336(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_521
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_521
-.stack_cleanup_522:
-	movq	-344(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_523:
-	movq	-336(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_524
-	movq	(%rax),%rcx
-	movq	%rcx,-336(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_523
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_523
-.stack_cleanup_524:
-	leave
-	ret
-pub_Utils$result$result__std__generic__start__u32__std__generic__end___del:
-	pushq	%rbp
-	movq	%rsp,%rbp
-	pushq	%rbx
-	subq	$48,%rsp
-	movq	$0,-8(%rbp)
-	movq	%rdi,-16(%rbp)
-	movq	-16(%rbp),%r15
-	pushq	%rdx
-	movq	%r15,%rdx
-	movl	40(%rdx),%eax
-	cmpl	$1,%eax
-	jne	.match_next_c83b6d3f48854defbe1ba96161849bd9_Err
-	movq	$0,-24(%rbp)
-	movq	%rdx,-32(%rbp)
-	movq	-32(%rbp),%rax
-	pushq	%rdi
-	movq	%rax,%rax
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	%rdi,-40(%rbp)
-	movq	-40(%rbp),%rdi
-	call	pub_Utils$Error$Error_del
-	popq	%rdx
-	popq	%rdi
-	jmp	.match_end_c83b6d3f48854defbe1ba96161849bd9
-.match_next_c83b6d3f48854defbe1ba96161849bd9_Err:
-	movq	$0,-24(%rbp)
-	jmp	.match_end_c83b6d3f48854defbe1ba96161849bd9
-.match_arm_c83b6d3f48854defbe1ba96161849bd9_default:
-.match_end_c83b6d3f48854defbe1ba96161849bd9:
-	popq	%rdx
-	pushq	%r14
-	movq	-16(%rbp),%r14
-	movl	$-1,%ebx
-	movl	%ebx,40(%r14)
-	popq	%r14
-	leave
-	ret
-result.reject_ovl5.u32:
-	pushq	%rbp
-	movq	%rsp,%rbp
-	pushq	%rbx
-	subq	$944,%rsp
-	movq	$0,-752(%rbp)
-	movq	%rdi,-760(%rbp)
-	movq	%rsi,-768(%rbp)
-	lea	-896(%rbp),%rax
-	lea	-920(%rbp),%rax
-	movq	-752(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-896(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-752(%rbp)
-	lea	-896(%rbp),%rax
-	movq	%rax,-928(%rbp)
-	movq	-768(%rbp),%r15
-	movq	%r15,-936(%rbp)
-	pushq	%rdi
-	pushq	%rsi
-	pushq	%rdx
-	movq	-936(%rbp),%rdi
-	movq	-928(%rbp),%rsi
-	call	pub_Utils$Error$Error___transfer_to__
-	popq	%rdx
-	popq	%rsi
-	popq	%rdi
-	pushq	%rdi
-	pushq	%rax
-	movq	-928(%rbp),%rdi
-	addq	$40,%rdi
-	movl	$1,%eax
-	movl	%eax,(%rdi)
-	popq	%rax
-	popq	%rdi
-	movq	-928(%rbp),%rax
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-760(%rbp),%rdi
-	movq	$44,%rcx
-L_6508122691042740:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_6508122691042740
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-904(%rbp)
-.stack_cleanup_531:
-	movq	-752(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_532
-	movq	(%rax),%rcx
-	movq	%rcx,-752(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_531
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_531
-.stack_cleanup_532:
-	movq	-760(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_533:
-	movq	-752(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_534
-	movq	(%rax),%rcx
-	movq	%rcx,-752(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_533
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_533
-.stack_cleanup_534:
-	leave
-	ret
-result.reject_ovl6.u32:
-	pushq	%rbp
-	movq	%rsp,%rbp
-	pushq	%rbx
-	subq	$1024,%rsp
-	movq	$0,-828(%rbp)
-	movq	%rdi,-836(%rbp)
-	movq	%rsi,-844(%rbp)
-	lea	-972(%rbp),%rax
-	lea	-996(%rbp),%rax
-	movq	-828(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-972(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-828(%rbp)
-	lea	-972(%rbp),%rax
-	movq	%rax,-1004(%rbp)
-	movq	-844(%rbp),%r15
-	movq	%r15,-1012(%rbp)
-	pushq	%rdi
-	pushq	%rsi
-	pushq	%rdx
-	movq	-1012(%rbp),%rdi
-	movq	-1004(%rbp),%rsi
-	call	pub_Utils$Error$Error___transfer_to__
-	popq	%rdx
-	popq	%rsi
-	popq	%rdi
-	pushq	%rdi
-	pushq	%rsi
-	pushq	%rdx
-	movq	-1012(%rbp),%rdi
-	call	af_free
-	popq	%rdx
-	popq	%rsi
-	popq	%rdi
-	pushq	%rdi
-	pushq	%rax
-	movq	-1004(%rbp),%rdi
-	addq	$40,%rdi
-	movl	$1,%eax
-	movl	%eax,(%rdi)
-	popq	%rax
-	popq	%rdi
-	movq	-1004(%rbp),%rax
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-836(%rbp),%rdi
-	movq	$44,%rcx
-L_3280370034927425:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_3280370034927425
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-980(%rbp)
-.stack_cleanup_535:
-	movq	-828(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_536
-	movq	(%rax),%rcx
-	movq	%rcx,-828(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_535
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_535
-.stack_cleanup_536:
-	movq	-836(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_537:
-	movq	-828(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_538
-	movq	(%rax),%rcx
-	movq	%rcx,-828(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_537
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_537
-.stack_cleanup_538:
-	leave
-	ret
-result.accept_ovl3.u32:
-	pushq	%rbp
-	movq	%rsp,%rbp
-	pushq	%rbx
-	subq	$912,%rsp
-	movq	$0,-656(%rbp)
-	movq	%rdi,-664(%rbp)
-	movl	%esi,-668(%rbp)
-	lea	-788(%rbp),%rax
-	lea	-812(%rbp),%rax
-	movq	-656(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-788(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-656(%rbp)
-	lea	-788(%rbp),%rax
-	movq	%rax,-820(%rbp)
-	movl	-668(%rbp),%r15d
-	pushq	%rdi
-	pushq	%rax
-	movq	-820(%rbp),%rdi
-	movl	%r15d,%eax
-	movl	%eax,(%rdi)
-	popq	%rax
-	popq	%rdi
-	pushq	%rdi
-	pushq	%rax
-	movq	-820(%rbp),%rdi
-	addq	$40,%rdi
-	movl	$0,%eax
-	movl	%eax,(%rdi)
-	popq	%rax
-	popq	%rdi
-	movq	-820(%rbp),%rax
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-664(%rbp),%rdi
-	movq	$44,%rcx
-L_2245175716981333:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_2245175716981333
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-796(%rbp)
-.stack_cleanup_545:
-	movq	-656(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_546
-	movq	(%rax),%rcx
-	movq	%rcx,-656(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_545
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_545
-.stack_cleanup_546:
-	movq	-664(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_547:
-	movq	-656(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_548
-	movq	(%rax),%rcx
-	movq	%rcx,-656(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_547
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_547
-.stack_cleanup_548:
-	leave
-	ret
-pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___read:
-	pushq	%rbp
-	movq	%rsp,%rbp
-	pushq	%rbx
-	subq	$912,%rsp
-	movq	$0,-380(%rbp)
-	movq	%rdi,-388(%rbp)
-	movq	%rsi,-396(%rbp)
-	movq	%rdx,-404(%rbp)
-	pushq	%r14
-	movq	-396(%rbp),%r14
-	movq	24(%r14),%rax
-	popq	%r14
-	pushq	%rdi
-	movq	%rax,%rax
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	%rdi,-412(%rbp)
-	lea	-420(%rbp),%rax
-	movq	%rax,-452(%rbp)
-	lea	-444(%rbp),%rax
-	movq	-380(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-420(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_concurrency$LockGuard_del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-380(%rbp)
-	lea	-420(%rbp),%rax
-	movq	-412(%rbp),%rsi
-	movq	-452(%rbp),%rdi
-	call	pub_concurrency$Lock_guard_ovl1
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,%rbx
-	movq	%rbx,-460(%rbp)
-	movq	$0,%rbx
-	movq	%rbx,-468(%rbp)
-	movq	-396(%rbp),%rax
-	pushq	%rdi
-	movq	%rax,%rax
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	%rdi,-476(%rbp)
-	lea	-520(%rbp),%rax
-	movq	%rax,-552(%rbp)
-	lea	-544(%rbp),%rax
-	movq	-380(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-520(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__adr__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-380(%rbp)
-	lea	-520(%rbp),%rax
-	movq	-404(%rbp),%r15
-	movq	%r15,-560(%rbp)
-	pushq	%rdx
-	movq	%r15,%rax
-	movq	%rax,%rdx
-	movq	-560(%rbp),%rdx
-	movq	-476(%rbp),%rsi
-	movq	-552(%rbp),%rdi
-	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___address
-	popq	%rdx
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,%rbx
-	movq	%rbx,-568(%rbp)
-	movq	-568(%rbp),%r15
-	pushq	%rdx
-	movq	%r15,%rdx
-	movl	40(%rdx),%eax
-	cmpl	$0,%eax
-	jne	.match_next_46dee4b14ac04297988b2da0a095b892_Ok
-	movq	$0,-576(%rbp)
-	movq	(%rdx),%rax
-	movq	%rax,-584(%rbp)
-	movq	-584(%rbp),%r15
-	movq	%r15,%rbx
-	movq	%rbx,-468(%rbp)
-	jmp	.match_end_46dee4b14ac04297988b2da0a095b892
-.match_next_46dee4b14ac04297988b2da0a095b892_Ok:
-	cmpl	$1,%eax
-	jne	.match_next_46dee4b14ac04297988b2da0a095b892_Err
-	movq	$0,-576(%rbp)
-	movq	%rdx,-584(%rbp)
-	movq	-568(%rbp),%rax
-	movl	$-1,40(%rax)
-	pushq	%rdx
-	lea	-864(%rbp),%rax
-	movq	%rax,-896(%rbp)
-	lea	-888(%rbp),%rax
-	movq	-576(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-864(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-576(%rbp)
-	lea	-864(%rbp),%rax
-	movq	-584(%rbp),%r15
-	movq	%r15,-904(%rbp)
-	pushq	%rsi
-	movq	%r15,%rax
-	movq	%rax,%rsi
-	movq	-904(%rbp),%rsi
-	movq	-896(%rbp),%rdi
-	call	result.reject_ovl6.u32
-	popq	%rsi
-	popq	%rdx
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-388(%rbp),%rdi
-	movq	$44,%rcx
-L_2443860892231834:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_2443860892231834
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-872(%rbp)
-.stack_cleanup_539:
-	movq	-576(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_540
-	movq	(%rax),%rcx
-	movq	%rcx,-576(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_539
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_539
-.stack_cleanup_540:
-.stack_cleanup_541:
-	movq	-380(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_542
-	movq	(%rax),%rcx
-	movq	%rcx,-380(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_541
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_541
-.stack_cleanup_542:
-	movq	-388(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_543:
-	movq	-576(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_544
-	movq	(%rax),%rcx
-	movq	%rcx,-576(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_543
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_543
-.stack_cleanup_544:
-	jmp	.match_end_46dee4b14ac04297988b2da0a095b892
-.match_next_46dee4b14ac04297988b2da0a095b892_Err:
-.match_end_46dee4b14ac04297988b2da0a095b892:
-	popq	%rdx
-	pushq	%rdx
-	lea	-692(%rbp),%rax
-	movq	%rax,-724(%rbp)
-	lea	-716(%rbp),%rax
-	movq	-380(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-692(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-380(%rbp)
-	lea	-692(%rbp),%rax
-	movq	-468(%rbp),%rax
-	movl	(%rax),%eax
-	movl	%eax,-728(%rbp)
-	pushq	%rsi
-	movl	%eax,%esi
-	movl	-728(%rbp),%esi
-	movq	-724(%rbp),%rdi
-	call	result.accept_ovl3.u32
-	popq	%rsi
-	popq	%rdx
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-388(%rbp),%rdi
-	movq	$44,%rcx
-L_7986704848168521:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_7986704848168521
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-700(%rbp)
-.stack_cleanup_549:
-	movq	-380(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_550
-	movq	(%rax),%rcx
-	movq	%rcx,-380(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_549
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_549
-.stack_cleanup_550:
-	movq	-388(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_551:
-	movq	-380(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_552
-	movq	(%rax),%rcx
-	movq	%rcx,-380(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_551
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_551
-.stack_cleanup_552:
-	leave
-	ret
-option.Some_ovl3.u32:
-	pushq	%rbp
-	movq	%rsp,%rbp
-	pushq	%rbx
-	subq	$544,%rsp
-	movq	$0,-444(%rbp)
-	movq	%rdi,-452(%rbp)
-	movl	%esi,-456(%rbp)
-	lea	-504(%rbp),%rax
-	lea	-528(%rbp),%rax
-	movq	-444(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-504(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-444(%rbp)
-	lea	-504(%rbp),%rax
-	movq	%rax,-536(%rbp)
-	movl	-456(%rbp),%r15d
-	pushq	%rdi
-	pushq	%rax
-	movq	-536(%rbp),%rdi
-	movl	%r15d,%eax
-	movl	%eax,(%rdi)
-	popq	%rax
-	popq	%rdi
-	pushq	%rdi
-	pushq	%rax
-	movq	-536(%rbp),%rdi
-	addq	$4,%rdi
-	movl	$0,%eax
-	movl	%eax,(%rdi)
-	popq	%rax
-	popq	%rdi
-	movq	-536(%rbp),%rax
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-452(%rbp),%rdi
-	movq	$8,%rcx
-L_9960649908931489:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_9960649908931489
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-512(%rbp)
-.stack_cleanup_553:
-	movq	-444(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_554
-	movq	(%rax),%rcx
-	movq	%rcx,-444(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_553
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_553
-.stack_cleanup_554:
-	movq	-452(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_555:
-	movq	-444(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_556
-	movq	(%rax),%rcx
-	movq	%rcx,-444(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_555
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_555
-.stack_cleanup_556:
-	leave
-	ret
-pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___get:
-	pushq	%rbp
-	movq	%rsp,%rbp
-	pushq	%rbx
-	subq	$480,%rsp
-	movq	$0,-200(%rbp)
-	movq	%rdi,-208(%rbp)
-	movq	%rsi,-216(%rbp)
-	movq	%rdx,-224(%rbp)
-	pushq	%r14
-	movq	-216(%rbp),%r14
-	movq	24(%r14),%rax
-	popq	%r14
-	pushq	%rdi
-	movq	%rax,%rax
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	%rdi,-232(%rbp)
-	lea	-240(%rbp),%rax
-	movq	%rax,-272(%rbp)
-	lea	-264(%rbp),%rax
-	movq	-200(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-240(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_concurrency$LockGuard_del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-200(%rbp)
-	lea	-240(%rbp),%rax
-	movq	-232(%rbp),%rsi
-	movq	-272(%rbp),%rdi
-	call	pub_concurrency$Lock_guard_ovl1
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,%rbx
-	movq	%rbx,-280(%rbp)
-	movq	$0,-288(%rbp)
-	pushq	%rdi
-	pushq	%rdx
-	pushq	%r14
-	movq	-216(%rbp),%r14
-	movq	16(%r14),%r15
-	popq	%r14
-	movq	%r15,%rdx
-	movq	-224(%rbp),%r15
-	movq	%r15,%rdi
-	cmpq	%rdx,%rdi
-	setae	%al
-	popq	%rdx
-	popq	%rdi
-	cmpb	$0,%al
-	je	.Lresult.accept_ovl3.bool520
-	pushq	%rdx
-	lea	-336(%rbp),%rax
-	movq	%rax,-368(%rbp)
-	lea	-360(%rbp),%rax
-	movq	-288(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-336(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-288(%rbp)
-	lea	-336(%rbp),%rax
-	movq	-368(%rbp),%rdi
-	call	option.None_ovl1.u32
-	popq	%rdx
-	pushq	%rsi
-	pushq	%rdi
-	pushq	%rcx
-	pushq	%rax
-	movq	%rax,%rsi
-	movq	-208(%rbp),%rdi
-	movq	$8,%rcx
-L_8356599076376150:
-	movb	(%rsi),%al
-	movb	%al,(%rdi)
-	addq	$1,%rsi
-	addq	$1,%rdi
-	subq	$1,%rcx
-	cmpq	$0,%rcx
-	jne	L_8356599076376150
-	popq	%rax
-	popq	%rcx
-	popq	%rdi
-	popq	%rsi
-	movq	$0,-344(%rbp)
-.stack_cleanup_525:
-	movq	-288(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_526
-	movq	(%rax),%rcx
-	movq	%rcx,-288(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_525
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_525
-.stack_cleanup_526:
-.stack_cleanup_527:
-	movq	-200(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_528
-	movq	(%rax),%rcx
-	movq	%rcx,-200(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_527
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_527
-.stack_cleanup_528:
-	movq	-208(%rbp),%rax
-	leave
-	ret
-.stack_cleanup_529:
-	movq	-288(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_530
-	movq	(%rax),%rcx
-	movq	%rcx,-288(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_529
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_529
-.stack_cleanup_530:
-.Lresult.accept_ovl3.bool520:
-	pushq	%r14
-	movq	-216(%rbp),%r14
-	movq	0(%r14),%rax
-	popq	%r14
-	pushq	%rdi
-	movq	%rax,%rax
-	movq	%rax,%rdi
-	pushq	%rdx
-	movq	%rdi,-288(%rbp)
-	lea	-332(%rbp),%rax
-	movq	%rax,-364(%rbp)
-	lea	-356(%rbp),%rax
-	movq	-200(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-332(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$result$result__std__generic__start__u32__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-200(%rbp)
-	lea	-332(%rbp),%rax
-	movq	-224(%rbp),%r15
-	movq	%r15,-372(%rbp)
-	pushq	%rdx
-	movq	%r15,%rax
-	movq	%rax,%rdx
-	movq	-372(%rbp),%rdx
-	movq	-288(%rbp),%rsi
-	movq	-364(%rbp),%rdi
-	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___read
-	popq	%rdx
-	popq	%rdx
-	popq	%rdi
-	movq	%rax,%rbx
-	movq	%rbx,-380(%rbp)
-	movq	-380(%rbp),%r15
-	pushq	%rdx
-	movq	%r15,%rdx
-	movl	40(%rdx),%eax
-	cmpl	$0,%eax
-	jne	.match_next_25c31f5fef9a4b4eb8346e2504ce346f_Ok
-	movq	$0,-388(%rbp)
-	movq	(%rdx),%rax
-	movl	%eax,-392(%rbp)
-	pushq	%rdx
-	lea	-444(%rbp),%rax
-	movq	%rax,-476(%rbp)
-	lea	-468(%rbp),%rax
-	movq	-388(%rbp),%rcx
-	movq	%rcx,(%rax)
-	lea	-444(%rbp),%rcx
-	movq	%rcx,8(%rax)
-	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
-	movq	%rcx,16(%rax)
-	movq	%rax,-388(%rbp)
-	lea	-444(%rbp),%rax
-	movl	-392(%rbp),%r15d
-	movl	%r15d,-480(%rbp)
-	pushq	%rsi
-	movl	%r15d,%eax
-	movl	%eax,%esi
-	movl	-480(%rbp),%esi
-	movq	-476(%rbp),%rdi
 	call	option.Some_ovl3.u32
 	popq	%rsi
 	popq	%rdx
@@ -12813,7 +13231,7 @@ L_8356599076376150:
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-208(%rbp),%rdi
+	movq	-216(%rbp),%rdi
 	movq	$8,%rcx
 L_6773712215090401:
 	movb	(%rsi),%al
@@ -12827,65 +13245,65 @@ L_6773712215090401:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-452(%rbp)
-.stack_cleanup_557:
-	movq	-388(%rbp),%rax
+	movq	$0,-460(%rbp)
+.stack_cleanup_889:
+	movq	-396(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_558
+	je	.stack_cleanup_890
 	movq	(%rax),%rcx
-	movq	%rcx,-388(%rbp)
+	movq	%rcx,-396(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_557
+	je	.stack_cleanup_889
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_557
-.stack_cleanup_558:
-.stack_cleanup_559:
-	movq	-200(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_560
-	movq	(%rax),%rcx
-	movq	%rcx,-200(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_559
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_559
-.stack_cleanup_560:
+	jmp	.stack_cleanup_889
+.stack_cleanup_890:
+.stack_cleanup_891:
 	movq	-208(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_892
+	movq	(%rax),%rcx
+	movq	%rcx,-208(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_891
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_891
+.stack_cleanup_892:
+	movq	-216(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_561:
-	movq	-388(%rbp),%rax
+.stack_cleanup_893:
+	movq	-396(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_562
+	je	.stack_cleanup_894
 	movq	(%rax),%rcx
-	movq	%rcx,-388(%rbp)
+	movq	%rcx,-396(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_561
+	je	.stack_cleanup_893
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_561
-.stack_cleanup_562:
-	jmp	.match_end_25c31f5fef9a4b4eb8346e2504ce346f
-.match_next_25c31f5fef9a4b4eb8346e2504ce346f_Ok:
+	jmp	.stack_cleanup_893
+.stack_cleanup_894:
+	jmp	.match_end_4c66dba072f24d1a97db3575b91ab7a5
+.match_next_4c66dba072f24d1a97db3575b91ab7a5_Ok:
 	cmpl	$1,%eax
-	jne	.match_next_25c31f5fef9a4b4eb8346e2504ce346f_Err
-	movq	$0,-388(%rbp)
-	movq	%rdx,-396(%rbp)
+	jne	.match_next_4c66dba072f24d1a97db3575b91ab7a5_Err
+	movq	$0,-396(%rbp)
+	movq	%rdx,-404(%rbp)
 	pushq	%rdx
-	lea	-444(%rbp),%rax
-	movq	%rax,-476(%rbp)
-	lea	-468(%rbp),%rax
-	movq	-388(%rbp),%rcx
+	lea	-452(%rbp),%rax
+	movq	%rax,-484(%rbp)
+	lea	-476(%rbp),%rax
+	movq	-396(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-444(%rbp),%rcx
+	lea	-452(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$option$option__std__generic__start__u32__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-388(%rbp)
-	lea	-444(%rbp),%rax
-	movq	-476(%rbp),%rdi
+	movq	%rax,-396(%rbp)
+	lea	-452(%rbp),%rax
+	movq	-484(%rbp),%rdi
 	call	option.None_ovl1.u32
 	popq	%rdx
 	pushq	%rsi
@@ -12893,7 +13311,7 @@ L_6773712215090401:
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-208(%rbp),%rdi
+	movq	-216(%rbp),%rdi
 	movq	$8,%rcx
 L_3741130321756542:
 	movb	(%rsi),%al
@@ -12907,103 +13325,103 @@ L_3741130321756542:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-452(%rbp)
-.stack_cleanup_563:
-	movq	-388(%rbp),%rax
+	movq	$0,-460(%rbp)
+.stack_cleanup_895:
+	movq	-396(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_564
+	je	.stack_cleanup_896
 	movq	(%rax),%rcx
-	movq	%rcx,-388(%rbp)
+	movq	%rcx,-396(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_563
+	je	.stack_cleanup_895
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_563
-.stack_cleanup_564:
-.stack_cleanup_565:
-	movq	-200(%rbp),%rax
-	cmpq	$0,%rax
-	je	.stack_cleanup_566
-	movq	(%rax),%rcx
-	movq	%rcx,-200(%rbp)
-	cmpq	$0,16(%rax)
-	je	.stack_cleanup_565
-	movq	8(%rax),%rdi
-	call	*16(%rax)
-	jmp	.stack_cleanup_565
-.stack_cleanup_566:
+	jmp	.stack_cleanup_895
+.stack_cleanup_896:
+.stack_cleanup_897:
 	movq	-208(%rbp),%rax
+	cmpq	$0,%rax
+	je	.stack_cleanup_898
+	movq	(%rax),%rcx
+	movq	%rcx,-208(%rbp)
+	cmpq	$0,16(%rax)
+	je	.stack_cleanup_897
+	movq	8(%rax),%rdi
+	call	*16(%rax)
+	jmp	.stack_cleanup_897
+.stack_cleanup_898:
+	movq	-216(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_567:
-	movq	-388(%rbp),%rax
+.stack_cleanup_899:
+	movq	-396(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_568
+	je	.stack_cleanup_900
 	movq	(%rax),%rcx
-	movq	%rcx,-388(%rbp)
+	movq	%rcx,-396(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_567
+	je	.stack_cleanup_899
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_567
-.stack_cleanup_568:
-	jmp	.match_end_25c31f5fef9a4b4eb8346e2504ce346f
-.match_next_25c31f5fef9a4b4eb8346e2504ce346f_Err:
-.match_end_25c31f5fef9a4b4eb8346e2504ce346f:
+	jmp	.stack_cleanup_899
+.stack_cleanup_900:
+	jmp	.match_end_4c66dba072f24d1a97db3575b91ab7a5
+.match_next_4c66dba072f24d1a97db3575b91ab7a5_Err:
+.match_end_4c66dba072f24d1a97db3575b91ab7a5:
 	popq	%rdx
-.stack_cleanup_569:
-	movq	-200(%rbp),%rax
+.stack_cleanup_901:
+	movq	-208(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_570
+	je	.stack_cleanup_902
 	movq	(%rax),%rcx
-	movq	%rcx,-200(%rbp)
+	movq	%rcx,-208(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_569
+	je	.stack_cleanup_901
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_569
-.stack_cleanup_570:
+	jmp	.stack_cleanup_901
+.stack_cleanup_902:
 	leave
 	ret
 pub_Utils$option$option__std__generic__start__u32__std__generic__end___unwrap:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$240,%rsp
-	movq	$0,-216(%rbp)
-	movq	%rdi,-224(%rbp)
-	movq	-224(%rbp),%r15
+	subq	$256,%rsp
+	movq	$0,-224(%rbp)
+	movq	%rdi,-232(%rbp)
+	movq	-232(%rbp),%r15
 	pushq	%rdx
 	movq	%r15,%rdx
 	movl	4(%rdx),%eax
 	cmpl	$0,%eax
-	jne	.match_next_699978282fca476798c47e17cec14a5e_Some
-	movq	$0,-232(%rbp)
+	jne	.match_next_edbef4af324744f2b144a71edf4a8fc8_Some
+	movq	$0,-240(%rbp)
 	movq	(%rdx),%rax
-	movl	%eax,-236(%rbp)
-	movl	-236(%rbp),%r15d
+	movl	%eax,-244(%rbp)
+	movl	-244(%rbp),%r15d
 	movl	%r15d,%eax
-	movl	%eax,-240(%rbp)
-	movl	-240(%rbp),%eax
+	movl	%eax,-248(%rbp)
+	movl	-248(%rbp),%eax
 	leave
 	ret
-	jmp	.match_end_699978282fca476798c47e17cec14a5e
-.match_next_699978282fca476798c47e17cec14a5e_Some:
+	jmp	.match_end_edbef4af324744f2b144a71edf4a8fc8
+.match_next_edbef4af324744f2b144a71edf4a8fc8_Some:
 	cmpl	$1,%eax
-	jne	.match_next_699978282fca476798c47e17cec14a5e_None
-	movq	$0,-232(%rbp)
+	jne	.match_next_edbef4af324744f2b144a71edf4a8fc8_None
+	movq	$0,-240(%rbp)
 	pushq	%rdx
-	movq	$.strUtils$option$option__std__generic__start__u32__std__generic__end__.unwrap571,-240(%rbp)
+	movq	$.strUtils$option$option__std__generic__start__u32__std__generic__end__.unwrap903,-248(%rbp)
 	pushq	%rdi
-	movq	$.strUtils$option$option__std__generic__start__u32__std__generic__end__.unwrap571,%rax
+	movq	$.strUtils$option$option__std__generic__start__u32__std__generic__end__.unwrap903,%rax
 	movq	%rax,%rdi
-	movq	-240(%rbp),%rdi
+	movq	-248(%rbp),%rdi
 	call	panic
 	popq	%rdi
 	popq	%rdx
-	jmp	.match_end_699978282fca476798c47e17cec14a5e
-.match_next_699978282fca476798c47e17cec14a5e_None:
-.match_end_699978282fca476798c47e17cec14a5e:
+	jmp	.match_end_edbef4af324744f2b144a71edf4a8fc8
+.match_next_edbef4af324744f2b144a71edf4a8fc8_None:
+.match_end_edbef4af324744f2b144a71edf4a8fc8:
 	popq	%rdx
 	leave
 	ret
@@ -13011,138 +13429,138 @@ pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___pus
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$368,%rsp
-	movq	$0,-68(%rbp)
-	movq	%rdi,-76(%rbp)
-	movl	%esi,-80(%rbp)
+	subq	$384,%rsp
+	movq	$0,-76(%rbp)
+	movq	%rdi,-84(%rbp)
+	movl	%esi,-88(%rbp)
 	pushq	%r14
-	movq	-76(%rbp),%r14
+	movq	-84(%rbp),%r14
 	movq	24(%r14),%rax
 	popq	%r14
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-88(%rbp)
-	lea	-96(%rbp),%rax
-	movq	%rax,-128(%rbp)
-	lea	-120(%rbp),%rax
-	movq	-68(%rbp),%rcx
+	movq	%rdi,-96(%rbp)
+	lea	-104(%rbp),%rax
+	movq	%rax,-136(%rbp)
+	lea	-128(%rbp),%rax
+	movq	-76(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-96(%rbp),%rcx
+	lea	-104(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-68(%rbp)
-	lea	-96(%rbp),%rax
-	movq	-88(%rbp),%rsi
-	movq	-128(%rbp),%rdi
+	movq	%rax,-76(%rbp)
+	lea	-104(%rbp),%rax
+	movq	-96(%rbp),%rsi
+	movq	-136(%rbp),%rdi
 	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-136(%rbp)
-	movq	-76(%rbp),%rax
+	movq	%rbx,-144(%rbp)
+	movq	-84(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-144(%rbp)
-	lea	-188(%rbp),%rax
-	movq	%rax,-220(%rbp)
-	lea	-212(%rbp),%rax
-	movq	-68(%rbp),%rcx
+	movq	%rdi,-152(%rbp)
+	lea	-196(%rbp),%rax
+	movq	%rax,-228(%rbp)
+	lea	-220(%rbp),%rax
+	movq	-76(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-188(%rbp),%rcx
+	lea	-196(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-68(%rbp)
-	lea	-188(%rbp),%rax
-	movq	-144(%rbp),%rsi
-	movq	-220(%rbp),%rdi
+	movq	%rax,-76(%rbp)
+	lea	-196(%rbp),%rax
+	movq	-152(%rbp),%rsi
+	movq	-228(%rbp),%rdi
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___make_room
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-228(%rbp)
-	movq	-228(%rbp),%rax
+	movq	%rax,-236(%rbp)
+	movq	-236(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-236(%rbp)
-	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.push_back_ovl1578,-244(%rbp)
+	movq	%rdi,-244(%rbp)
+	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.push_back_ovl1912,-252(%rbp)
 	pushq	%rsi
-	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.push_back_ovl1578,%rax
+	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.push_back_ovl1912,%rax
 	movq	%rax,%rsi
-	movq	-244(%rbp),%rsi
-	movq	-236(%rbp),%rdi
+	movq	-252(%rbp),%rsi
+	movq	-244(%rbp),%rdi
 	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___expect
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-245(%rbp)
-	movb	-245(%rbp),%al
+	movb	%al,-253(%rbp)
+	movb	-253(%rbp),%al
 	pushq	%r14
-	movq	-76(%rbp),%r14
+	movq	-84(%rbp),%r14
 	movq	0(%r14),%rax
 	popq	%r14
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-253(%rbp)
-	lea	-297(%rbp),%rax
-	movq	%rax,-329(%rbp)
-	lea	-321(%rbp),%rax
-	movq	-68(%rbp),%rcx
+	movq	%rdi,-261(%rbp)
+	lea	-305(%rbp),%rax
+	movq	%rax,-337(%rbp)
+	lea	-329(%rbp),%rax
+	movq	-76(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-297(%rbp),%rcx
+	lea	-305(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-68(%rbp)
-	lea	-297(%rbp),%rax
+	movq	%rax,-76(%rbp)
+	lea	-305(%rbp),%rax
 	pushq	%r14
-	movq	-76(%rbp),%r14
+	movq	-84(%rbp),%r14
 	movq	16(%r14),%r15
 	popq	%r14
-	movq	%r15,-337(%rbp)
+	movq	%r15,-345(%rbp)
 	pushq	%rdx
 	movq	%r15,%rax
 	movq	%rax,%rdx
-	movl	-80(%rbp),%r15d
-	movl	%r15d,-341(%rbp)
+	movl	-88(%rbp),%r15d
+	movl	%r15d,-349(%rbp)
 	pushq	%rcx
 	movl	%r15d,%eax
 	movl	%eax,%ecx
-	movq	-337(%rbp),%rdx
-	movl	-341(%rbp),%ecx
-	movq	-253(%rbp),%rsi
-	movq	-329(%rbp),%rdi
+	movq	-345(%rbp),%rdx
+	movl	-349(%rbp),%ecx
+	movq	-261(%rbp),%rsi
+	movq	-337(%rbp),%rdi
 	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___write
 	popq	%rcx
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-349(%rbp)
-	movq	-349(%rbp),%rax
+	movq	%rax,-357(%rbp)
+	movq	-357(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-357(%rbp)
-	movq	-357(%rbp),%rdi
+	movq	%rdi,-365(%rbp)
+	movq	-365(%rbp),%rdi
 	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-358(%rbp)
-	movb	-358(%rbp),%al
+	movb	%al,-366(%rbp)
+	movb	-366(%rbp),%al
 	pushq	%rdi
 	pushq	%rdx
 	movq	$1,%rdx
 	pushq	%r14
-	movq	-76(%rbp),%r14
+	movq	-84(%rbp),%r14
 	movq	16(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdi
@@ -13152,55 +13570,61 @@ pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___pus
 	popq	%rdx
 	popq	%rdi
 	pushq	%r14
-	movq	-76(%rbp),%r14
+	movq	-84(%rbp),%r14
 	movq	%rax,%rbx
 	movq	%rbx,16(%r14)
 	popq	%r14
-	movq	-76(%rbp),%r15
+	movq	-84(%rbp),%r15
 	movq	%r15,%rax
-	movq	%rax,-366(%rbp)
-.stack_cleanup_579:
-	movq	-68(%rbp),%rax
+	movq	%rax,-374(%rbp)
+.stack_cleanup_913:
+	movq	-76(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_580
+	je	.stack_cleanup_914
 	movq	(%rax),%rcx
-	movq	%rcx,-68(%rbp)
+	movq	%rcx,-76(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_579
+	je	.stack_cleanup_913
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_579
-.stack_cleanup_580:
-	movq	-366(%rbp),%rax
+	jmp	.stack_cleanup_913
+.stack_cleanup_914:
+	movq	-374(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_581:
-	movq	-68(%rbp),%rax
+.stack_cleanup_915:
+	movq	-76(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_582
+	je	.stack_cleanup_916
 	movq	(%rax),%rcx
-	movq	%rcx,-68(%rbp)
+	movq	%rcx,-76(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_581
+	je	.stack_cleanup_915
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_581
-.stack_cleanup_582:
+	jmp	.stack_cleanup_915
+.stack_cleanup_916:
 	pushq	%rax
 	pushq	%rdi
 	pushq	%rdx
-	lea	-76(%rbp),%rax
+	lea	-84(%rbp),%rax
 	movq	(%rax),%rdi
+	cmpq	$0,%rdi
+	je	.descope_null_skip_917
 	call	pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___del
+.descope_null_skip_917:
 	popq	%rdx
 	popq	%rdi
 	popq	%rax
 	pushq	%rax
 	pushq	%rdi
 	pushq	%rdx
-	lea	-76(%rbp),%rax
+	lea	-84(%rbp),%rax
 	movq	(%rax),%rdi
+	cmpq	$0,%rdi
+	je	.descope_null_skip_918
 	call	af_free
+.descope_null_skip_918:
 	popq	%rdx
 	popq	%rdi
 	popq	%rax
@@ -13210,26 +13634,35 @@ result.reject_ovl4.bool:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$1056,%rsp
-	movq	$0,-984(%rbp)
-	movq	%rdi,-992(%rbp)
+	subq	$1136,%rsp
+	movq	$0,-1072(%rbp)
+	movq	%rdi,-1080(%rbp)
 	pushq	%rdx
-	movq	$44,-1024(%rbp)
+	movq	$44,-1112(%rbp)
 	pushq	%rdi
 	movq	$44,%rax
 	movq	%rax,%rdi
-	movq	-1024(%rbp),%rdi
+	movq	-1112(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
-	movq	%rax,-1032(%rbp)
-	movq	-992(%rbp),%r15
-	movq	%r15,-1040(%rbp)
+	movq	%rax,%rcx
+	lea	44(%rax),%rdx
+.zero_init_981:
+	cmpq	%rdx,%rcx
+	je	.zero_init_982
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_981
+.zero_init_982:
+	movq	%rax,-1120(%rbp)
+	movq	-1080(%rbp),%r15
+	movq	%r15,-1128(%rbp)
 	pushq	%rdi
 	pushq	%rsi
 	pushq	%rdx
-	movq	-1040(%rbp),%rdi
-	movq	-1032(%rbp),%rsi
+	movq	-1128(%rbp),%rdi
+	movq	-1120(%rbp),%rsi
 	call	pub_Utils$Error$Error___transfer_to__
 	popq	%rdx
 	popq	%rsi
@@ -13237,22 +13670,22 @@ result.reject_ovl4.bool:
 	pushq	%rdi
 	pushq	%rsi
 	pushq	%rdx
-	movq	-1040(%rbp),%rdi
+	movq	-1128(%rbp),%rdi
 	call	af_free
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
 	pushq	%rdi
 	pushq	%rax
-	movq	-1032(%rbp),%rdi
+	movq	-1120(%rbp),%rdi
 	addq	$40,%rdi
 	movl	$1,%eax
 	movl	%eax,(%rdi)
 	popq	%rax
 	popq	%rdi
-	movq	-1032(%rbp),%rax
-	movq	%rax,-1048(%rbp)
-	movq	-1048(%rbp),%rax
+	movq	-1120(%rbp),%rax
+	movq	%rax,-1136(%rbp)
+	movq	-1136(%rbp),%rax
 	leave
 	ret
 	leave
@@ -13262,42 +13695,42 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__e
 	movq	%rsp,%rbp
 	pushq	%rbx
 	subq	$1136,%rsp
-	movq	$0,-904(%rbp)
-	movq	%rdi,-912(%rbp)
-	movq	%rsi,-920(%rbp)
-	movq	%rdx,-928(%rbp)
-	movl	%ecx,-932(%rbp)
-	movq	-920(%rbp),%rax
+	movq	$0,-912(%rbp)
+	movq	%rdi,-920(%rbp)
+	movq	%rsi,-928(%rbp)
+	movq	%rdx,-936(%rbp)
+	movl	%ecx,-940(%rbp)
+	movq	-928(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-1036(%rbp)
-	lea	-1080(%rbp),%rax
-	movq	%rax,-1112(%rbp)
-	lea	-1104(%rbp),%rax
-	movq	-904(%rbp),%rcx
+	movq	%rdi,-1044(%rbp)
+	lea	-1088(%rbp),%rax
+	movq	%rax,-1120(%rbp)
+	lea	-1112(%rbp),%rax
+	movq	-912(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-1080(%rbp),%rcx
+	lea	-1088(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-904(%rbp)
-	lea	-1080(%rbp),%rax
-	movq	-928(%rbp),%r15
-	movq	%r15,-1120(%rbp)
+	movq	%rax,-912(%rbp)
+	lea	-1088(%rbp),%rax
+	movq	-936(%rbp),%r15
+	movq	%r15,-1128(%rbp)
 	pushq	%rdx
 	movq	%r15,%rax
 	movq	%rax,%rdx
-	movl	-932(%rbp),%r15d
-	movl	%r15d,-1124(%rbp)
+	movl	-940(%rbp),%r15d
+	movl	%r15d,-1132(%rbp)
 	pushq	%rcx
 	movl	%r15d,%eax
 	movl	%eax,%ecx
-	movq	-1120(%rbp),%rdx
-	movl	-1124(%rbp),%ecx
-	movq	-1036(%rbp),%rsi
-	movq	-1112(%rbp),%rdi
+	movq	-1128(%rbp),%rdx
+	movl	-1132(%rbp),%ecx
+	movq	-1044(%rbp),%rsi
+	movq	-1120(%rbp),%rdi
 	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___write
 	popq	%rcx
 	popq	%rdx
@@ -13308,7 +13741,7 @@ pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__e
 	pushq	%rcx
 	pushq	%rax
 	movq	%rax,%rsi
-	movq	-912(%rbp),%rdi
+	movq	-920(%rbp),%rdi
 	movq	$44,%rcx
 L_0346602589506083:
 	movb	(%rsi),%al
@@ -13322,34 +13755,34 @@ L_0346602589506083:
 	popq	%rcx
 	popq	%rdi
 	popq	%rsi
-	movq	$0,-1088(%rbp)
-.stack_cleanup_622:
-	movq	-904(%rbp),%rax
+	movq	$0,-1096(%rbp)
+.stack_cleanup_992:
+	movq	-912(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_623
+	je	.stack_cleanup_993
 	movq	(%rax),%rcx
-	movq	%rcx,-904(%rbp)
+	movq	%rcx,-912(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_622
+	je	.stack_cleanup_992
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_622
-.stack_cleanup_623:
-	movq	-912(%rbp),%rax
+	jmp	.stack_cleanup_992
+.stack_cleanup_993:
+	movq	-920(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_624:
-	movq	-904(%rbp),%rax
+.stack_cleanup_994:
+	movq	-912(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_625
+	je	.stack_cleanup_995
 	movq	(%rax),%rcx
-	movq	%rcx,-904(%rbp)
+	movq	%rcx,-912(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_624
+	je	.stack_cleanup_994
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_624
-.stack_cleanup_625:
+	jmp	.stack_cleanup_994
+.stack_cleanup_995:
 	leave
 	ret
 result.accept.bool:
@@ -13357,37 +13790,46 @@ result.accept.bool:
 	movq	%rsp,%rbp
 	pushq	%rbx
 	subq	$976,%rsp
-	movq	$0,-922(%rbp)
-	movb	%dil,-923(%rbp)
+	movq	$0,-930(%rbp)
+	movb	%dil,-931(%rbp)
 	pushq	%rdx
-	movq	$44,-947(%rbp)
+	movq	$44,-955(%rbp)
 	pushq	%rdi
 	movq	$44,%rax
 	movq	%rax,%rdi
-	movq	-947(%rbp),%rdi
+	movq	-955(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
-	movq	%rax,-955(%rbp)
-	movb	-923(%rbp),%r15b
+	movq	%rax,%rcx
+	lea	44(%rax),%rdx
+.zero_init_998:
+	cmpq	%rdx,%rcx
+	je	.zero_init_999
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_998
+.zero_init_999:
+	movq	%rax,-963(%rbp)
+	movb	-931(%rbp),%r15b
 	pushq	%rdi
 	pushq	%rax
-	movq	-955(%rbp),%rdi
+	movq	-963(%rbp),%rdi
 	movb	%r15b,%al
 	movb	%al,(%rdi)
 	popq	%rax
 	popq	%rdi
 	pushq	%rdi
 	pushq	%rax
-	movq	-955(%rbp),%rdi
+	movq	-963(%rbp),%rdi
 	addq	$40,%rdi
 	movl	$0,%eax
 	movl	%eax,(%rdi)
 	popq	%rax
 	popq	%rdi
-	movq	-955(%rbp),%rax
-	movq	%rax,-963(%rbp)
 	movq	-963(%rbp),%rax
+	movq	%rax,-971(%rbp)
+	movq	-971(%rbp),%rax
 	leave
 	ret
 	leave
@@ -13396,235 +13838,266 @@ pub_Collections$Vector$vector__std__generic__start__u32__std__generic__end___set
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$1024,%rsp
-	movq	$0,-724(%rbp)
-	movq	%rdi,-732(%rbp)
-	movq	%rsi,-740(%rbp)
-	movl	%edx,-744(%rbp)
+	subq	$1136,%rsp
+	movq	$0,-732(%rbp)
+	movq	%rdi,-740(%rbp)
+	movq	%rsi,-748(%rbp)
+	movl	%edx,-752(%rbp)
 	pushq	%r14
-	movq	-732(%rbp),%r14
+	movq	-740(%rbp),%r14
 	movq	24(%r14),%rax
 	popq	%r14
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-752(%rbp)
-	lea	-760(%rbp),%rax
-	movq	%rax,-792(%rbp)
-	lea	-784(%rbp),%rax
-	movq	-724(%rbp),%rcx
+	movq	%rdi,-760(%rbp)
+	lea	-768(%rbp),%rax
+	movq	%rax,-800(%rbp)
+	lea	-792(%rbp),%rax
+	movq	-732(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-760(%rbp),%rcx
+	lea	-768(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_concurrency$LockGuard_del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-724(%rbp)
-	lea	-760(%rbp),%rax
-	movq	-752(%rbp),%rsi
-	movq	-792(%rbp),%rdi
+	movq	%rax,-732(%rbp)
+	lea	-768(%rbp),%rax
+	movq	-760(%rbp),%rsi
+	movq	-800(%rbp),%rdi
 	call	pub_concurrency$Lock_guard_ovl1
 	popq	%rdx
 	popq	%rdi
 	movq	%rax,%rbx
-	movq	%rbx,-800(%rbp)
-	movq	$0,-808(%rbp)
+	movq	%rbx,-808(%rbp)
+	movq	$0,-816(%rbp)
 	pushq	%rdi
 	pushq	%rdx
 	pushq	%r14
-	movq	-732(%rbp),%r14
+	movq	-740(%rbp),%r14
 	movq	16(%r14),%r15
 	popq	%r14
 	movq	%r15,%rdx
-	movq	-740(%rbp),%r15
+	movq	-748(%rbp),%r15
 	movq	%r15,%rdi
 	cmpq	%rdx,%rdi
 	setae	%al
 	popq	%rdx
 	popq	%rdi
 	cmpb	$0,%al
-	je	.Lsha_256601
+	je	.Lsha_256943
 	pushq	%rdx
 	pushq	%rdx
-	movq	$40,-984(%rbp)
+	movq	$40,-1072(%rbp)
 	pushq	%rdi
 	movq	$40,%rax
 	movq	%rax,%rdi
-	movq	-984(%rbp),%rdi
+	movq	-1072(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	40(%rax),%rdx
+.zero_init_983:
+	cmpq	%rdx,%rcx
+	je	.zero_init_984
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_983
+.zero_init_984:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
+	movq	%rdi,-1080(%rbp)
 	pushq	%rdx
-	movq	$20,-992(%rbp)
+	movq	$20,-1088(%rbp)
 	pushq	%rdi
 	movq	$20,%rax
 	movq	%rax,%rdi
-	movq	-992(%rbp),%rdi
+	movq	-1088(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
+	movq	%rax,%rcx
+	lea	20(%rax),%rdx
+.zero_init_987:
+	cmpq	%rdx,%rcx
+	je	.zero_init_988
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_987
+.zero_init_988:
 	pushq	%rdi
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.set619,-1000(%rbp)
+	movq	%rdi,-1096(%rbp)
+	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.set989,-1104(%rbp)
 	pushq	%rsi
-	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.set619,%rax
+	movq	$.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.set989,%rax
 	movq	%rax,%rsi
-	movq	-1000(%rbp),%rsi
+	movq	-1104(%rbp),%rsi
+	movq	-1096(%rbp),%rdi
 	call	pub_String$string_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1008(%rbp)
+	movq	%rax,-1112(%rbp)
 	pushq	%rsi
 	movq	%rax,%rsi
-	movq	-1008(%rbp),%rsi
+	movq	-1112(%rbp),%rsi
+	movq	-1080(%rbp),%rdi
 	call	pub_Utils$Error$Error_init
 	popq	%rsi
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-1016(%rbp)
+	movq	%rax,-1120(%rbp)
 	pushq	%rdi
 	movq	%rax,%rdi
-	movq	-1016(%rbp),%rdi
+	movq	-1120(%rbp),%rdi
 	call	result.reject_ovl4.bool
 	popq	%rdi
 	popq	%rdx
-	movq	%rax,-1024(%rbp)
-.stack_cleanup_620:
-	movq	-724(%rbp),%rax
+	movq	%rax,-1128(%rbp)
+.stack_cleanup_990:
+	movq	-732(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_621
+	je	.stack_cleanup_991
 	movq	(%rax),%rcx
-	movq	%rcx,-724(%rbp)
+	movq	%rcx,-732(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_620
+	je	.stack_cleanup_990
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_620
-.stack_cleanup_621:
-	movq	-1024(%rbp),%rax
+	jmp	.stack_cleanup_990
+.stack_cleanup_991:
+	movq	-1128(%rbp),%rax
 	leave
 	ret
-.Lsha_256601:
+.Lsha_256943:
 	pushq	%r14
-	movq	-732(%rbp),%r14
+	movq	-740(%rbp),%r14
 	movq	0(%r14),%rax
 	popq	%r14
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-808(%rbp)
-	lea	-852(%rbp),%rax
-	movq	%rax,-884(%rbp)
-	lea	-876(%rbp),%rax
-	movq	-724(%rbp),%rcx
+	movq	%rdi,-816(%rbp)
+	lea	-860(%rbp),%rax
+	movq	%rax,-892(%rbp)
+	lea	-884(%rbp),%rax
+	movq	-732(%rbp),%rcx
 	movq	%rcx,(%rax)
-	lea	-852(%rbp),%rcx
+	lea	-860(%rbp),%rcx
 	movq	%rcx,8(%rax)
 	lea	pub_Utils$result$result__std__generic__start__bool__std__generic__end___del(%rip),%rcx
 	movq	%rcx,16(%rax)
-	movq	%rax,-724(%rbp)
-	lea	-852(%rbp),%rax
-	movq	-740(%rbp),%r15
-	movq	%r15,-892(%rbp)
+	movq	%rax,-732(%rbp)
+	lea	-860(%rbp),%rax
+	movq	-748(%rbp),%r15
+	movq	%r15,-900(%rbp)
 	pushq	%rdx
 	movq	%r15,%rax
 	movq	%rax,%rdx
-	movl	-744(%rbp),%r15d
-	movl	%r15d,-896(%rbp)
+	movl	-752(%rbp),%r15d
+	movl	%r15d,-904(%rbp)
 	pushq	%rcx
 	movl	%r15d,%eax
 	movl	%eax,%ecx
-	movq	-892(%rbp),%rdx
-	movl	-896(%rbp),%ecx
-	movq	-808(%rbp),%rsi
-	movq	-884(%rbp),%rdi
+	movq	-900(%rbp),%rdx
+	movl	-904(%rbp),%ecx
+	movq	-816(%rbp),%rsi
+	movq	-892(%rbp),%rdi
 	call	pub_Collections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end___replace
 	popq	%rcx
 	popq	%rdx
 	popq	%rdx
 	popq	%rdi
-	movq	%rax,-904(%rbp)
-	movq	-904(%rbp),%rax
+	movq	%rax,-912(%rbp)
+	movq	-912(%rbp),%rax
 	pushq	%rdi
 	movq	%rax,%rax
 	movq	%rax,%rdi
 	pushq	%rdx
-	movq	%rdi,-912(%rbp)
-	movq	-912(%rbp),%rdi
+	movq	%rdi,-920(%rbp)
+	movq	-920(%rbp),%rdi
 	call	pub_Utils$result$result__std__generic__start__bool__std__generic__end___unwrap
 	popq	%rdx
 	popq	%rdi
-	movb	%al,-913(%rbp)
-	movb	-913(%rbp),%al
+	movb	%al,-921(%rbp)
+	movb	-921(%rbp),%al
 	pushq	%rdx
-	movb	$1,-915(%rbp)
+	movb	$1,-923(%rbp)
 	pushq	%rdi
 	movb	$1,%al
 	movb	%al,%dil
-	movb	-915(%rbp),%dil
+	movb	-923(%rbp),%dil
 	call	result.accept.bool
 	popq	%rdi
 	popq	%rdx
-	movq	%rax,-923(%rbp)
-.stack_cleanup_626:
-	movq	-724(%rbp),%rax
+	movq	%rax,-931(%rbp)
+.stack_cleanup_1000:
+	movq	-732(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_627
+	je	.stack_cleanup_1001
 	movq	(%rax),%rcx
-	movq	%rcx,-724(%rbp)
+	movq	%rcx,-732(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_626
+	je	.stack_cleanup_1000
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_626
-.stack_cleanup_627:
-	movq	-923(%rbp),%rax
+	jmp	.stack_cleanup_1000
+.stack_cleanup_1001:
+	movq	-931(%rbp),%rax
 	leave
 	ret
-.stack_cleanup_628:
-	movq	-724(%rbp),%rax
+.stack_cleanup_1002:
+	movq	-732(%rbp),%rax
 	cmpq	$0,%rax
-	je	.stack_cleanup_629
+	je	.stack_cleanup_1003
 	movq	(%rax),%rcx
-	movq	%rcx,-724(%rbp)
+	movq	%rcx,-732(%rbp)
 	cmpq	$0,16(%rax)
-	je	.stack_cleanup_628
+	je	.stack_cleanup_1002
 	movq	8(%rax),%rdi
 	call	*16(%rax)
-	jmp	.stack_cleanup_628
-.stack_cleanup_629:
+	jmp	.stack_cleanup_1002
+.stack_cleanup_1003:
 	leave
 	ret
 result.reject_ovl4.uni_string$uni_string:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$288,%rsp
-	movq	$0,-220(%rbp)
-	movq	%rdi,-228(%rbp)
+	subq	$368,%rsp
+	movq	$0,-300(%rbp)
+	movq	%rdi,-308(%rbp)
 	pushq	%rdx
-	movq	$44,-260(%rbp)
+	movq	$44,-340(%rbp)
 	pushq	%rdi
 	movq	$44,%rax
 	movq	%rax,%rdi
-	movq	-260(%rbp),%rdi
+	movq	-340(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
-	movq	%rax,-268(%rbp)
-	movq	-228(%rbp),%r15
-	movq	%r15,-276(%rbp)
+	movq	%rax,%rcx
+	lea	44(%rax),%rdx
+.zero_init_1069:
+	cmpq	%rdx,%rcx
+	je	.zero_init_1070
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_1069
+.zero_init_1070:
+	movq	%rax,-348(%rbp)
+	movq	-308(%rbp),%r15
+	movq	%r15,-356(%rbp)
 	pushq	%rdi
 	pushq	%rsi
 	pushq	%rdx
-	movq	-276(%rbp),%rdi
-	movq	-268(%rbp),%rsi
+	movq	-356(%rbp),%rdi
+	movq	-348(%rbp),%rsi
 	call	pub_Utils$Error$Error___transfer_to__
 	popq	%rdx
 	popq	%rsi
@@ -13632,22 +14105,22 @@ result.reject_ovl4.uni_string$uni_string:
 	pushq	%rdi
 	pushq	%rsi
 	pushq	%rdx
-	movq	-276(%rbp),%rdi
+	movq	-356(%rbp),%rdi
 	call	af_free
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
 	pushq	%rdi
 	pushq	%rax
-	movq	-268(%rbp),%rdi
+	movq	-348(%rbp),%rdi
 	addq	$40,%rdi
 	movl	$1,%eax
 	movl	%eax,(%rdi)
 	popq	%rax
 	popq	%rdi
-	movq	-268(%rbp),%rax
-	movq	%rax,-284(%rbp)
-	movq	-284(%rbp),%rax
+	movq	-348(%rbp),%rax
+	movq	%rax,-364(%rbp)
+	movq	-364(%rbp),%rax
 	leave
 	ret
 	leave
@@ -13656,36 +14129,45 @@ result.accept_ovl1.uni_string$uni_string:
 	pushq	%rbp
 	movq	%rsp,%rbp
 	pushq	%rbx
-	subq	$336,%rsp
-	movq	$0,-220(%rbp)
-	movq	%rdi,-228(%rbp)
+	subq	$432,%rsp
+	movq	$0,-236(%rbp)
+	movq	%rdi,-244(%rbp)
 	pushq	%rdx
-	movq	$44,-268(%rbp)
+	movq	$44,-284(%rbp)
 	pushq	%rdi
 	movq	$44,%rax
 	movq	%rax,%rdi
-	movq	-268(%rbp),%rdi
+	movq	-284(%rbp),%rdi
 	call	af_malloc
 	popq	%rdi
 	popq	%rdx
-	movq	%rax,-276(%rbp)
-	movq	-228(%rbp),%r15
+	movq	%rax,%rcx
+	lea	44(%rax),%rdx
+.zero_init_1182:
+	cmpq	%rdx,%rcx
+	je	.zero_init_1183
+	movb	$0,(%rcx)
+	addq	$1,%rcx
+	jmp	.zero_init_1182
+.zero_init_1183:
+	movq	%rax,-292(%rbp)
+	movq	-244(%rbp),%r15
 	pushq	%rdx
-	movq	-228(%rbp),%r15
-	movq	%r15,-284(%rbp)
+	movq	-244(%rbp),%r15
+	movq	%r15,-300(%rbp)
 	pushq	%rdi
 	movq	%r15,%rax
 	movq	%rax,%rdi
-	movq	-284(%rbp),%rdi
+	movq	-300(%rbp),%rdi
 	call	pub_uni_string$uni_string___copy__
 	popq	%rdi
 	popq	%rdx
-	movq	%rax,-292(%rbp)
+	movq	%rax,-308(%rbp)
 	pushq	%rdi
 	pushq	%rsi
 	pushq	%rdx
-	movq	-292(%rbp),%rdi
-	movq	-276(%rbp),%rsi
+	movq	-308(%rbp),%rdi
+	movq	-292(%rbp),%rsi
 	call	pub_uni_string$uni_string___transfer_to__
 	popq	%rdx
 	popq	%rsi
@@ -13693,22 +14175,22 @@ result.accept_ovl1.uni_string$uni_string:
 	pushq	%rdi
 	pushq	%rsi
 	pushq	%rdx
-	movq	-292(%rbp),%rdi
+	movq	-308(%rbp),%rdi
 	call	af_free
 	popq	%rdx
 	popq	%rsi
 	popq	%rdi
 	pushq	%rdi
 	pushq	%rax
-	movq	-276(%rbp),%rdi
+	movq	-292(%rbp),%rdi
 	addq	$40,%rdi
 	movl	$0,%eax
 	movl	%eax,(%rdi)
 	popq	%rax
 	popq	%rdi
-	movq	-276(%rbp),%rax
-	movq	%rax,-300(%rbp)
-	movq	-300(%rbp),%rax
+	movq	-292(%rbp),%rax
+	movq	%rax,-316(%rbp)
+	movq	-316(%rbp),%rax
 	leave
 	ret
 	leave
@@ -13717,91 +14199,91 @@ result.accept_ovl1.uni_string$uni_string:
 
 .data
 
-.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.set619:
+.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.set989:
 	.asciz	"Index out of bounds"
-.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.set617:
+.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.set985:
 	.asciz	"Index out of bounds"
-.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.push_back_ovl1578:
+.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.push_back_ovl1912:
 	.asciz	"Failed to grow vector"
-.strUtils$option$option__std__generic__start__u32__std__generic__end__.unwrap571:
+.strUtils$option$option__std__generic__start__u32__std__generic__end__.unwrap903:
 	.asciz	"unwrapped bad value"
-.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.reserve466:
+.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.reserve766:
 	.asciz	"Failed to grow vector"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.address491:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.address823:
 	.asciz	"Buffer index out of bounds"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.address489:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.address819:
 	.asciz	"Buffer index out of bounds"
-.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.make_room341:
+.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.make_room545:
 	.asciz	"Vector capacity exceeds byte-size limit"
-.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.make_room339:
+.strCollections$Vector$vector__std__generic__start__u32__std__generic__end__.make_room541:
 	.asciz	"Vector capacity exceeds byte-size limit"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow445:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow745:
 	.asciz	"Failed to grow buffer"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow443:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow741:
 	.asciz	"Failed to grow buffer"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow414:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow682:
 	.asciz	"Buffer capacity exceeds byte-size limit"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow412:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow678:
 	.asciz	"Buffer capacity exceeds byte-size limit"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow376:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow612:
 	.asciz	"Cannot reduce buffer capacity"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow374:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.grow608:
 	.asciz	"Cannot reduce buffer capacity"
-.strUtils$option$option__std__generic__start__byte__std__generic__end__.unwrap311:
+.strUtils$option$option__std__generic__start__byte__std__generic__end__.unwrap483:
 	.asciz	"unwrapped bad value"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity255:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity427:
 	.asciz	"Failed to allocate buffer"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity254:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__u32__std__generic__end__.validate_capacity426:
 	.asciz	"Buffer capacity exceeds byte-size limit"
-.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.reserve175:
+.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.reserve309:
 	.asciz	"Failed to grow vector"
-.strUtils$result$result__std__generic__start__bool__std__generic__end__.unwrap231:
+.strUtils$result$result__std__generic__start__bool__std__generic__end__.unwrap397:
 	.asciz	"Failed to unwrap value"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.address208:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.address374:
 	.asciz	"Buffer index out of bounds"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.address206:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.address370:
 	.asciz	"Buffer index out of bounds"
-.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.make_room50:
+.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.make_room88:
 	.asciz	"Vector capacity exceeds byte-size limit"
-.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.make_room48:
+.strCollections$Vector$vector__std__generic__start__byte__std__generic__end__.make_room84:
 	.asciz	"Vector capacity exceeds byte-size limit"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow154:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow288:
 	.asciz	"Failed to grow buffer"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow152:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow284:
 	.asciz	"Failed to grow buffer"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow123:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow225:
 	.asciz	"Buffer capacity exceeds byte-size limit"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow121:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow221:
 	.asciz	"Buffer capacity exceeds byte-size limit"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow85:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow155:
 	.asciz	"Cannot reduce buffer capacity"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow83:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.grow151:
 	.asciz	"Cannot reduce buffer capacity"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity4:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity10:
 	.asciz	"Failed to allocate buffer"
-.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity3:
+.strCollections$raw_buffer$raw_buffer__std__generic__start__byte__std__generic__end__.validate_capacity9:
 	.asciz	"Buffer capacity exceeds byte-size limit"
-.strresult.reject_ovl4.uni_string$uni_string715:
+.strresult.reject_ovl4.uni_string$uni_string1171:
 	.asciz	""
-.strresult.reject_ovl4.uni_string$uni_string714:
+.strresult.reject_ovl4.uni_string$uni_string1170:
 	.asciz	"0123456789abcdef"
-.strresult.reject_ovl4.uni_string$uni_string712:
+.strresult.reject_ovl4.uni_string$uni_string1168:
 	.asciz	"Unable to read OS random source"
-.strresult.reject_ovl4.uni_string$uni_string710:
+.strresult.reject_ovl4.uni_string$uni_string1164:
 	.asciz	"Unable to read OS random source"
-.strresult.reject_ovl4.uni_string$uni_string688:
+.strresult.reject_ovl4.uni_string$uni_string1120:
 	.asciz	"Unable to allocate random byte buffer"
-.strresult.reject_ovl4.uni_string$uni_string686:
+.strresult.reject_ovl4.uni_string$uni_string1116:
 	.asciz	"Unable to allocate random byte buffer"
-.strresult.reject_ovl4.uni_string$uni_string669:
+.strresult.reject_ovl4.uni_string$uni_string1077:
 	.asciz	"Unable to open OS random source"
-.strresult.reject_ovl4.uni_string$uni_string667:
+.strresult.reject_ovl4.uni_string$uni_string1073:
 	.asciz	"Unable to open OS random source"
-.struuid_v4650:
+.struuid_v41030:
 	.asciz	"/dev/urandom"
-.strresult.accept.bool635:
+.strresult.accept.bool1011:
 	.asciz	""
-.strresult.accept.bool634:
+.strresult.accept.bool1010:
 	.asciz	"0123456789abcdef"
 
 

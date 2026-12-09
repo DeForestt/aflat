@@ -144,6 +144,19 @@ struct TypeResolver {
     if (s == nullptr)
       return;
     const int line = s->logicalLine;
+    // `when` predicates name classes too (`E is not string`): the
+    // constraint ident is compared against the substituted type at
+    // call sites, so it must carry the same qualified identity.
+    // HAS predicates name a member, not a class; the IS keywords
+    // `primitive`/`unique` are not class names either.
+    if (s->when.has_value()) {
+      for (auto &pred : s->when.value().predicates) {
+        if (pred.op == ast::WhenOperator::SIGNS ||
+            (pred.op == ast::WhenOperator::IS && pred.ident != "primitive" &&
+             pred.ident != "unique"))
+          pred.ident = parser.resolveWrittenType(pred.ident, line);
+      }
+    }
     if (auto *seq = dynamic_cast<ast::Sequence *>(s)) {
       stmt(seq->Statement1);
       stmt(seq->Statement2);
@@ -157,18 +170,6 @@ struct TypeResolver {
       // An explicit `@Class` scope is a written class reference too.
       if (!fn->scopeName.empty() && fn->scopeName != "global")
         fn->scopeName = parser.resolveWrittenType(fn->scopeName, line);
-      // `when` predicates name classes too (`E is not string`): the
-      // constraint ident is compared against the substituted type at
-      // call sites, so it must carry the same qualified identity.
-      // HAS predicates name a member, not a class; the IS keywords
-      // `primitive`/`unique` are not class names either.
-      if (fn->when.has_value()) {
-        for (auto &pred : fn->when.value().predicates) {
-          if (pred.op == ast::WhenOperator::IS && pred.ident != "primitive" &&
-              pred.ident != "unique")
-            pred.ident = parser.resolveWrittenType(pred.ident, line);
-        }
-      }
       for (auto &arg : fn->argTypes)
         type(arg, line);
       typeNames(fn->decoratorTemplateTypes, line);

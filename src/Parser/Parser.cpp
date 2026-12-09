@@ -1964,6 +1964,13 @@ parse::Parser::Impl::parseWhenClause(links::LinkedList<lex::Token *> &tokens,
               std::to_string(lineCount));
       }
       pred.ident = identTok->meta;
+    } else if (opTok->meta == "signs") {
+      pred.op = ast::WhenOperator::SIGNS;
+      auto identTok = dynamic_cast<lex::LObj *>(tokens.pop());
+      if (!identTok)
+        throw err::Exception("Expected type after 'signs' on line " +
+                             std::to_string(lineCount));
+      pred.ident = identTok->meta;
     } else if (opTok->meta == "has") {
       pred.op = ast::WhenOperator::HAS;
       auto identTok = dynamic_cast<lex::LObj *>(tokens.pop());

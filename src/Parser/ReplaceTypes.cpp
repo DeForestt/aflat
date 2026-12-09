@@ -158,6 +158,11 @@ void Statement::replaceTypes(std::unordered_map<std::string, std::string> map) {
       auto it = map.find(pred.typeName);
       if (it != map.end())
         pred.typeName = it->second;
+      if (pred.op == WhenOperator::SIGNS) {
+        auto target = map.find(pred.ident);
+        if (target != map.end())
+          pred.ident = target->second;
+      }
     }
   }
   if (auto expr = dynamic_cast<Expr *>(this)) {

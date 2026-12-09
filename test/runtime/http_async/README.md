@@ -27,6 +27,7 @@ libraries:
   hook that marks the response with a header. Its `main` is synchronous
   and crosses into the async serve path with an explicit `run`.
 
-The same six requests are sent to both servers; each response must match its
+Both fixtures exercise default dispatch and custom endpoint methods, including
+exact and wildcard matches. The same eight requests are sent to both servers; each response must match its
 expected status/body, and the sync and async responses (status line, headers,
 body) must be identical — sync/async parity.

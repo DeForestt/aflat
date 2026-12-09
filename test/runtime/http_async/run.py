@@ -52,6 +52,8 @@ REQUESTS = [
     ("GET", "/instant", None, "200", "instant 4950"),
     ("GET", "/fail", None, "500", None),
     ("GET", "/missing", None, "501", None),
+    ("GET", "/custom", None, "200", "custom exact"),
+    ("GET", "/custom/tail", None, "200", "custom tail"),
     ("GET", "/instant", None, "200", "instant 4950"),
 ]
 

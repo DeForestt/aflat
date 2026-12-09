@@ -1706,6 +1706,17 @@ bool gen::CodeGenerator::whenSatisfied(const ast::When &when) {
       if (pred.negated && equal)
         return false;
       return true;
+    } else if (pred.op == ast::WhenOperator::SIGNS) {
+      gen::Type **type = impl->typeList[pred.typeName];
+      gen::Type **target = impl->typeList[pred.ident];
+      auto *cl = type ? dynamic_cast<gen::Class *>(*type) : nullptr;
+      auto *base = target ? dynamic_cast<gen::Class *>(*target) : nullptr;
+      for (auto *parent = cl ? cl->parent : nullptr; parent;
+           parent = parent->parent) {
+        if (parent == base)
+          return !pred.negated;
+      }
+      return pred.negated;
     } else if (pred.op == ast::WhenOperator::HAS) {
       gen::Type **type = impl->typeList[pred.typeName];
       auto has = false;
