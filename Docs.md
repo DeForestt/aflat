@@ -1475,13 +1475,14 @@ fn main() -> int {
 
 ### When Clauses
 Use a `when` clause to conditionally compile a function or method based on
-template parameters. A clause consists of predicates combined with `and` inside
+template parameters. A clause consists of predicates combined with `and` or `or` inside
 parentheses. Supported predicates are:
 
 - `T is <trait>` / `T is not <trait>`
 - `T has <method>` / `T missing <method>`
+- `T signs <parent>` (including indirect ancestors, but not the type itself)
 
-The item is generated only if all predicates are satisfied.
+The item is generated only if the combined predicates are satisfied.
 
 Example:
 
@@ -1494,6 +1495,25 @@ fn printAll(vector::<T> vals) {
     };
 };
 ```
+
+### Custom HTTP endpoint dispatch
+
+`Endpoint` and `AsyncEndpoint` have a `dispatch` function pointer. By default
+it points to the endpoint's normal dispatch method, which calls the handler in
+`my.imp`. A class that signs either endpoint can assign a different method in
+its constructor before registering with the server:
+
+```aflat
+my.dispatch = MyEndpoint.handleRequest;
+```
+
+The server passes the endpoint itself as the first argument to that method,
+followed by the `Server`, `HTTPMessage`, and remaining `uni_string` path. The
+path is `NULL` for an exact match. A synchronous method returns
+`result::<HTTPResponse>`; an async method returns the same result from an
+`async fn`, and the server awaits it. Keep `my.imp` for the registered handler
+if the custom method needs to call it. Generic endpoint classes can use
+`Self.handleRequest` to refer to their specialized method.
 
 ## Transforms
 `transform` provides a macro-like facility to generate code at compile time. A

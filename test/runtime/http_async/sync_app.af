@@ -1,6 +1,7 @@
 .needs <std>
 .needs <server>
 import Server from "HTTP/Server";
+import GET from "HTTP/Endpoints";
 import Endpoint from "HTTP/Endpoint";
 import HTTPMethod, HTTPMessage, HTTPResponse from "HTTP";
 import result from "Utils/result";
@@ -33,12 +34,31 @@ fn failSync(const Server server, const HTTPMessage message, const uni_string pat
     return res.reject::<HTTPResponse>(new Error("intentional async handler failure"));
 };
 
+// This endpoint uses its own method instead of the registered handler.
+shared class Custom signs Endpoint {
+    fn init(const any<Server, HTTPMessage, uni_string> imp, const Server context, const uni_string &&path) -> Self {
+        my.method = HTTPMethod.GET;
+        my.dispatch = Custom.customDispatch;
+        context.addEndpoint(my);
+        return my;
+    };
+
+    fn customDispatch(const Server server, const HTTPMessage message, const adr path) -> result::<HTTPResponse> {
+        if path == NULL {
+            return res.accept::<HTTPResponse>(new HTTPResponse("custom exact", "200", "OK"));
+        };
+        return res.accept::<HTTPResponse>(new HTTPResponse("custom tail", "200", "OK"));
+    };
+    fn endScope() -> void { return; };
+};
+
 fn main() -> i32 {
     const let server = new Server(18082, 2);
     const let __e1 = new Endpoint(echoSync, server, "/echo", HTTPMethod.POST);
     const let __e2 = new Endpoint(waitSync, server, "/wait", HTTPMethod.GET);
-    const let __e3 = new Endpoint(instantSync, server, "/instant", HTTPMethod.GET);
+    const let __e3 = new GET(instantSync, server, "/instant");
     const let __e4 = new Endpoint(failSync, server, "/fail", HTTPMethod.GET);
+    const let __custom = new Custom(instantSync, server, "/custom/:*");
     server.listen();
     return 0;
 };

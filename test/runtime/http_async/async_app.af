@@ -2,6 +2,7 @@
 .needs <server>
 .needs <Async.gs>
 import Server from "HTTP/Server";
+import GET from "HTTP/AsyncEndpoints";
 import AsyncEndpoint from "HTTP/Endpoint";
 import HTTPMethod, HTTPMessage, HTTPResponse from "HTTP";
 import result from "Utils/result";
@@ -47,14 +48,33 @@ async fn failAsync(const Server server, const HTTPMessage message, const uni_str
 // main is async: listenAsync is an async function, so the entry
 // point itself joins the async world and awaits it. (A synchronous
 // main can instead cross with an explicit `run` — see mw_app.af.)
+// This endpoint uses its own method instead of the registered handler.
+shared class Custom signs AsyncEndpoint {
+    fn init(const any<Server, HTTPMessage, uni_string> imp, const Server context, const uni_string &&path) -> Self {
+        my.method = HTTPMethod.GET;
+        my.dispatch = Custom.customDispatch;
+        context.addAsyncEndpoint(my);
+        return my;
+    };
+
+    async fn customDispatch(const Server server, const HTTPMessage message, const adr path) -> result::<HTTPResponse> {
+        if path == NULL {
+            return res.accept::<HTTPResponse>(new HTTPResponse("custom exact", "200", "OK"));
+        };
+        return res.accept::<HTTPResponse>(new HTTPResponse("custom tail", "200", "OK"));
+    };
+    fn endScope() -> void { return; };
+};
+
 async fn main() -> i32 {
     const let server = new Server(18081, 1);
     const let __e1 = new AsyncEndpoint(echoAsync, server, "/echo", HTTPMethod.POST);
     const let __e2 = new AsyncEndpoint(waitAsync, server, "/wait", HTTPMethod.GET);
-    const let __e3 = new AsyncEndpoint(instantAsync, server, "/instant", HTTPMethod.GET);
+    const let __e3 = new GET(instantAsync, server, "/instant");
     const let __e4 = new AsyncEndpoint(failAsync, server, "/fail", HTTPMethod.GET);
-    // 6 harness requests + 1 for the harness's readiness probe connection.
-    server.setMaxConnections(7);
+    const let __custom = new Custom(instantAsync, server, "/custom/:*");
+    // 8 harness requests + 1 for the harness's readiness probe connection.
+    server.setMaxConnections(9);
     await server.listenAsync();
     return 0;
 };

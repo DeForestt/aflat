@@ -74,6 +74,7 @@ public:
 enum class WhenOperator {
   IS,
   HAS,
+  SIGNS,
 };
 
 enum class WhenJoiner {

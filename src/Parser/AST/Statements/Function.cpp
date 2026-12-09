@@ -524,12 +524,22 @@ gen::GenerationResult const Function::generate(gen::CodeGenerator &generator) {
         !this->isLambda && generator.scope() != nullptr && !globalLocked;
     const bool hiddenDefinition =
         this->hidden ||
-        (generator.scope() != nullptr && generator.scope()->hidden);
+        (generator.scope() != nullptr && generator.scope()->hidden &&
+         !generator.emittingLazyConcreteMethod());
     if (hiddenDefinition) {
       auto *bodyStatement = this->statement;
       this->statement = nullptr;
       auto registration = this->generate(generator);
       this->statement = bodyStatement;
+      // Concrete generic classes retain hidden bodies for lazy emission.
+      // Async registration temporarily removes the body, so restore it on
+      // the registered method as well as on the original AST node.
+      if (generator.scope() != nullptr &&
+          isConcreteGenericScope(generator.scope()->Ident)) {
+        auto *registered = generator.scope()->nameTable[this->ident.ident];
+        if (registered != nullptr)
+          registered->statement = bodyStatement;
+      }
       return registration;
     }
     const std::string declaredIdent = this->ident.ident;
@@ -710,7 +720,7 @@ gen::GenerationResult const Function::generate(gen::CodeGenerator &generator) {
       emittedLabel = "pub_" + this->scopeName + "_" + this->ident.ident;
 
     const auto emissionKey = functionEmissionKey(emittedLabel);
-    if (isConcreteGenericScope(this->scopeName) &&
+    if (isConcreteGenericScope(this->scopeName) && !this->isAsyncBody &&
         generator.generatedLazyConcreteMethodNames().find(emissionKey) ==
             generator.generatedLazyConcreteMethodNames().end())
       return {file, std::nullopt};

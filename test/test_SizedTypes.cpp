@@ -191,3 +191,32 @@ fn main() -> int {
 )");
   CHECK(ran == 0);
 }
+
+TEST_CASE("when signs selects generic methods for derived classes", "[when]") {
+  const int ran = runSizedProgram("when_signs", R"(
+class Base {};
+class Child signs Base {};
+class Grandchild signs Child {};
+class Unrelated {};
+
+types(T)
+class Probe {
+  fn init() -> Self { return my; };
+  when (T signs Base) fn kind() -> int { return 1; };
+  when (T is Base or T is Unrelated) fn kind() -> int { return 2; };
+};
+
+fn main() -> int {
+  local Probe::<Child> child = Probe::<Child>();
+  local Probe::<Grandchild> grandchild = Probe::<Grandchild>();
+  local Probe::<Base> base = Probe::<Base>();
+  local Probe::<Unrelated> unrelated = Probe::<Unrelated>();
+  if child.kind() != 1 { return 1; };
+  if grandchild.kind() != 1 { return 2; };
+  if base.kind() != 2 { return 3; };
+  if unrelated.kind() != 2 { return 4; };
+  return 0;
+};
+)");
+  CHECK(ran == 0);
+}

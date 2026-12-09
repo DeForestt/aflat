@@ -114,11 +114,12 @@ async fn dispatchAsyncCore(const Server server, const adr _msg) -> adr {
 
         data = await server.runBeforeAsync(data, e.metadata);
         result::<HTTPResponse> response;
+        const task<result::<HTTPResponse>><AsyncEndpoint, Server, HTTPMessage, uni_string> dispatch = e.dispatch;
         if msg.endpoint.len() == matchLen {
-            response = await e._callAsync(server, data, NULL);
+            response = await dispatch(e, server, data, NULL);
         } else {
             const let path = msg.endpoint.subString(matchLen + 1, msg.endpoint.len());
-            response = await e._callAsync(server, data, path);
+            response = await dispatch(e, server, data, path);
         };
 
         HTTPResponse r;
@@ -418,13 +419,13 @@ shared class Server {
             if matchLen < 0 continue;
 
             data = my.runBefore(data, e.metadata);
-            const let handler = e.imp;
+            const let dispatch = e.dispatch;
             result::<HTTPResponse> response;
             if msg.endpoint.len() == matchLen {
-                response = handler(my, data, NULL);
+                response = dispatch(e, my, data, NULL);
             } else {
                 const let path = msg.endpoint.subString(matchLen + 1, msg.endpoint.len());
-                response = handler(my, data, path);
+                response = dispatch(e, my, data, path);
             };
 
             HTTPResponse r;
