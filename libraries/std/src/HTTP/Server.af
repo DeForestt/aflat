@@ -89,6 +89,15 @@ fn parseRequestMessage(const adr _msg) -> HTTPMessage {
     return new HTTPMessage(msg_str, true);
 };
 
+fn errorResponse(const Error err) -> HTTPResponse {
+    const let body = err.render();
+    if err.is("NotFoundError") return new HTTPResponse(body.cstr(), "404", "Not Found");
+    if err.is("ForbiddenError") return new HTTPResponse(body.cstr(), "403", "Forbidden");
+    if err.is("BadRequestError") return new HTTPResponse(body.cstr(), "400", "Bad Request");
+    if err.is("NotImplementedError") return new HTTPResponse(body.cstr(), "501", "Not Implemented");
+    return new HTTPResponse(body.cstr(), "500", "Internal Server Error");
+};
+
 // The async serve machinery lives in free functions, with the Server
 // methods below as thin wrappers, so that every value crossing an
 // await boundary is a parameter or a heap object (see the note on
@@ -125,7 +134,7 @@ async fn dispatchAsyncCore(const Server server, const adr _msg) -> adr {
         HTTPResponse r;
         if response.isErr() {
             const Error err = $response.unwrapErr();
-            r = new HTTPResponse(err.render().cstr(), "500", "Internal Server Error");
+            r = errorResponse(err);
         } else {
             r = $response.expect("HTTP handler response was unexpectedly empty");
         };
@@ -431,7 +440,7 @@ shared class Server {
             HTTPResponse r;
             if response.isErr() {
                 const Error err = $response.unwrapErr();
-                r = new HTTPResponse(err.render().cstr(), "500", "Internal Server Error");
+                r = errorResponse(err);
             } else {
                 r = $response.expect("HTTP handler response was unexpectedly empty");
             };

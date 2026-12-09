@@ -9,7 +9,7 @@ else()
     list(APPEND GCC_COMPILER_FLAGS -march=x86-64 -mtune=generic)
 endif()
 set (CMAKE_RUNTIME_OUTPUT_DIRECTORY ../bin)
-project(aflat VERSION 0.9.0)
+project(aflat VERSION 0.9.1)
 
 file(GLOB_RECURSE aflat_SRC
     src/*.cpp
