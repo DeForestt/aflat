@@ -1,0 +1,19 @@
+.needs <std>
+.needs <server>
+import Endpoint from "HTTP/Endpoint";
+import Server from "HTTP/Server";
+import HTTPMethod, HTTPMessage from "HTTP";
+import uni_string from "uni_string";
+
+// A generic Endpoint signer defined in its own module. It deliberately
+// does NOT override `dispatch`: the contract default (Endpoint._call)
+// must initialize when the class is instantiated from another module.
+types(T)
+shared class Get signs Endpoint {
+    fn init(const any<Server, HTTPMessage, uni_string> imp, const Server context, const uni_string &&path) -> Self {
+        my.method = HTTPMethod.GET;
+        context.addEndpoint(my);
+        return my;
+    };
+    fn endScope() -> void { return; };
+};

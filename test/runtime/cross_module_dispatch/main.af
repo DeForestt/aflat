@@ -1,0 +1,23 @@
+.needs <std>
+.needs <server>
+import Server from "HTTP/Server";
+import HTTPMessage, HTTPResponse from "HTTP";
+import result from "Utils/result";
+import {accept} from "Utils/result" under res;
+import {print} from "io" under io;
+import Get from "./Verbs";
+
+fn handler(const Server server, const HTTPMessage msg, const uni_string path) -> result::<HTTPResponse> {
+    return res.accept::<HTTPResponse>(new HTTPResponse("cross module ok", "200", "OK"));
+};
+
+fn main() -> i32 {
+    const let server = new Server(18098, 1);
+    const let __e = new Get::<i32>(handler, server, "/gen");
+    const adr out = server.dispatch("GET /gen HTTP/1.1\r\n\r\n");
+    const uni_string text = new uni_string(out);
+    assert(text.contains(`200 OK`), "cross-module dispatch status");
+    assert(text.contains(`cross module ok`), "cross-module dispatch body");
+    io.print("cross module dispatch ok\n");
+    return 0;
+};

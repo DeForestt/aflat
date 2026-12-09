@@ -812,6 +812,27 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
         strLit->val = moduleid::bareClassName(scope()->Ident);
         strLit->logicalLine = logicalLine();
         output = this->GenExpr(strLit, OutputFile);
+      } else if (ident.find('.') != std::string::npos) {
+        // A qualified method reference (Class.method) can arrive with
+        // the member already folded into the ident: the namespace
+        // rewrite above joins them when a generic template from another
+        // module maps the class name through its home module's import
+        // table. Resolve it as the static method reference it is, the
+        // same way the type branch handles the Var + modList form.
+        const auto dot = ident.rfind('.');
+        Type **ct = typeList()[ident.substr(0, dot)];
+        if (ct == nullptr)
+          ct = findTypeByBareName(ident.substr(0, dot));
+        auto *cl = ct != nullptr ? dynamic_cast<gen::Class *>(*ct) : nullptr;
+        auto *func =
+            cl != nullptr ? cl->nameTable[ident.substr(dot + 1)] : nullptr;
+        if (func == nullptr) {
+          alert("variable not found " + ident, true, __FILE__, __LINE__);
+        }
+        ensureLazyConcreteGenericMethod(*this, cl, func, OutputFile);
+        output.size = asmc::QWord;
+        output.access = "$pub_" + cl->Ident + "_" + func->ident.ident;
+        output.type = "adr";
       } else {
         alert("variable not found " + ident, true, __FILE__, __LINE__);
       }
