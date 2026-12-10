@@ -22,6 +22,16 @@ import {print} from "uni_string" under uni;
 import {print} from "io" under io;
 import vector from "Collections/Vector";
 
+// Per-request state shared by the before chain and dispatcher.
+shared class BeforeState {
+    mutable loan HTTPMessage message = message;
+    mutable option::<result::<HTTPResponse>> outcome = opt.None::<result::<HTTPResponse>>();
+    mutable usize reached = 0;
+    BeforeState init(const HTTPMessage message) { return my; };
+    fn del() -> void { delete my.outcome; };
+    fn endScope() -> void { my.del(); af_free(my); };
+};
+
 shared class EndpointRef {
     const any value = value;
 
@@ -121,14 +131,27 @@ async fn dispatchAsyncCore(const Server server, const adr _msg) -> adr {
         const int matchLen = server.routeMatch(e.path, msg);
         if matchLen < 0 continue;
 
-        data = await server.runBeforeAsync(data, e.metadata);
+        const let before = new BeforeState(data);
+        await server.runBeforeAsync(before, e.metadata);
+        const loan HTTPMessage processed = before.message;
+        if before.outcome.isSome() {
+            const loan result::<HTTPResponse> decision = before.outcome.expect("Missing middleware result");
+            mutable loan HTTPResponse shortResponse;
+            if decision.isErr() {
+                shortResponse = errorResponse(decision.unwrapErr());
+            } else {
+                shortResponse = decision.expect("Missing middleware response");
+            };
+            const HTTPResponse finished = await server.runAfterAsync(processed, shortResponse, e.metadata, before.reached);
+            return server.renderResponse(finished);
+        };
         result::<HTTPResponse> response;
         const task<result::<HTTPResponse>><AsyncEndpoint, Server, HTTPMessage, uni_string> dispatch = e.dispatch;
         if msg.endpoint.len() == matchLen {
-            response = await dispatch(e, server, data, NULL);
+            response = await dispatch(e, server, processed, NULL);
         } else {
             const let path = msg.endpoint.subString(matchLen + 1, msg.endpoint.len());
-            response = await dispatch(e, server, data, path);
+            response = await dispatch(e, server, processed, path);
         };
 
         HTTPResponse r;
@@ -138,7 +161,7 @@ async fn dispatchAsyncCore(const Server server, const adr _msg) -> adr {
         } else {
             r = $response.expect("HTTP handler response was unexpectedly empty");
         };
-        r = await server.runAfterAsync(data, r, e.metadata);
+        r = await server.runAfterAsync(processed, r, e.metadata, before.reached);
         return server.renderResponse(r);
     };
 
@@ -307,29 +330,30 @@ shared class Server {
         return -1;
     };
 
-    // The synchronous middleware chain: hooks stamp the message and
-    // response, and handlers observe the stamps. The async serve
-    // path runs runBeforeAsync / runAfterAsync instead, which await
-    // async hooks and fall back to these same synchronous stamps.
-    fn runBefore(const HTTPMessage data, const vector::<uni_string> metadata) -> HTTPMessage {
-        mutable HTTPMessage current = data;
+    // A result hook runs in preference to the existing before hooks.
+    fn runBefore(const BeforeState state, const vector::<uni_string> metadata) -> void {
         for usize k = 0; k < my.middlewares.count(); k = k + 1 {
             const Middleware m = my.middlewares.get(k).expect("Middleware count currupted");
-            const adr metaImpl = m.implementations.get("beforeMeta").or(NULL);
-            if metaImpl != NULL {
-                current = metaImpl(my, current, metadata);
+            state.reached = k + 1;
+            const adr resultImpl = m.implementations.get("beforeMetaResult").or(NULL);
+            if resultImpl != NULL {
+                state.outcome = resultImpl(my, state.message, metadata);
+                if state.outcome.isSome() return;
             } else {
-                const adr implementation = m.implementations.get("before").or(NULL);
-                if implementation == NULL continue;
-                current = implementation(my, current);
+                const adr metaImpl = m.implementations.get("beforeMeta").or(NULL);
+                if metaImpl != NULL {
+                    state.message = metaImpl(my, state.message, metadata);
+                } else {
+                    const adr implementation = m.implementations.get("before").or(NULL);
+                    if implementation != NULL state.message = implementation(my, state.message);
+                };
             };
         };
-        return current;
     };
 
-    fn runAfter(const HTTPMessage data, const HTTPResponse response, const vector::<uni_string> metadata) -> HTTPResponse {
+    fn runAfter(const HTTPMessage data, const HTTPResponse response, const vector::<uni_string> metadata, const usize reached) -> HTTPResponse {
         mutable HTTPResponse current = response;
-        for usize j = 0; j < my.middlewares.count(); j = j + 1 {
+        for usize j = 0; j < reached; j = j + 1 {
             const Middleware m = my.middlewares.get(j).expect("Middleware count currupted");
             const adr metaImpl = m.implementations.get("afterMeta").or(NULL);
             if metaImpl != NULL {
@@ -343,49 +367,50 @@ shared class Server {
         return current;
     };
 
-    // The async serve path's middleware chain: async land accepts
-    // both kinds of middleware. A middleware that registered an
-    // async hook ("beforeMetaAsync" / "afterMetaAsync") is awaited:
-    // the hook runs as part of the request's task, so a hook whose
-    // work must wait (a database lookup, say) suspends instead of
-    // parking the scheduler behind a `run`. Any other middleware
-    // runs its synchronous hook inline, exactly as on the sync
-    // path — sync hooks only stamp, so they never need to suspend,
-    // and existing middleware keeps working unchanged. Async hooks
-    // stamp and mutate in place and return nothing: a value
-    // crossing an await boundary must be owned, and a stamp needs
-    // no return value. Exactly one before hook and one after hook
-    // run per middleware per request: the async Meta key wins, then
-    // the sync Meta key, then the legacy key.
-    async fn runBeforeAsync(const HTTPMessage data, const vector::<uni_string> metadata) -> HTTPMessage {
+    // Async result hooks win, followed by sync result, async metadata,
+    // sync metadata, and legacy hooks. Exactly one hook runs per slot.
+    async fn runBeforeAsync(const BeforeState state, const vector::<uni_string> metadata) -> void {
         const let self = my;
         const let middlewares = self.middlewares;
-        mutable HTTPMessage current = data;
         for usize k = 0; k < middlewares.count(); k = k + 1 {
             const Middleware m = middlewares.get(k).expect("Middleware count currupted");
-            const adr asyncImpl = m.implementations.get("beforeMetaAsync").or(NULL);
-            if asyncImpl != NULL {
-                const task<void><Server, HTTPMessage, vector::<uni_string>> hook = asyncImpl;
-                await hook(self, current, metadata);
+            state.reached = k + 1;
+            const adr asyncResultImpl = m.implementations.get("beforeMetaResultAsync").or(NULL);
+            if asyncResultImpl != NULL {
+                const task<option::<result::<HTTPResponse>>><Server, HTTPMessage, vector::<uni_string>> hook = asyncResultImpl;
+                const HTTPMessage current = state.message;
+                state.outcome = await hook(self, current, metadata);
+                if state.outcome.isSome() return;
             } else {
-                const adr metaImpl = m.implementations.get("beforeMeta").or(NULL);
-                if metaImpl != NULL {
-                    current = metaImpl(self, current, metadata);
+                const adr resultImpl = m.implementations.get("beforeMetaResult").or(NULL);
+                if resultImpl != NULL {
+                    state.outcome = resultImpl(self, state.message, metadata);
+                    if state.outcome.isSome() return;
                 } else {
-                    const adr implementation = m.implementations.get("before").or(NULL);
-                    if implementation == NULL continue;
-                    current = implementation(self, current);
+                    const adr asyncImpl = m.implementations.get("beforeMetaAsync").or(NULL);
+                    if asyncImpl != NULL {
+                        const task<void><Server, HTTPMessage, vector::<uni_string>> hook = asyncImpl;
+                        const HTTPMessage current = state.message;
+                        await hook(self, current, metadata);
+                    } else {
+                        const adr metaImpl = m.implementations.get("beforeMeta").or(NULL);
+                        if metaImpl != NULL {
+                            state.message = metaImpl(self, state.message, metadata);
+                        } else {
+                            const adr implementation = m.implementations.get("before").or(NULL);
+                            if implementation != NULL state.message = implementation(self, state.message);
+                        };
+                    };
                 };
             };
         };
-        return current;
     };
 
-    async fn runAfterAsync(const HTTPMessage data, const HTTPResponse response, const vector::<uni_string> metadata) -> HTTPResponse {
+    async fn runAfterAsync(const HTTPMessage data, const HTTPResponse response, const vector::<uni_string> metadata, const usize reached) -> HTTPResponse {
         const let self = my;
         const let middlewares = self.middlewares;
         mutable HTTPResponse current = response;
-        for usize j = 0; j < middlewares.count(); j = j + 1 {
+        for usize j = 0; j < reached; j = j + 1 {
             const Middleware m = middlewares.get(j).expect("Middleware count currupted");
             const adr asyncImpl = m.implementations.get("afterMetaAsync").or(NULL);
             if asyncImpl != NULL {
@@ -427,14 +452,27 @@ shared class Server {
             const int matchLen = my.routeMatch(e.path, msg);
             if matchLen < 0 continue;
 
-            data = my.runBefore(data, e.metadata);
+            const let before = new BeforeState(data);
+            my.runBefore(before, e.metadata);
+            const loan HTTPMessage processed = before.message;
+            if before.outcome.isSome() {
+                const loan result::<HTTPResponse> decision = before.outcome.expect("Missing middleware result");
+                mutable loan HTTPResponse shortResponse;
+                if decision.isErr() {
+                    shortResponse = errorResponse(decision.unwrapErr());
+                } else {
+                    shortResponse = decision.expect("Missing middleware response");
+                };
+                const HTTPResponse finished = my.runAfter(processed, shortResponse, e.metadata, before.reached);
+                return my.renderResponse(finished);
+            };
             const let dispatch = e.dispatch;
             result::<HTTPResponse> response;
             if msg.endpoint.len() == matchLen {
-                response = dispatch(e, my, data, NULL);
+                response = dispatch(e, my, processed, NULL);
             } else {
                 const let path = msg.endpoint.subString(matchLen + 1, msg.endpoint.len());
-                response = dispatch(e, my, data, path);
+                response = dispatch(e, my, processed, path);
             };
 
             HTTPResponse r;
@@ -444,7 +482,7 @@ shared class Server {
             } else {
                 r = $response.expect("HTTP handler response was unexpectedly empty");
             };
-            r = my.runAfter(data, r, e.metadata);
+            r = my.runAfter(processed, r, e.metadata, before.reached);
             return my.renderResponse(r);
         };
 

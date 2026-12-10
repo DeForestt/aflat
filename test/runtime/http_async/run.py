@@ -225,6 +225,15 @@ def run_mw(project: Path) -> bool:
             print(f"FAIL mw GET /mw: missing 'X-Mw-After: async' header in {headers!r}")
             annotate("http_async mw", str(headers))
             return False
+        for path, expected_status, expected_body in [("/stop", "401", "stopped"), ("/error", "500", "blocked error")]:
+            line, short_headers, body = send_request(MW_PORT, "GET", path, None)
+            if line.split(" ")[1] != expected_status or expected_body not in body:
+                print(f"FAIL {path}: {line!r}, {body!r}")
+                return False
+            lowered = [h.lower() for h in short_headers]
+            if "x-mw-after: async" not in lowered or "x-stop-after: yes" not in lowered or "x-late-after: yes" in lowered:
+                print(f"FAIL {path}: missing reached after hooks: {short_headers!r}")
+                return False
         try:
             rc = proc.wait(timeout=15)
         except subprocess.TimeoutExpired:

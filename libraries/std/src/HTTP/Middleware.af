@@ -7,6 +7,18 @@ import unordered_map from "Collections/unordered_map";
 import option from "Utils/option";
 import {Some, None} from "Utils/option" under opt;
 
+// Optional short-circuit hooks:
+//   beforeMetaResult: (server, message, metadata) -> option::<result::<HTTPResponse>>
+//   beforeMetaResultAsync: same arguments and owned result, awaited by listenAsync.
+// None continues; Some(accept(response)) returns that response; Some(reject(error))
+// renders the error as for an endpoint. The hook may mutate the message in place.
+// A short circuit skips subsequent before hooks and the endpoint. After hooks run
+// in registration order for the middleware reached, including the one that stopped.
+// On listen the before precedence is beforeMetaResult, beforeMeta, before.
+// On listenAsync it is beforeMetaResultAsync, beforeMetaResult, beforeMetaAsync,
+// beforeMeta, before. Exactly one before hook runs per middleware.
+// Logging middleware should precede middleware whose short circuits it must log.
+//
 // Hooks run only for a matched endpoint. Two key pairs are supported:
 //   "beforeMeta" / "afterMeta" — metadata-aware hooks. beforeMeta
 //     receives (server, message, metadata); afterMeta receives
@@ -31,7 +43,7 @@ import {Some, None} from "Utils/option" under opt;
 //     mutate the message (or response) in place and return nothing —
 //     a value crossing an await boundary must be owned, and a stamp
 //     needs no return value.
-// On the async path the async Meta key wins, then the sync Meta key,
+// For after hooks the async Meta key wins, then the sync Meta key,
 // then the legacy key — a middleware with only sync hooks runs them
 // inline there, since sync hooks only stamp. The sync serve path
 // never runs async hooks: each serve path answers its own kind, as
