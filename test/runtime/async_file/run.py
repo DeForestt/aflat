@@ -78,8 +78,10 @@ def run_pass() -> bool:
             return False
         ran = subprocess.run(
             [str(project / "bin" / "a.out")],
+            cwd=project,
             capture_output=True,
             text=True,
+            timeout=30,
         )
         if ran.returncode != 0:
             print(f"FAIL main: exited {ran.returncode}\n"
@@ -100,6 +102,20 @@ def main() -> int:
     if not AFLAT.exists():
         print(f"aflat binary not found at {AFLAT}; build the compiler first")
         return 1
+    with tempfile.TemporaryDirectory() as tmp:
+        binary = Path(tmp) / "pool-test"
+        built = subprocess.run(
+            ["cc", "-std=c11", "-pthread", str(SUITE / "pool.c"),
+             "-o", str(binary)], capture_output=True, text=True)
+        if built.returncode:
+            annotate("async_file pool build", built.stdout + built.stderr)
+            return 1
+        try:
+            subprocess.run([str(binary)], check=True, timeout=15)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            annotate("async_file pool", str(error))
+            return 1
+        print("PASS pool")
     ok = run_pass()
     return 0 if ok else 1
 

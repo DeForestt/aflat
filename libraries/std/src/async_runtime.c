@@ -431,6 +431,7 @@ struct af_io_operation {
   _Atomic int completed;
   _Atomic int abandoned;
   _Atomic int64_t result;
+  af_io_operation *next;
 };
 
 struct af_cpu_operation {
@@ -622,7 +623,64 @@ static void *af_io_operation_run(void *opaque) {
   return NULL;
 }
 
+typedef struct af_io_pool {
+  pthread_mutex_t mutex;
+  pthread_cond_t ready;
+  af_io_operation *head;
+  af_io_operation *tail;
+  int workers;
+} af_io_pool;
+
+static af_io_pool af_global_io_pool;
+static pthread_once_t af_io_pool_once = PTHREAD_ONCE_INIT;
+
+static void *af_io_pool_worker(void *unused) {
+  (void)unused;
+  for (;;) {
+    pthread_mutex_lock(&af_global_io_pool.mutex);
+    while (af_global_io_pool.head == NULL)
+      pthread_cond_wait(&af_global_io_pool.ready, &af_global_io_pool.mutex);
+    af_io_operation *operation = af_global_io_pool.head;
+    af_global_io_pool.head = operation->next;
+    if (af_global_io_pool.head == NULL)
+      af_global_io_pool.tail = NULL;
+    pthread_mutex_unlock(&af_global_io_pool.mutex);
+    af_io_operation_run(operation);
+  }
+  return NULL;
+}
+
+static void af_io_pool_init(void) {
+  pthread_mutex_init(&af_global_io_pool.mutex, NULL);
+  pthread_cond_init(&af_global_io_pool.ready, NULL);
+  long online = sysconf(_SC_NPROCESSORS_ONLN);
+  int workers = online < 2 ? 2 : online > 32 ? 32 : (int)online;
+  for (int i = 0; i < workers; ++i) {
+    pthread_t thread;
+    if (pthread_create(&thread, NULL, af_io_pool_worker, NULL) != 0)
+      break;
+    pthread_detach(thread);
+    ++af_global_io_pool.workers;
+  }
+}
+
 static int af_io_launch(af_io_operation *operation) {
+  /* Polls may wait forever, so they must not consume the file I/O pool. */
+  if (operation->opcode != AF_IO_OP_POLL) {
+    pthread_once(&af_io_pool_once, af_io_pool_init);
+    if (af_global_io_pool.workers == 0)
+      return -EAGAIN;
+    pthread_mutex_lock(&af_global_io_pool.mutex);
+    operation->next = NULL;
+    if (af_global_io_pool.tail == NULL)
+      af_global_io_pool.head = operation;
+    else
+      af_global_io_pool.tail->next = operation;
+    af_global_io_pool.tail = operation;
+    pthread_cond_signal(&af_global_io_pool.ready);
+    pthread_mutex_unlock(&af_global_io_pool.mutex);
+    return 0;
+  }
   pthread_t worker;
   int status = pthread_create(&worker, NULL, af_io_operation_run, operation);
   if (status != 0)
