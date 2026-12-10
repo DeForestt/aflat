@@ -6,6 +6,9 @@ import GET from "HTTP/Endpoints";
 import Middleware from "HTTP/Middleware";
 import HTTPMethod, HTTPMessage, HTTPResponse from "HTTP";
 import result from "Utils/result";
+import option from "Utils/option";
+import {Some, None} from "Utils/option" under opt;
+import {str_comp} from "strings" under strings;
 import Error from "Utils/Error";
 import unordered_map from "Collections/unordered_map";
 import vector from "Collections/Vector";
@@ -94,6 +97,22 @@ fn precedenceHooks(const Server server) -> unordered_map::<adr,adr> {
     map.set("afterMeta", precedenceAfterMeta);
     return map;
 };
+fn shortBefore(const Server server, const HTTPMessage message, const vector::<uni_string> metadata) -> option::<result::<HTTPResponse>> {
+    if strings.str_comp(message.endpoint.cstr(), "/blocked") == 1 return opt.Some::<result::<HTTPResponse>>(res.accept::<HTTPResponse>(new HTTPResponse("blocked", "403", "Forbidden")));
+    if strings.str_comp(message.endpoint.cstr(), "/rejected") == 1 return opt.Some::<result::<HTTPResponse>>(res.reject::<HTTPResponse>(new Error("rejected by middleware")));
+    return opt.None::<result::<HTTPResponse>>();
+};
+fn shortAfter(const Server server, const HTTPMessage message, const HTTPResponse response, const vector::<uni_string> metadata) -> loan HTTPResponse {
+    response.addHeader("X-Short-After", "yes");
+    return response;
+};
+fn shortHooks(const Server server) -> unordered_map::<adr, adr> {
+    const let map = new unordered_map::<adr, adr>();
+    map.set("beforeMetaResult", shortBefore);
+    map.set("beforeMeta", precedenceBefore);
+    map.set("afterMeta", shortAfter);
+    return map;
+};
 fn main() -> int {
     int[2] args;
     if sys_read(0, args, 8) != 8 return 90;
@@ -112,8 +131,11 @@ fn main() -> int {
     sugarMetadata.push_back("echo");
     const let sugar = new GET(slow, server, "/sugar", $sugarMetadata);
     const let plain = new GET(slow, server, "/plain");
+    const let blocked = new GET(slow, server, "/blocked");
+    const let rejected = new GET(slow, server, "/rejected");
     const let notFound = new NotFoundImpl(missing, server);
     const let middleware = new Middleware(hooks, server);
+    const let shortMiddleware = new Middleware(shortHooks, server);
     const let legacyMiddleware = new Middleware(legacyHooks, server);
     const let precedenceMiddleware = new Middleware(precedenceHooks, server);
     server.listen();

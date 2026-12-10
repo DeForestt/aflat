@@ -6,10 +6,14 @@ import Middleware from "HTTP/Middleware";
 import AsyncEndpoint from "HTTP/Endpoint";
 import HTTPMethod, HTTPMessage, HTTPResponse from "HTTP";
 import result from "Utils/result";
+import option from "Utils/option";
+import Error from "Utils/Error";
+import {Some, None} from "Utils/option" under opt;
+import {str_comp} from "strings" under strings;
 import uni_string from "uni_string";
 import unordered_map from "Collections/unordered_map";
 import vector from "Collections/Vector";
-import {accept} from "Utils/result" under res;
+import {accept, reject} from "Utils/result" under res;
 
 // Middleware fixture for the async serve path. Three middlewares:
 //   * asyncMw — registers ONLY the async hooks. Its before hook
@@ -54,14 +58,44 @@ fn asyncMwHooks(const Server server) -> unordered_map::<adr, adr> {
     return map;
 };
 
+async fn stopBefore(const Server server, const HTTPMessage message, const vector::<uni_string> metadata) -> option::<result::<HTTPResponse>> {
+    pause beginTimer(5);
+    if strings.str_comp(message.endpoint.cstr(), "/stop") == 1 {
+        return opt.Some::<result::<HTTPResponse>>(res.accept::<HTTPResponse>(new HTTPResponse("stopped", "401", "Unauthorized")));
+    };
+    if strings.str_comp(message.endpoint.cstr(), "/error") == 1 {
+        return opt.Some::<result::<HTTPResponse>>(res.reject::<HTTPResponse>(new Error("blocked error")));
+    };
+    return opt.None::<result::<HTTPResponse>>();
+};
+fn stopAfter(const Server server, const HTTPMessage message, const HTTPResponse response, const vector::<uni_string> metadata) -> loan HTTPResponse {
+    response.addHeader("X-Stop-After", "yes");
+    return response;
+};
+fn losingResult(const Server server, const HTTPMessage message, const vector::<uni_string> metadata) -> option::<result::<HTTPResponse>> {
+    return opt.Some::<result::<HTTPResponse>>(res.accept::<HTTPResponse>(new HTTPResponse("wrong hook", "418", "Wrong")));
+};
+fn stopHooks(const Server server) -> unordered_map::<adr, adr> {
+    const let map = new unordered_map::<adr, adr>();
+    map.set("beforeMetaResultAsync", stopBefore);
+    map.set("beforeMetaResult", losingResult);
+    map.set("afterMeta", stopAfter);
+    return map;
+};
+
 fn syncBefore(const Server server, const HTTPMessage message, const vector::<uni_string> metadata) -> loan HTTPMessage {
     stamp(message, "mw.sync", "yes");
     return message;
 };
 
+fn lateAfter(const Server server, const HTTPMessage message, const HTTPResponse response, const vector::<uni_string> metadata) -> loan HTTPResponse {
+    response.addHeader("X-Late-After", "yes");
+    return response;
+};
 fn syncMwHooks(const Server server) -> unordered_map::<adr, adr> {
     const let map = new unordered_map::<adr, adr>();
     map.set("beforeMeta", syncBefore);
+    map.set("afterMeta", lateAfter);
     return map;
 };
 
@@ -96,11 +130,14 @@ async fn mwHandler(const Server server, const HTTPMessage message, const uni_str
 fn main() -> i32 {
     const let server = new Server(18083, 1);
     const let __m1 = new Middleware(asyncMwHooks, server);
+    const let __stop = new Middleware(stopHooks, server);
     const let __m2 = new Middleware(syncMwHooks, server);
     const let __m3 = new Middleware(duelMwHooks, server);
     const let __e1 = new AsyncEndpoint(mwHandler, server, "/mw", HTTPMethod.GET);
+    const let __e2 = new AsyncEndpoint(mwHandler, server, "/stop", HTTPMethod.GET);
+    const let __e3 = new AsyncEndpoint(mwHandler, server, "/error", HTTPMethod.GET);
     // 1 harness request + 1 for the harness's readiness probe connection.
-    server.setMaxConnections(2);
+    server.setMaxConnections(4);
     run server.listenAsync();
     return 0;
 };

@@ -269,7 +269,7 @@ name = "my-package"
 version = "0.1.0"
 repository = "https://github.com/example/my-package.git"
 description = "My package"
-aflat-version = "^0.9.0"
+aflat-version = "^0.10.0"
 
 [dependencies]
 flat-log = "flat-log"
