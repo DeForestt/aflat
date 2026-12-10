@@ -23,12 +23,16 @@ import {print} from "io" under io;
 import vector from "Collections/Vector";
 
 // Per-request state shared by the before chain and dispatcher.
+// The short-circuit outcome is NOT stored here: a response held in a
+// field of this shared state stays owned by the state, and deleting
+// the state at the end of dispatch destroyed responses that were
+// still being rendered. runBefore/runBeforeAsync return the outcome
+// by value instead, so the dispatcher owns it outright.
 shared class BeforeState {
     mutable loan HTTPMessage message = message;
-    mutable option::<result::<HTTPResponse>> outcome = opt.None::<result::<HTTPResponse>>();
     mutable usize reached = 0;
     BeforeState init(const HTTPMessage message) { return my; };
-    fn del() -> void { delete my.outcome; };
+    fn del() -> void { };
     fn endScope() -> void { my.del(); af_free(my); };
 };
 
@@ -132,18 +136,19 @@ async fn dispatchAsyncCore(const Server server, const adr _msg) -> adr {
         if matchLen < 0 continue;
 
         const let before = new BeforeState(data);
-        await server.runBeforeAsync(before, e.metadata);
+        option::<result::<HTTPResponse>> outcome = await server.runBeforeAsync(before, e.metadata);
         const loan HTTPMessage processed = before.message;
-        if before.outcome.isSome() {
-            const loan result::<HTTPResponse> decision = before.outcome.expect("Missing middleware result");
-            mutable loan HTTPResponse shortResponse;
+        if outcome.isSome() {
+            result::<HTTPResponse> decision = $outcome.expect("Missing middleware result");
+            mutable HTTPResponse shortResponse;
             if decision.isErr() {
-                shortResponse = errorResponse(decision.unwrapErr());
+                const Error err = $decision.unwrapErr();
+                shortResponse = errorResponse(err);
             } else {
-                shortResponse = decision.expect("Missing middleware response");
+                shortResponse = $decision.expect("Missing middleware response");
             };
-            const HTTPResponse finished = await server.runAfterAsync(processed, shortResponse, e.metadata, before.reached);
-            return server.renderResponse(finished);
+            shortResponse = await server.runAfterAsync(processed, shortResponse, e.metadata, before.reached);
+            return server.renderResponse(shortResponse);
         };
         result::<HTTPResponse> response;
         const task<result::<HTTPResponse>><AsyncEndpoint, Server, HTTPMessage, uni_string> dispatch = e.dispatch;
@@ -331,14 +336,16 @@ shared class Server {
     };
 
     // A result hook runs in preference to the existing before hooks.
-    fn runBefore(const BeforeState state, const vector::<uni_string> metadata) -> void {
+    // Returns the short-circuit outcome by value when a hook produces
+    // one; the dispatcher owns the returned response.
+    fn runBefore(const BeforeState state, const vector::<uni_string> metadata) -> option::<result::<HTTPResponse>> {
         for usize k = 0; k < my.middlewares.count(); k = k + 1 {
             const Middleware m = my.middlewares.get(k).expect("Middleware count currupted");
             state.reached = k + 1;
             const adr resultImpl = m.implementations.get("beforeMetaResult").or(NULL);
             if resultImpl != NULL {
-                state.outcome = resultImpl(my, state.message, metadata);
-                if state.outcome.isSome() return;
+                const option::<result::<HTTPResponse>> outcome = resultImpl(my, state.message, metadata);
+                if outcome.isSome() return outcome;
             } else {
                 const adr metaImpl = m.implementations.get("beforeMeta").or(NULL);
                 if metaImpl != NULL {
@@ -349,6 +356,7 @@ shared class Server {
                 };
             };
         };
+        return opt.None::<result::<HTTPResponse>>();
     };
 
     fn runAfter(const HTTPMessage data, const HTTPResponse response, const vector::<uni_string> metadata, const usize reached) -> HTTPResponse {
@@ -369,7 +377,7 @@ shared class Server {
 
     // Async result hooks win, followed by sync result, async metadata,
     // sync metadata, and legacy hooks. Exactly one hook runs per slot.
-    async fn runBeforeAsync(const BeforeState state, const vector::<uni_string> metadata) -> void {
+    async fn runBeforeAsync(const BeforeState state, const vector::<uni_string> metadata) -> option::<result::<HTTPResponse>> {
         const let self = my;
         const let middlewares = self.middlewares;
         for usize k = 0; k < middlewares.count(); k = k + 1 {
@@ -379,13 +387,13 @@ shared class Server {
             if asyncResultImpl != NULL {
                 const task<option::<result::<HTTPResponse>>><Server, HTTPMessage, vector::<uni_string>> hook = asyncResultImpl;
                 const HTTPMessage current = state.message;
-                state.outcome = await hook(self, current, metadata);
-                if state.outcome.isSome() return;
+                const option::<result::<HTTPResponse>> outcome = await hook(self, current, metadata);
+                if outcome.isSome() return outcome;
             } else {
                 const adr resultImpl = m.implementations.get("beforeMetaResult").or(NULL);
                 if resultImpl != NULL {
-                    state.outcome = resultImpl(self, state.message, metadata);
-                    if state.outcome.isSome() return;
+                    const option::<result::<HTTPResponse>> outcome = resultImpl(self, state.message, metadata);
+                    if outcome.isSome() return outcome;
                 } else {
                     const adr asyncImpl = m.implementations.get("beforeMetaAsync").or(NULL);
                     if asyncImpl != NULL {
@@ -404,6 +412,7 @@ shared class Server {
                 };
             };
         };
+        return opt.None::<result::<HTTPResponse>>();
     };
 
     async fn runAfterAsync(const HTTPMessage data, const HTTPResponse response, const vector::<uni_string> metadata, const usize reached) -> HTTPResponse {
@@ -453,18 +462,19 @@ shared class Server {
             if matchLen < 0 continue;
 
             const let before = new BeforeState(data);
-            my.runBefore(before, e.metadata);
+            option::<result::<HTTPResponse>> outcome = my.runBefore(before, e.metadata);
             const loan HTTPMessage processed = before.message;
-            if before.outcome.isSome() {
-                const loan result::<HTTPResponse> decision = before.outcome.expect("Missing middleware result");
-                mutable loan HTTPResponse shortResponse;
+            if outcome.isSome() {
+                result::<HTTPResponse> decision = $outcome.expect("Missing middleware result");
+                mutable HTTPResponse shortResponse;
                 if decision.isErr() {
-                    shortResponse = errorResponse(decision.unwrapErr());
+                    const Error err = $decision.unwrapErr();
+                    shortResponse = errorResponse(err);
                 } else {
-                    shortResponse = decision.expect("Missing middleware response");
+                    shortResponse = $decision.expect("Missing middleware response");
                 };
-                const HTTPResponse finished = my.runAfter(processed, shortResponse, e.metadata, before.reached);
-                return my.renderResponse(finished);
+                shortResponse = my.runAfter(processed, shortResponse, e.metadata, before.reached);
+                return my.renderResponse(shortResponse);
             };
             const let dispatch = e.dispatch;
             result::<HTTPResponse> response;
