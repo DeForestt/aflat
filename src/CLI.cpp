@@ -23,6 +23,7 @@ bool parseCommandLine(int argc, char **argv, CommandLineOptions &opts) {
                                  {"lib", no_argument, nullptr, 'L'},
                                  {"coverage", no_argument, nullptr, 1000},
                                  {"all", no_argument, nullptr, 1002},
+                                 {"src", no_argument, nullptr, 1003},
                                  {nullptr, 0, nullptr, 0}};
 
   int opt;
@@ -77,6 +78,9 @@ bool parseCommandLine(int argc, char **argv, CommandLineOptions &opts) {
     case 1002:
       opts.docsAll = true;
       break;
+    case 1003:
+      opts.installSource = true;
+      break;
     case 'h':
     case '?':
       printUsage(argv[0]);
@@ -114,7 +118,8 @@ void printUsage(const char *prog) {
       << "  register            Provision a registry key\n"
       << "  launch              Register a package\n"
       << "  publish             Publish a package version\n"
-      << "  install <repo>      Add git dependency (use --name to set module)\n"
+      << "  versions <package>  List published registry versions\n"
+      << "  install <package>   Install a package or add a library dependency\n"
       << "  readme [dir] [name] Generate README scaffolding\n"
       << "  docs <lib|file>     Show declarations (use --all for private)\n"
       << "  docs list           List standard library modules\n"
@@ -126,6 +131,7 @@ void printUsage(const char *prog) {
       << "  -o, --output <file> Output file when compiling a single file\n"
       << "  -c, --config <file> Use alternative config file\n"
       << "  -n, --name <name>   Module name when installing\n"
+      << "      --src           Copy package source into a new project folder\n"
       << "  -d, --debug         Enable debug information\n"
       << "  -q, --quiet         Suppress build progress output\n"
       << "  -t, --trace-alerts  Trace CodeGenerator alerts\n"

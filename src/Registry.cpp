@@ -191,6 +191,13 @@ std::string gitValue(const std::string &cmd) {
 } // namespace
 const char *compilerVersion() { return AFLAT_VERSION; }
 
+std::string installRequirement(const std::string &selectedVersion,
+                               const std::string &requestedRequirement) {
+  parseVersion(selectedVersion);
+  return requestedRequirement.empty() ? "^" + selectedVersion
+                                      : requestedRequirement;
+}
+
 bool compatible(const std::string &version, const std::string &requirement) {
   auto v = parseVersion(version);
   if (requirement.empty() || requirement == "*")
@@ -210,6 +217,39 @@ bool compatible(const std::string &version, const std::string &requirement) {
     return v[0] == 0 && v[1] == min[1];
   return v == min;
 }
+
+void sortReleases(std::vector<Release> &releases) {
+  auto parsed = [](const std::string &version, Version &value) {
+    try {
+      value = parseVersion(version);
+      return true;
+    } catch (const std::exception &) {
+      return false;
+    }
+  };
+  std::stable_sort(releases.begin(), releases.end(),
+                   [&](const Release &a, const Release &b) {
+                     Version av{}, bv{};
+                     bool validA = parsed(a.version, av),
+                          validB = parsed(b.version, bv);
+                     if (validA != validB)
+                       return validA;
+                     return validA ? av > bv : a.version > b.version;
+                   });
+}
+
+std::vector<Release> listReleases(const std::string &package) {
+  auto list = request("/api/packages/" + encode(package) + "/versions");
+  std::vector<Release> releases;
+  for (const auto &entry : list) {
+    const auto &v = entry.second;
+    releases.push_back({v.get<std::string>("version", ""),
+                        v.get<std::string>("aflatVersion", ""),
+                        v.get<std::string>("commit", "")});
+  }
+  return releases;
+}
+
 Release selectRelease(const std::vector<Release> &releases,
                       const std::string &requirement,
                       const std::string &compilerVersion) {
@@ -232,14 +272,7 @@ Release selectRelease(const std::vector<Release> &releases,
 Resolved resolve(const std::string &package, const std::string &requirement) {
   auto path = "/api/packages/" + encode(package);
   auto info = request(path);
-  auto list = request(path + "/versions");
-  std::vector<Release> releases;
-  for (const auto &entry : list) {
-    auto &v = entry.second;
-    releases.push_back({v.get<std::string>("version", ""),
-                        v.get<std::string>("aflatVersion", ""),
-                        v.get<std::string>("commit", "")});
-  }
+  auto releases = listReleases(package);
   auto selected = selectRelease(releases, requirement, AFLAT_VERSION);
   auto url = info.get<std::string>("repositoryUrl", "");
   if (url.empty())
@@ -249,6 +282,52 @@ Resolved resolve(const std::string &package, const std::string &requirement) {
 int command(const std::string &name, const std::vector<std::string> &args,
             const std::string &configFile) {
   try {
+    if (name == "versions") {
+      if (args.size() != 1 || args[0].empty()) {
+        std::cerr << "Usage: aflat versions <registry-package>\n";
+        return 1;
+      }
+      auto info = request("/api/packages/" + encode(args[0]));
+      auto releases = listReleases(args[0]);
+      sortReleases(releases);
+      auto field = [&](const char *key) {
+        auto value = info.get<std::string>(key, "");
+        return value.empty() ? std::string("unspecified") : value;
+      };
+      auto packageName = info.get<std::string>("name", "");
+      std::cout << "Package: " << (packageName.empty() ? args[0] : packageName)
+                << "\nDescription: " << field("description")
+                << "\nRepository: " << field("repositoryUrl")
+                << "\nOwner: " << field("ownerUserId")
+                << "\nPackage ID: " << field("id") << "\n\n";
+      if (releases.empty()) {
+        std::cout << "No published versions for " << args[0] << ".\n";
+        return 0;
+      }
+      std::cout << "Versions of " << args[0] << " (AFlat " << compilerVersion()
+                << "):\n";
+      for (const auto &release : releases) {
+        std::string status = "unavailable";
+        try {
+          parseVersion(release.version);
+          if (!release.aflatVersion.empty() && release.commit.size() >= 7 &&
+              release.commit.size() <= 64 &&
+              std::all_of(release.commit.begin(), release.commit.end(),
+                          [](unsigned char c) { return std::isxdigit(c); }))
+            status = compatible(compilerVersion(), release.aflatVersion)
+                         ? "compatible"
+                         : "incompatible";
+        } catch (const std::exception &) {
+        }
+        std::cout << "  " << release.version << "  " << status << "  (AFlat "
+                  << (release.aflatVersion.empty() ? "unspecified"
+                                                   : release.aflatVersion)
+                  << ")\n    Commit: "
+                  << (release.commit.empty() ? "unspecified" : release.commit)
+                  << "\n";
+      }
+      return 0;
+    }
     if (name == "login") {
       auto key = args.empty() ? prompt("Registry token", "", true) : args.at(0);
       saveKey(key);

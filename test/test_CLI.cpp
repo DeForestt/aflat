@@ -47,6 +47,85 @@ TEST_CASE("CLI name flag", "[cli]") {
   REQUIRE(opts.command == "install");
 }
 
+TEST_CASE("CLI parses install source flag after package", "[cli]") {
+  const char *argv[] = {"aflat", "install", "repo.git", "--src"};
+  CommandLineOptions opts;
+  REQUIRE(parseCommandLine(4, (char **)argv, opts));
+  REQUIRE(opts.installSource);
+  REQUIRE(opts.command == "install");
+  REQUIRE(opts.args == std::vector<std::string>{"repo.git"});
+}
+
+TEST_CASE("CLI installs executables and copies package source",
+          "[cli][install]") {
+  namespace fs = std::filesystem;
+  const auto root = fs::absolute("tmp/install_cli");
+  fs::remove_all(root);
+  fs::create_directories(root / "package/src");
+  fs::create_directories(root / "work");
+  fs::create_directories(root / "home");
+  std::ofstream(root / "home/.bashrc") << "# shell\n";
+  std::ofstream(root / "package/aflat.cfg") << "[build]\nmain = main\n";
+  std::ofstream(root / "package/src/main.af")
+      << ".needs <std>\nfn main() -> int { return 0; };\n";
+  std::ofstream(root / "package/README.md") << "package source\n";
+  const auto compiler = fs::canonical("/proc/self/exe").parent_path() / "aflat";
+  const auto package = root / "package";
+  auto execute = [](const std::string &command) {
+    return std::system(command.c_str()) == 0;
+  };
+  REQUIRE(execute("git -C \"" + package.string() + "\" init -q && git -C \"" +
+                  package.string() + "\" add . && git -C \"" +
+                  package.string() +
+                  "\" -c user.name=test -c user.email=test@example.com commit "
+                  "-qm initial"));
+  const std::string prefix = "cd \"" + (root / "work").string() +
+                             "\" && HOME=\"" + (root / "home").string() +
+                             "\" \"" + compiler.string() + "\" install \"" +
+                             package.string() + "\"";
+  REQUIRE(execute(prefix + " --src"));
+  CHECK(fs::exists(root / "work/package/README.md"));
+  CHECK_FALSE(fs::exists(root / "work/package/.git"));
+  CHECK_FALSE(fs::exists(root / "home/.aflat/bin/package"));
+  REQUIRE(execute(prefix));
+  CHECK(fs::exists(root / "home/.aflat/bin/package"));
+  CHECK(execute("\"" + (root / "home/.aflat/bin/package").string() + "\""));
+  std::ifstream shell(root / "home/.bashrc");
+  const std::string shellText((std::istreambuf_iterator<char>(shell)), {});
+  CHECK(shellText.find("$HOME/.aflat/bin:$PATH") != std::string::npos);
+  CHECK_FALSE(execute(prefix + " --src"));
+
+  std::ofstream(root / "package/aflat.cfg")
+      << "[package]\nkind = \"lib\"\n[build]\nmain = main\n";
+  REQUIRE(execute("git -C \"" + package.string() + "\" add . && git -C \"" +
+                  package.string() +
+                  "\" -c user.name=test -c user.email=test@example.com commit "
+                  "-qm library"));
+  fs::create_directories(root / "library-project");
+  std::ofstream(root / "library-project/aflat.cfg") << "[dependencies]\n";
+  REQUIRE(execute("cd \"" + (root / "library-project").string() + "\" && \"" +
+                  compiler.string() + "\" install \"" + package.string() +
+                  "\""));
+  CHECK(fs::exists(root / "library-project/src/package/main.af"));
+  CHECK(fs::exists(root / "library-project/package.aflat.cfg"));
+
+  fs::rename(root / "package/src/main.af", root / "package/src/app.af");
+  std::ofstream(root / "package/aflat.cfg")
+      << "[package]\nkind = \"bin\"\n[build]\nmain = app\n";
+  REQUIRE(execute(
+      "git -C \"" + package.string() + "\" add -A && git -C \"" +
+      package.string() +
+      "\" -c user.name=test -c user.email=test@example.com commit -qm binary"));
+  const auto output = root / "install.out";
+  REQUIRE(execute(prefix + " > \"" + output.string() + "\" 2>&1"));
+  std::ifstream outputFile(output);
+  const std::string outputText((std::istreambuf_iterator<char>(outputFile)),
+                               {});
+  CHECK(outputText.find("Replaced existing package") != std::string::npos);
+  CHECK(outputText.find("Add $HOME/.aflat/bin to PATH") == std::string::npos);
+  fs::remove_all(root);
+}
+
 TEST_CASE("CLI library flag", "[cli]") {
   const char *argv[] = {"aflat", "--lib", "make", "proj"};
   CommandLineOptions opts;
@@ -209,6 +288,14 @@ TEST_CASE("CLI lsp command", "[cli]") {
   REQUIRE(parseCommandLine(2, (char **)argv, opts));
   REQUIRE(opts.command == "lsp");
   REQUIRE(opts.args.empty());
+}
+
+TEST_CASE("CLI accepts package version information command", "[cli]") {
+  const char *argv[] = {"aflat", "versions", "example"};
+  CommandLineOptions opts;
+  REQUIRE(parseCommandLine(3, (char **)argv, opts));
+  REQUIRE(opts.command == "versions");
+  REQUIRE(opts.args == std::vector<std::string>{"example"});
 }
 
 TEST_CASE("CLI docs shows declarations and resolves configured modules",

@@ -11,8 +11,14 @@ struct RegistryDependency {
   std::string package, version;
 };
 
+struct PreloadedDependency {
+  std::string name, url, commit, version;
+  std::string checkout;
+};
+
 struct Config {
-  std::string packageName, packageVersion, repositoryUrl, description;
+  std::string packageName, packageVersion, repositoryUrl, description,
+      packageKind;
   std::unordered_map<std::string, RegistryDependency> registryDependencies;
   std::string aflatVersion;
   std::vector<std::string> modules;
@@ -31,6 +37,7 @@ struct Config {
 
 Config getConfig(std::string content);
 Config loadConfig(const std::string &cfgFile, bool updateDeps = false,
-                  bool cleanDeps = false);
+                  bool cleanDeps = false,
+                  const PreloadedDependency *preloaded = nullptr);
 
 } // namespace cfg

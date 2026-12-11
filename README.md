@@ -278,10 +278,25 @@ aflatdb = { package = "aflatdb", version = "0.0.1" }
 
 AFlat selects the highest published version matching the requirement and the
 running compiler version, then checks out the commit recorded by the registry.
+Run `aflat versions <package>` to show registry package details and list
+published versions, their commits, AFlat requirements, and compatibility with
+your installed compiler.
 A dependency without a version selects the latest compatible release. Existing
 local source and Git dependencies continue to work. `aflat install` fetches
 configured dependencies; `aflat install <package> [version]` adds and fetches
-one. Use `--name` to choose its local module name.
+one. When no version is specified for a library, the selected release is saved
+as a caret requirement (for example, `^1.2.3`), allowing compatible updates.
+An explicit version or range is saved as provided. Packages containing
+`src/main.af` are built and installed as executables
+in `~/.aflat/bin` instead. AFlat adds that directory to existing `.bashrc` and
+`.zshrc` files; restart your shell or add it to your current `PATH` to use the
+command immediately. Use `--name` to choose the executable or local module
+name. `aflat install <package> [version] --src` copies the package into a new
+folder in the current directory, without installing it or retaining Git history.
+Packages can override source-based detection by setting `kind = "bin"` or
+`kind = "lib"` in `[package]`. Installing an executable builds the package and
+its dependencies with your user privileges; install binaries only from sources
+you trust.
 
 Run `aflat register` to provision and save a registry key, or `aflat login` to
 save an existing key. `aflat launch` registers a package, and `aflat publish`
