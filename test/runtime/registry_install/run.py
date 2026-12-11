@@ -29,11 +29,21 @@ with tempfile.TemporaryDirectory(prefix="aflat-registry-install-") as tmp:
             pass
 
         def do_GET(self):
-            if self.path.endswith("/versions"):
+            if self.path in ("/api/packages/missing", "/api/packages/missing/versions"):
+                self.send_response(404)
+                self.end_headers()
+                self.wfile.write(b'{"error":"package not found"}')
+                return
+            if self.path == "/api/packages/empty/versions":
+                body = []
+            elif self.path.endswith("/versions"):
                 body = [{"version": v, "aflatVersion": "*", "commit": commit}
                         for v in ("1.2.3", "2.0.0")]
+                body += [{"version": "10.0.0", "aflatVersion": "9999.0.0", "commit": commit}]
             else:
-                body = {"repositoryUrl": str(repo)}
+                body = {"id": "package-id", "name": "example",
+                        "repositoryUrl": str(repo), "description": "Example library",
+                        "ownerUserId": "library-owner"}
             self.send_response(200)
             self.end_headers()
             self.wfile.write(json.dumps(body).encode())
@@ -43,6 +53,25 @@ with tempfile.TemporaryDirectory(prefix="aflat-registry-install-") as tmp:
     thread.start()
     env = dict(os.environ, AFLAT_REGISTRY_URL=f"http://127.0.0.1:{server.server_port}")
     try:
+        listing = subprocess.run([str(compiler), "versions", "example"], cwd=root,
+                                 env=env, text=True, capture_output=True, check=True).stdout
+        assert "Package: example" in listing
+        assert "Description: Example library" in listing
+        assert f"Repository: {repo}" in listing
+        assert "Owner: library-owner" in listing and "Package ID: package-id" in listing
+        assert listing.count(f"Commit: {commit}") == 3
+        assert listing.index("10.0.0  incompatible") < listing.index("2.0.0  compatible")
+        assert listing.index("2.0.0  compatible") < listing.index("1.2.3  compatible")
+        empty = subprocess.run([str(compiler), "versions", "empty"], cwd=root,
+                               env=env, text=True, capture_output=True, check=True)
+        assert "No published versions" in empty.stdout
+        assert "Description: Example library" in empty.stdout
+        missing = subprocess.run([str(compiler), "versions", "missing"], cwd=root,
+                                 env=env, text=True, capture_output=True)
+        assert missing.returncode != 0 and "404" in missing.stderr
+        usage = subprocess.run([str(compiler), "versions"], cwd=root,
+                               env=env, text=True, capture_output=True)
+        assert usage.returncode != 0 and "Usage:" in usage.stderr
         for name, args, expected in (
             ("latest", [], '^2.0.0'),
             ("range", ['^1.0.0'], '^1.0.0'),

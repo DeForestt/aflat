@@ -118,6 +118,7 @@ void printUsage(const char *prog) {
       << "  register            Provision a registry key\n"
       << "  launch              Register a package\n"
       << "  publish             Publish a package version\n"
+      << "  versions <package>  List published registry versions\n"
       << "  install <package>   Install a package or add a library dependency\n"
       << "  readme [dir] [name] Generate README scaffolding\n"
       << "  docs <lib|file>     Show declarations (use --all for private)\n"

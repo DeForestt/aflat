@@ -1248,7 +1248,7 @@ int main(int argc, char *argv[]) try {
   std::string value = cli.command;
 
   if (value == "login" || value == "register" || value == "launch" ||
-      value == "publish")
+      value == "publish" || value == "versions")
     return registry::command(value, cli.args, cli.configFile);
   if (value == "make") {
     if (cli.args.empty() || cli.args.size() > 2) {

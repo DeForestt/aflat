@@ -290,6 +290,14 @@ TEST_CASE("CLI lsp command", "[cli]") {
   REQUIRE(opts.args.empty());
 }
 
+TEST_CASE("CLI accepts package version information command", "[cli]") {
+  const char *argv[] = {"aflat", "versions", "example"};
+  CommandLineOptions opts;
+  REQUIRE(parseCommandLine(3, (char **)argv, opts));
+  REQUIRE(opts.command == "versions");
+  REQUIRE(opts.args == std::vector<std::string>{"example"});
+}
+
 TEST_CASE("CLI docs shows declarations and resolves configured modules",
           "[cli][docs]") {
   namespace fs = std::filesystem;

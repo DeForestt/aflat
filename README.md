@@ -278,6 +278,9 @@ aflatdb = { package = "aflatdb", version = "0.0.1" }
 
 AFlat selects the highest published version matching the requirement and the
 running compiler version, then checks out the commit recorded by the registry.
+Run `aflat versions <package>` to show registry package details and list
+published versions, their commits, AFlat requirements, and compatibility with
+your installed compiler.
 A dependency without a version selects the latest compatible release. Existing
 local source and Git dependencies continue to work. `aflat install` fetches
 configured dependencies; `aflat install <package> [version]` adds and fetches

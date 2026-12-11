@@ -7,6 +7,8 @@ const char *compilerVersion();
 struct Release {
   std::string version, aflatVersion, commit;
 };
+void sortReleases(std::vector<Release> &releases);
+std::vector<Release> listReleases(const std::string &package);
 bool compatible(const std::string &version, const std::string &requirement);
 std::string installRequirement(const std::string &selectedVersion,
                                const std::string &requestedRequirement);

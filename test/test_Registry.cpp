@@ -13,6 +13,18 @@ TEST_CASE("Registry resolves the latest compatible published version",
   REQUIRE_THROWS(registry::selectRelease(releases, "9.0.0", "1.1.0"));
 }
 
+TEST_CASE("Registry releases sort by numeric version", "[Registry]") {
+  std::vector<registry::Release> releases = {{"1.2.0", "*", "a"},
+                                             {"1.10.0", "*", "b"},
+                                             {"bad", "*", "c"},
+                                             {"2.0.0", "*", "d"}};
+  registry::sortReleases(releases);
+  REQUIRE(releases[0].version == "2.0.0");
+  REQUIRE(releases[1].version == "1.10.0");
+  REQUIRE(releases[2].version == "1.2.0");
+  REQUIRE(releases[3].version == "bad");
+}
+
 TEST_CASE("Registry version requirements handle zero major and tilde",
           "[Registry]") {
   REQUIRE(registry::compatible("0.2.8", "^0.2.1"));
