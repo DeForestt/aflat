@@ -96,6 +96,71 @@ bool runConfig(cfg::Config &config, const std::string &libPath);
 
 namespace {
 
+int runInstallProcess(const std::vector<std::string> &args,
+                      const std::filesystem::path &directory = {}) {
+  pid_t pid = fork();
+  if (pid < 0)
+    throw std::runtime_error("Cannot start install process");
+  if (pid == 0) {
+    if (!directory.empty() && chdir(directory.c_str()) != 0)
+      _exit(127);
+    std::vector<char *> argv;
+    for (const auto &arg : args)
+      argv.push_back(const_cast<char *>(arg.c_str()));
+    argv.push_back(nullptr);
+    execvp(argv[0], argv.data());
+    _exit(127);
+  }
+  int status = 0;
+  while (waitpid(pid, &status, 0) < 0) {
+    if (errno != EINTR)
+      return 1;
+  }
+  return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
+}
+
+struct InstallCheckout {
+  std::filesystem::path path;
+  InstallCheckout() {
+    auto pattern =
+        (std::filesystem::temp_directory_path() / "aflat-install-XXXXXX")
+            .string();
+    std::vector<char> buffer(pattern.begin(), pattern.end());
+    buffer.push_back('\0');
+    char *created = mkdtemp(buffer.data());
+    if (!created)
+      throw std::runtime_error("Cannot create temporary checkout");
+    path = created;
+  }
+  ~InstallCheckout() {
+    std::error_code ec;
+    std::filesystem::remove_all(path, ec);
+  }
+};
+
+void ensureInstallPath(const std::filesystem::path &home) {
+  const std::string line = "export PATH=\"$HOME/.aflat/bin:$PATH\"";
+  const char *shell = std::getenv("SHELL");
+  const std::string active =
+      shell && std::string(shell).find("zsh") != std::string::npos ? ".zshrc"
+                                                                   : ".bashrc";
+  for (const char *filename : {".bashrc", ".zshrc"}) {
+    auto rc = home / filename;
+    if (!std::filesystem::exists(rc) && filename != active)
+      continue;
+    std::ifstream in(rc);
+    std::string content((std::istreambuf_iterator<char>(in)), {});
+    if (content.find(line) != std::string::npos)
+      continue;
+    std::ofstream out(rc, std::ios::app);
+    out << "\n" << line << "\n";
+    if (!out)
+      throw std::runtime_error("Cannot update " + rc.string());
+  }
+  std::cout << "Add $HOME/.aflat/bin to PATH in your current shell (or restart "
+               "it).\n";
+}
+
 bool timingEnabled() {
   static bool enabled = std::getenv("AFLAT_TIMING") != nullptr;
   return enabled;
@@ -1315,6 +1380,10 @@ int main(int argc, char *argv[]) try {
   }
   if (value == "install") {
     if (cli.args.empty()) {
+      if (cli.installSource) {
+        std::cerr << "--src requires a package\n";
+        return 1;
+      }
       cfg::loadConfig(cli.configFile, cli.updateDeps, cli.cleanDeps);
       return 0;
     }
@@ -1350,8 +1419,57 @@ int main(int argc, char *argv[]) try {
       std::cerr << "Invalid dependency value\n";
       return 1;
     }
-    if (!git)
-      registry::resolve(source, cli.args.size() == 2 ? cli.args[1] : "");
+    auto release = git ? registry::Resolved{}
+                       : registry::resolve(
+                             source, cli.args.size() == 2 ? cli.args[1] : "");
+    const std::string url = git ? source : release.url;
+    if (url.empty() || url.front() == '-' ||
+        (!git &&
+         (release.commit.size() < 7 || release.commit.size() > 64 ||
+          !std::all_of(release.commit.begin(), release.commit.end(),
+                       [](unsigned char c) { return std::isxdigit(c); }))))
+      throw std::runtime_error("Invalid package repository or commit");
+    InstallCheckout checkout;
+    auto repo = checkout.path / "repo";
+    if (runInstallProcess(
+            {"git", "clone", "--no-checkout", "--", url, repo.string()}) != 0 ||
+        runInstallProcess({"git", "-C", repo.string(), "checkout", "--detach",
+                           git ? "HEAD" : release.commit}) != 0)
+      throw std::runtime_error("Failed to fetch package " + name);
+    if (!std::filesystem::is_directory(repo / "src") ||
+        !std::filesystem::is_regular_file(repo / "aflat.cfg"))
+      throw std::runtime_error("Package " + name + " needs src/ and aflat.cfg");
+    if (cli.installSource) {
+      auto dest = std::filesystem::current_path() / name;
+      if (std::filesystem::exists(dest))
+        throw std::runtime_error("Destination already exists: " +
+                                 dest.string());
+      std::filesystem::remove_all(repo / ".git");
+      std::filesystem::copy(repo, dest,
+                            std::filesystem::copy_options::recursive);
+      std::cout << "Copied source to " << dest << "\n";
+      return 0;
+    }
+    if (std::filesystem::is_regular_file(repo / "src/main.af") ||
+        std::filesystem::is_directory(repo / "src/main")) {
+      const char *home = std::getenv("HOME");
+      if (!home || !*home)
+        throw std::runtime_error("HOME must be set to install binaries");
+      std::filesystem::create_directories(repo / "bin");
+      if (runInstallProcess(
+              {getExePath(), "build", "-o", "./bin/aflat-install"}, repo) !=
+              0 ||
+          !std::filesystem::is_regular_file(repo / "bin/aflat-install"))
+        throw std::runtime_error("Failed to build package " + name);
+      auto bin = std::filesystem::path(home) / ".aflat/bin";
+      std::filesystem::create_directories(bin);
+      std::filesystem::copy_file(
+          repo / "bin/aflat-install", bin / name,
+          std::filesystem::copy_options::overwrite_existing);
+      ensureInstallPath(home);
+      std::cout << "Installed " << name << " to " << (bin / name) << "\n";
+      return 0;
+    }
     std::ifstream in(cli.configFile);
     if (!in) {
       std::cerr << "Cannot open " << cli.configFile << "\n";

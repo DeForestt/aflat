@@ -281,7 +281,12 @@ running compiler version, then checks out the commit recorded by the registry.
 A dependency without a version selects the latest compatible release. Existing
 local source and Git dependencies continue to work. `aflat install` fetches
 configured dependencies; `aflat install <package> [version]` adds and fetches
-one. Use `--name` to choose its local module name.
+one. Packages containing `src/main.af` are built and installed as executables
+in `~/.aflat/bin` instead. AFlat adds that directory to existing `.bashrc` and
+`.zshrc` files; restart your shell or add it to your current `PATH` to use the
+command immediately. Use `--name` to choose the executable or local module
+name. `aflat install <package> [version] --src` copies the package into a new
+folder in the current directory, without installing it or retaining Git history.
 
 Run `aflat register` to provision and save a registry key, or `aflat login` to
 save an existing key. `aflat launch` registers a package, and `aflat publish`
