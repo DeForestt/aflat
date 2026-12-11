@@ -15,7 +15,8 @@ with tempfile.TemporaryDirectory(prefix="aflat-registry-install-") as tmp:
     repo = root / "library"
     (repo / "src").mkdir(parents=True)
     (repo / "src/mod.af").write_text("export fn value() -> int { return 1; };\n")
-    (repo / "aflat.cfg").write_text('[dependencies]\nlib = "./src/mod.af"\n')
+    (repo / "src/main.af").write_text("fn main() -> int { return 0; };\n")
+    (repo / "aflat.cfg").write_text('[package]\nkind = "lib"\n[dependencies]\nlib = "./src/mod.af"\n')
     def git(*args):
         return subprocess.check_output(["git", "-C", str(repo), *args], text=True).strip()
     git("init", "-q")
@@ -50,11 +51,14 @@ with tempfile.TemporaryDirectory(prefix="aflat-registry-install-") as tmp:
             project = root / name
             project.mkdir()
             (project / "aflat.cfg").write_text("[dependencies]\n")
+            trace = project / "git-trace"
+            env["GIT_TRACE"] = str(trace)
             subprocess.run([str(compiler), "install", "example", *args], cwd=project,
                            env=env, check=True)
             config = (project / "aflat.cfg").read_text()
             assert f'version = "{expected}"' in config, config
             assert (project / "src/example/mod.af").exists()
+            assert trace.read_text().count("built-in: git clone") == 1
         print("Registry library installs retain compatible and explicit requirements")
     finally:
         server.shutdown()

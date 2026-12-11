@@ -94,6 +94,35 @@ TEST_CASE("CLI installs executables and copies package source",
   const std::string shellText((std::istreambuf_iterator<char>(shell)), {});
   CHECK(shellText.find("$HOME/.aflat/bin:$PATH") != std::string::npos);
   CHECK_FALSE(execute(prefix + " --src"));
+
+  std::ofstream(root / "package/aflat.cfg")
+      << "[package]\nkind = \"lib\"\n[build]\nmain = main\n";
+  REQUIRE(execute("git -C \"" + package.string() + "\" add . && git -C \"" +
+                  package.string() +
+                  "\" -c user.name=test -c user.email=test@example.com commit "
+                  "-qm library"));
+  fs::create_directories(root / "library-project");
+  std::ofstream(root / "library-project/aflat.cfg") << "[dependencies]\n";
+  REQUIRE(execute("cd \"" + (root / "library-project").string() + "\" && \"" +
+                  compiler.string() + "\" install \"" + package.string() +
+                  "\""));
+  CHECK(fs::exists(root / "library-project/src/package/main.af"));
+  CHECK(fs::exists(root / "library-project/package.aflat.cfg"));
+
+  fs::rename(root / "package/src/main.af", root / "package/src/app.af");
+  std::ofstream(root / "package/aflat.cfg")
+      << "[package]\nkind = \"bin\"\n[build]\nmain = app\n";
+  REQUIRE(execute(
+      "git -C \"" + package.string() + "\" add -A && git -C \"" +
+      package.string() +
+      "\" -c user.name=test -c user.email=test@example.com commit -qm binary"));
+  const auto output = root / "install.out";
+  REQUIRE(execute(prefix + " > \"" + output.string() + "\" 2>&1"));
+  std::ifstream outputFile(output);
+  const std::string outputText((std::istreambuf_iterator<char>(outputFile)),
+                               {});
+  CHECK(outputText.find("Replaced existing package") != std::string::npos);
+  CHECK(outputText.find("Add $HOME/.aflat/bin to PATH") == std::string::npos);
   fs::remove_all(root);
 }
 

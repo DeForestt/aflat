@@ -39,7 +39,8 @@ bool safeName(const std::string &name) {
 } // namespace
 namespace cfg {
 
-Config loadConfig(const std::string &cfgFile, bool updateDeps, bool cleanDeps) {
+Config loadConfig(const std::string &cfgFile, bool updateDeps, bool cleanDeps,
+                  const PreloadedDependency *preloaded) {
   std::ifstream ifs(cfgFile);
   std::string content((std::istreambuf_iterator<char>(ifs)),
                       (std::istreambuf_iterator<char>()));
@@ -61,7 +62,11 @@ Config loadConfig(const std::string &cfgFile, bool updateDeps, bool cleanDeps) {
       }
       continue;
     }
-    auto release = registry::resolve(item.second.package, item.second.version);
+    bool reuse = preloaded && preloaded->name == name;
+    auto release =
+        reuse ? registry::Resolved{preloaded->url, preloaded->version,
+                                   preloaded->commit}
+              : registry::resolve(item.second.package, item.second.version);
     if (release.url.empty() || release.url.front() == '-' ||
         release.commit.size() < 7 || release.commit.size() > 64 ||
         !std::all_of(release.commit.begin(), release.commit.end(),
@@ -80,22 +85,25 @@ Config loadConfig(const std::string &cfgFile, bool updateDeps, bool cleanDeps) {
           "Refusing to overwrite existing dependency files for " + name);
     auto baseTmp = std::filesystem::path(".aflat/tmp/git");
     std::filesystem::create_directories(baseTmp);
-    auto tmpDir = baseTmp / (name + "-" + std::to_string(getpid()));
-    if (std::filesystem::exists(tmpDir))
+    auto tmpDir = reuse ? std::filesystem::path(preloaded->checkout)
+                        : baseTmp / (name + "-" + std::to_string(getpid()));
+    if (!reuse && std::filesystem::exists(tmpDir))
       throw std::runtime_error("Temporary dependency path already exists: " +
                                tmpDir.string());
-    if (runGit({"clone", "--no-checkout", "--", release.url,
-                tmpDir.string()}) != 0 ||
-        runGit({"-C", tmpDir.string(), "checkout", "--detach",
-                release.commit}) != 0) {
-      std::filesystem::remove_all(tmpDir);
+    if (!reuse && (runGit({"clone", "--no-checkout", "--", release.url,
+                           tmpDir.string()}) != 0 ||
+                   runGit({"-C", tmpDir.string(), "checkout", "--detach",
+                           release.commit}) != 0)) {
+      if (!reuse)
+        std::filesystem::remove_all(tmpDir);
       throw std::runtime_error("Failed to fetch published commit for " + name);
     }
     auto source = tmpDir / "src";
     auto depCfg = tmpDir / "aflat.cfg";
     if (!std::filesystem::is_directory(source) ||
         !std::filesystem::is_regular_file(depCfg)) {
-      std::filesystem::remove_all(tmpDir);
+      if (!reuse)
+        std::filesystem::remove_all(tmpDir);
       throw std::runtime_error("Package " + name + " needs src/ and aflat.cfg");
     }
     std::filesystem::remove_all(srcPath);
@@ -104,7 +112,8 @@ Config loadConfig(const std::string &cfgFile, bool updateDeps, bool cleanDeps) {
                           std::filesystem::copy_options::recursive);
     std::filesystem::copy_file(
         depCfg, cfgPath, std::filesystem::copy_options::overwrite_existing);
-    std::filesystem::remove_all(tmpDir);
+    if (!reuse)
+      std::filesystem::remove_all(tmpDir);
     std::filesystem::create_directories(marker.parent_path());
     std::ofstream out(marker);
     out << release.url << " " << release.commit << "\n";
@@ -117,7 +126,8 @@ Config loadConfig(const std::string &cfgFile, bool updateDeps, bool cleanDeps) {
   for (const auto &dep : config.dependencies) {
     const auto &name = dep.first;
     const auto &url = dep.second;
-    if (url.size() >= 4 && url.substr(url.size() - 4) == ".git") {
+    if ((preloaded && preloaded->name == name) ||
+        (url.size() >= 4 && url.substr(url.size() - 4) == ".git")) {
       auto cfgPath = "./" + name + ".aflat.cfg";
       auto srcPath = "./src/" + name;
 
@@ -135,13 +145,16 @@ Config loadConfig(const std::string &cfgFile, bool updateDeps, bool cleanDeps) {
 
         auto baseTmp = std::filesystem::path(".aflat/tmp/git");
         std::filesystem::create_directories(baseTmp);
+        bool reuse = preloaded && preloaded->name == name;
         auto tmpDir =
-            baseTmp / (name + "-" + std::to_string(std::time(nullptr)));
+            reuse ? std::filesystem::path(preloaded->checkout)
+                  : baseTmp / (name + "-" + std::to_string(std::time(nullptr)));
 
         std::string cmd = "git clone --depth 1 " + url + " " + tmpDir.string();
-        if (system(cmd.c_str()) != 0) {
+        if (!reuse && system(cmd.c_str()) != 0) {
           std::cerr << "Failed to clone " << url << std::endl;
-          std::filesystem::remove_all(tmpDir);
+          if (!reuse)
+            std::filesystem::remove_all(tmpDir);
           continue;
         }
 
@@ -149,7 +162,8 @@ Config loadConfig(const std::string &cfgFile, bool updateDeps, bool cleanDeps) {
         if (!std::filesystem::exists(srcDir)) {
           std::cerr << "Dependency " << name << " missing src/ directory"
                     << std::endl;
-          std::filesystem::remove_all(tmpDir);
+          if (!reuse)
+            std::filesystem::remove_all(tmpDir);
           continue;
         }
 
@@ -169,7 +183,8 @@ Config loadConfig(const std::string &cfgFile, bool updateDeps, bool cleanDeps) {
                     << std::endl;
         }
 
-        std::filesystem::remove_all(tmpDir);
+        if (!reuse)
+          std::filesystem::remove_all(tmpDir);
       }
     }
   }

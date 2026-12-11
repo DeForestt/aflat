@@ -290,6 +290,10 @@ in `~/.aflat/bin` instead. AFlat adds that directory to existing `.bashrc` and
 command immediately. Use `--name` to choose the executable or local module
 name. `aflat install <package> [version] --src` copies the package into a new
 folder in the current directory, without installing it or retaining Git history.
+Packages can override source-based detection by setting `kind = "bin"` or
+`kind = "lib"` in `[package]`. Installing an executable builds the package and
+its dependencies with your user privileges; install binaries only from sources
+you trust.
 
 Run `aflat register` to provision and save a registry key, or `aflat login` to
 save an existing key. `aflat launch` registers a package, and `aflat publish`

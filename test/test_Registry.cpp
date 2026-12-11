@@ -53,6 +53,14 @@ TEST_CASE("Config distinguishes registry, local, and Git dependencies",
   REQUIRE(config.modules.size() == 1);
 }
 
+TEST_CASE("Package kind accepts binary and library declarations", "[Configs]") {
+  REQUIRE(cfg::getConfig("[package]\nkind = \"bin\"\n").packageKind == "bin");
+  REQUIRE(cfg::getConfig("[package]\nkind = \"lib\"\n").packageKind == "lib");
+  REQUIRE(
+      cfg::getConfig("[package]\nname = \"example\"\n").packageKind.empty());
+  REQUIRE_THROWS(cfg::getConfig("[package]\nkind = \"other\"\n"));
+}
+
 TEST_CASE("Registry config handles TOML comments and rejects malformed tables",
           "[Registry]") {
   auto config = cfg::getConfig(

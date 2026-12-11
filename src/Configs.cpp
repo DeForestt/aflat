@@ -75,7 +75,11 @@ cfg::Config cfg::getConfig(std::string content) {
           config.repositoryUrl = value;
         else if (lowerKey == "description")
           config.description = value;
-        else if (lowerKey == "aflatversion" || lowerKey == "aflat-version")
+        else if (lowerKey == "kind") {
+          if (value != "bin" && value != "lib")
+            throw std::runtime_error("Package kind must be 'bin' or 'lib'");
+          config.packageKind = value;
+        } else if (lowerKey == "aflatversion" || lowerKey == "aflat-version")
           config.aflatVersion = value;
       } else if (section == "build") {
         if (lowerKey == "output") {

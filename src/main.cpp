@@ -140,6 +140,7 @@ struct InstallCheckout {
 
 void ensureInstallPath(const std::filesystem::path &home) {
   const std::string line = "export PATH=\"$HOME/.aflat/bin:$PATH\"";
+  bool changed = false;
   const char *shell = std::getenv("SHELL");
   const std::string active =
       shell && std::string(shell).find("zsh") != std::string::npos ? ".zshrc"
@@ -156,9 +157,12 @@ void ensureInstallPath(const std::filesystem::path &home) {
     out << "\n" << line << "\n";
     if (!out)
       throw std::runtime_error("Cannot update " + rc.string());
+    changed = true;
   }
-  std::cout << "Add $HOME/.aflat/bin to PATH in your current shell (or restart "
-               "it).\n";
+  if (changed)
+    std::cout
+        << "Add $HOME/.aflat/bin to PATH in your current shell (or restart "
+           "it).\n";
 }
 
 bool timingEnabled() {
@@ -1450,8 +1454,15 @@ int main(int argc, char *argv[]) try {
       std::cout << "Copied source to " << dest << "\n";
       return 0;
     }
-    if (std::filesystem::is_regular_file(repo / "src/main.af") ||
-        std::filesystem::is_directory(repo / "src/main")) {
+    std::ifstream packageConfigFile(repo / "aflat.cfg");
+    std::string packageContent(
+        (std::istreambuf_iterator<char>(packageConfigFile)), {});
+    auto packageConfig = cfg::getConfig(packageContent);
+    bool hasMain = std::filesystem::is_regular_file(repo / "src/main.af") ||
+                   std::filesystem::is_directory(repo / "src/main");
+    bool binary = packageConfig.packageKind == "bin" ||
+                  (packageConfig.packageKind.empty() && hasMain);
+    if (binary) {
       const char *home = std::getenv("HOME");
       if (!home || !*home)
         throw std::runtime_error("HOME must be set to install binaries");
@@ -1463,11 +1474,13 @@ int main(int argc, char *argv[]) try {
         throw std::runtime_error("Failed to build package " + name);
       auto bin = std::filesystem::path(home) / ".aflat/bin";
       std::filesystem::create_directories(bin);
+      bool replacing = std::filesystem::exists(bin / name);
       std::filesystem::copy_file(
           repo / "bin/aflat-install", bin / name,
           std::filesystem::copy_options::overwrite_existing);
       ensureInstallPath(home);
-      std::cout << "Installed " << name << " to " << (bin / name) << "\n";
+      std::cout << (replacing ? "Replaced existing " : "Installed ") << name
+                << " at " << (bin / name) << "\n";
       return 0;
     }
     std::ifstream in(cli.configFile);
@@ -1508,7 +1521,9 @@ int main(int argc, char *argv[]) try {
     out.close();
     if (!out)
       throw std::runtime_error("Cannot write " + cli.configFile);
-    cfg::loadConfig(cli.configFile, cli.updateDeps, cli.cleanDeps);
+    cfg::PreloadedDependency preloaded{name, url, release.commit,
+                                       release.version, repo.string()};
+    cfg::loadConfig(cli.configFile, cli.updateDeps, cli.cleanDeps, &preloaded);
     return 0;
   }
   if (value == "readme") {
