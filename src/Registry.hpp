@@ -8,6 +8,8 @@ struct Release {
   std::string version, aflatVersion, commit;
 };
 bool compatible(const std::string &version, const std::string &requirement);
+std::string installRequirement(const std::string &selectedVersion,
+                               const std::string &requestedRequirement);
 Release selectRelease(const std::vector<Release> &releases,
                       const std::string &requirement,
                       const std::string &compilerVersion);

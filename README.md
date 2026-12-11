@@ -281,7 +281,10 @@ running compiler version, then checks out the commit recorded by the registry.
 A dependency without a version selects the latest compatible release. Existing
 local source and Git dependencies continue to work. `aflat install` fetches
 configured dependencies; `aflat install <package> [version]` adds and fetches
-one. Packages containing `src/main.af` are built and installed as executables
+one. When no version is specified for a library, the selected release is saved
+as a caret requirement (for example, `^1.2.3`), allowing compatible updates.
+An explicit version or range is saved as provided. Packages containing
+`src/main.af` are built and installed as executables
 in `~/.aflat/bin` instead. AFlat adds that directory to existing `.bashrc` and
 `.zshrc` files; restart your shell or add it to your current `PATH` to use the
 command immediately. Use `--name` to choose the executable or local module

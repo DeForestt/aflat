@@ -191,6 +191,13 @@ std::string gitValue(const std::string &cmd) {
 } // namespace
 const char *compilerVersion() { return AFLAT_VERSION; }
 
+std::string installRequirement(const std::string &selectedVersion,
+                               const std::string &requestedRequirement) {
+  parseVersion(selectedVersion);
+  return requestedRequirement.empty() ? "^" + selectedVersion
+                                      : requestedRequirement;
+}
+
 bool compatible(const std::string &version, const std::string &requirement) {
   auto v = parseVersion(version);
   if (requirement.empty() || requirement == "*")

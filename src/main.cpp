@@ -1483,8 +1483,10 @@ int main(int argc, char *argv[]) try {
       return 1;
     }
     std::string entry = name + " = ";
-    if (cli.args.size() == 2 && !git)
-      entry += "{ package = \"" + source + "\", version = \"" + cli.args[1] +
+    if (!git)
+      entry += "{ package = \"" + source + "\", version = \"" +
+               registry::installRequirement(
+                   release.version, cli.args.size() == 2 ? cli.args[1] : "") +
                "\" }\n";
     else
       entry += "\"" + source + "\"\n";

@@ -23,6 +23,19 @@ TEST_CASE("Registry version requirements handle zero major and tilde",
   REQUIRE_THROWS(registry::compatible("01.0.0", "*"));
 }
 
+TEST_CASE("Registry install requirements preserve compatible release bounds",
+          "[Registry]") {
+  auto requirement = registry::installRequirement("1.2.3", "");
+  REQUIRE(requirement == "^1.2.3");
+  REQUIRE(registry::compatible("1.9.0", requirement));
+  REQUIRE_FALSE(registry::compatible("2.0.0", requirement));
+  REQUIRE_FALSE(registry::compatible("1.2.2", requirement));
+  REQUIRE(registry::installRequirement("1.2.3", "~1.2.0") == "~1.2.0");
+  REQUIRE(registry::installRequirement("1.2.3", "1.2.3") == "1.2.3");
+  REQUIRE(registry::installRequirement("0.2.3", "") == "^0.2.3");
+  REQUIRE_FALSE(registry::compatible("0.3.0", "^0.2.3"));
+}
+
 TEST_CASE("Config distinguishes registry, local, and Git dependencies",
           "[Registry]") {
   auto config = cfg::getConfig(
