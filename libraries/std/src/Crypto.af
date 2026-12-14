@@ -206,3 +206,1125 @@ export fn uuid_v4() -> uni_string! {
   af_free(buffer);
   return res.accept(uuid);
 };
+
+// ---------------------------------------------------------------------------
+// TLS-oriented primitives.
+//
+// The additions below work on raw byte vectors rather than hex strings so
+// they can compose: HMAC is built on the two digests, HKDF on HMAC, and the
+// TLS record layer will be built on X25519 and ChaCha20-Poly1305. The
+// existing sha_256 / uuid_v4 surface is unchanged.
+// ---------------------------------------------------------------------------
+
+fn rotate_right_64(const u64 value, const i32 count) -> u64 {
+  return (value >> count) | (value << (64 - count));
+};
+
+// Compose a u64 from two u32 halves. Used for constants whose full 64-bit
+// value cannot be written as a single decimal literal.
+fn u64_from_halves(const u32 hi, const u32 lo) -> u64 {
+  return ((hi as wrap u64) << 32) | (lo as wrap u64);
+};
+
+// SHA-512 round constants: fractional parts of the cube roots of the first 80 primes.
+fn sha_512_constants() -> local vector::<u64> {
+  const let values = vector::<u64>();
+  values.push_back(u64_from_halves(1116352408 as wrap u32, 3609767458 as wrap u32));
+  values.push_back(u64_from_halves(1899447441 as wrap u32, 602891725 as wrap u32));
+  values.push_back(u64_from_halves(3049323471 as wrap u32, 3964484399 as wrap u32));
+  values.push_back(u64_from_halves(3921009573 as wrap u32, 2173295548 as wrap u32));
+  values.push_back(u64_from_halves(961987163 as wrap u32, 4081628472 as wrap u32));
+  values.push_back(u64_from_halves(1508970993 as wrap u32, 3053834265 as wrap u32));
+  values.push_back(u64_from_halves(2453635748 as wrap u32, 2937671579 as wrap u32));
+  values.push_back(u64_from_halves(2870763221 as wrap u32, 3664609560 as wrap u32));
+  values.push_back(u64_from_halves(3624381080 as wrap u32, 2734883394 as wrap u32));
+  values.push_back(u64_from_halves(310598401 as wrap u32, 1164996542 as wrap u32));
+  values.push_back(u64_from_halves(607225278 as wrap u32, 1323610764 as wrap u32));
+  values.push_back(u64_from_halves(1426881987 as wrap u32, 3590304994 as wrap u32));
+  values.push_back(u64_from_halves(1925078388 as wrap u32, 4068182383 as wrap u32));
+  values.push_back(u64_from_halves(2162078206 as wrap u32, 991336113 as wrap u32));
+  values.push_back(u64_from_halves(2614888103 as wrap u32, 633803317 as wrap u32));
+  values.push_back(u64_from_halves(3248222580 as wrap u32, 3479774868 as wrap u32));
+  values.push_back(u64_from_halves(3835390401 as wrap u32, 2666613458 as wrap u32));
+  values.push_back(u64_from_halves(4022224774 as wrap u32, 944711139 as wrap u32));
+  values.push_back(u64_from_halves(264347078 as wrap u32, 2341262773 as wrap u32));
+  values.push_back(u64_from_halves(604807628 as wrap u32, 2007800933 as wrap u32));
+  values.push_back(u64_from_halves(770255983 as wrap u32, 1495990901 as wrap u32));
+  values.push_back(u64_from_halves(1249150122 as wrap u32, 1856431235 as wrap u32));
+  values.push_back(u64_from_halves(1555081692 as wrap u32, 3175218132 as wrap u32));
+  values.push_back(u64_from_halves(1996064986 as wrap u32, 2198950837 as wrap u32));
+  values.push_back(u64_from_halves(2554220882 as wrap u32, 3999719339 as wrap u32));
+  values.push_back(u64_from_halves(2821834349 as wrap u32, 766784016 as wrap u32));
+  values.push_back(u64_from_halves(2952996808 as wrap u32, 2566594879 as wrap u32));
+  values.push_back(u64_from_halves(3210313671 as wrap u32, 3203337956 as wrap u32));
+  values.push_back(u64_from_halves(3336571891 as wrap u32, 1034457026 as wrap u32));
+  values.push_back(u64_from_halves(3584528711 as wrap u32, 2466948901 as wrap u32));
+  values.push_back(u64_from_halves(113926993 as wrap u32, 3758326383 as wrap u32));
+  values.push_back(u64_from_halves(338241895 as wrap u32, 168717936 as wrap u32));
+  values.push_back(u64_from_halves(666307205 as wrap u32, 1188179964 as wrap u32));
+  values.push_back(u64_from_halves(773529912 as wrap u32, 1546045734 as wrap u32));
+  values.push_back(u64_from_halves(1294757372 as wrap u32, 1522805485 as wrap u32));
+  values.push_back(u64_from_halves(1396182291 as wrap u32, 2643833823 as wrap u32));
+  values.push_back(u64_from_halves(1695183700 as wrap u32, 2343527390 as wrap u32));
+  values.push_back(u64_from_halves(1986661051 as wrap u32, 1014477480 as wrap u32));
+  values.push_back(u64_from_halves(2177026350 as wrap u32, 1206759142 as wrap u32));
+  values.push_back(u64_from_halves(2456956037 as wrap u32, 344077627 as wrap u32));
+  values.push_back(u64_from_halves(2730485921 as wrap u32, 1290863460 as wrap u32));
+  values.push_back(u64_from_halves(2820302411 as wrap u32, 3158454273 as wrap u32));
+  values.push_back(u64_from_halves(3259730800 as wrap u32, 3505952657 as wrap u32));
+  values.push_back(u64_from_halves(3345764771 as wrap u32, 106217008 as wrap u32));
+  values.push_back(u64_from_halves(3516065817 as wrap u32, 3606008344 as wrap u32));
+  values.push_back(u64_from_halves(3600352804 as wrap u32, 1432725776 as wrap u32));
+  values.push_back(u64_from_halves(4094571909 as wrap u32, 1467031594 as wrap u32));
+  values.push_back(u64_from_halves(275423344 as wrap u32, 851169720 as wrap u32));
+  values.push_back(u64_from_halves(430227734 as wrap u32, 3100823752 as wrap u32));
+  values.push_back(u64_from_halves(506948616 as wrap u32, 1363258195 as wrap u32));
+  values.push_back(u64_from_halves(659060556 as wrap u32, 3750685593 as wrap u32));
+  values.push_back(u64_from_halves(883997877 as wrap u32, 3785050280 as wrap u32));
+  values.push_back(u64_from_halves(958139571 as wrap u32, 3318307427 as wrap u32));
+  values.push_back(u64_from_halves(1322822218 as wrap u32, 3812723403 as wrap u32));
+  values.push_back(u64_from_halves(1537002063 as wrap u32, 2003034995 as wrap u32));
+  values.push_back(u64_from_halves(1747873779 as wrap u32, 3602036899 as wrap u32));
+  values.push_back(u64_from_halves(1955562222 as wrap u32, 1575990012 as wrap u32));
+  values.push_back(u64_from_halves(2024104815 as wrap u32, 1125592928 as wrap u32));
+  values.push_back(u64_from_halves(2227730452 as wrap u32, 2716904306 as wrap u32));
+  values.push_back(u64_from_halves(2361852424 as wrap u32, 442776044 as wrap u32));
+  values.push_back(u64_from_halves(2428436474 as wrap u32, 593698344 as wrap u32));
+  values.push_back(u64_from_halves(2756734187 as wrap u32, 3733110249 as wrap u32));
+  values.push_back(u64_from_halves(3204031479 as wrap u32, 2999351573 as wrap u32));
+  values.push_back(u64_from_halves(3329325298 as wrap u32, 3815920427 as wrap u32));
+  values.push_back(u64_from_halves(3391569614 as wrap u32, 3928383900 as wrap u32));
+  values.push_back(u64_from_halves(3515267271 as wrap u32, 566280711 as wrap u32));
+  values.push_back(u64_from_halves(3940187606 as wrap u32, 3454069534 as wrap u32));
+  values.push_back(u64_from_halves(4118630271 as wrap u32, 4000239992 as wrap u32));
+  values.push_back(u64_from_halves(116418474 as wrap u32, 1914138554 as wrap u32));
+  values.push_back(u64_from_halves(174292421 as wrap u32, 2731055270 as wrap u32));
+  values.push_back(u64_from_halves(289380356 as wrap u32, 3203993006 as wrap u32));
+  values.push_back(u64_from_halves(460393269 as wrap u32, 320620315 as wrap u32));
+  values.push_back(u64_from_halves(685471733 as wrap u32, 587496836 as wrap u32));
+  values.push_back(u64_from_halves(852142971 as wrap u32, 1086792851 as wrap u32));
+  values.push_back(u64_from_halves(1017036298 as wrap u32, 365543100 as wrap u32));
+  values.push_back(u64_from_halves(1126000580 as wrap u32, 2618297676 as wrap u32));
+  values.push_back(u64_from_halves(1288033470 as wrap u32, 3409855158 as wrap u32));
+  values.push_back(u64_from_halves(1501505948 as wrap u32, 4234509866 as wrap u32));
+  values.push_back(u64_from_halves(1607167915 as wrap u32, 987167468 as wrap u32));
+  values.push_back(u64_from_halves(1816402316 as wrap u32, 1246189591 as wrap u32));
+  return values;
+};
+
+// SHA-512 initial state: fractional parts of the square roots of the first 8 primes.
+fn sha_512_initial() -> local vector::<u64> {
+  const let values = vector::<u64>();
+  values.push_back(u64_from_halves(1779033703 as wrap u32, 4089235720 as wrap u32));
+  values.push_back(u64_from_halves(3144134277 as wrap u32, 2227873595 as wrap u32));
+  values.push_back(u64_from_halves(1013904242 as wrap u32, 4271175723 as wrap u32));
+  values.push_back(u64_from_halves(2773480762 as wrap u32, 1595750129 as wrap u32));
+  values.push_back(u64_from_halves(1359893119 as wrap u32, 2917565137 as wrap u32));
+  values.push_back(u64_from_halves(2600822924 as wrap u32, 725511199 as wrap u32));
+  values.push_back(u64_from_halves(528734635 as wrap u32, 4215389547 as wrap u32));
+  values.push_back(u64_from_halves(1541459225 as wrap u32, 327033209 as wrap u32));
+  return values;
+};
+
+// SHA-384 initial state: fractional parts of the square roots of the 9th through 16th primes.
+fn sha_384_initial() -> local vector::<u64> {
+  const let values = vector::<u64>();
+  values.push_back(u64_from_halves(3418070365 as wrap u32, 3238371032 as wrap u32));
+  values.push_back(u64_from_halves(1654270250 as wrap u32, 914150663 as wrap u32));
+  values.push_back(u64_from_halves(2438529370 as wrap u32, 812702999 as wrap u32));
+  values.push_back(u64_from_halves(355462360 as wrap u32, 4144912697 as wrap u32));
+  values.push_back(u64_from_halves(1731405415 as wrap u32, 4290775857 as wrap u32));
+  values.push_back(u64_from_halves(2394180231 as wrap u32, 1750603025 as wrap u32));
+  values.push_back(u64_from_halves(3675008525 as wrap u32, 1694076839 as wrap u32));
+  values.push_back(u64_from_halves(1203062813 as wrap u32, 3204075428 as wrap u32));
+  return values;
+};
+fn sha_512_pad(const vector::<byte> input) -> local vector::<byte> {
+  const let padded = vector::<byte>();
+  for mutable usize i = 0; i < input.count(); i = i + 1 {
+    padded.push_back(input.get(i).unwrap());
+  };
+  const let bit_length = (input.count() as wrap u64) * 8;
+  padded.push_back(128 as wrap byte);
+  while padded.count() % 128 != 112 {
+    padded.push_back(0 as wrap byte);
+  };
+  // 128-bit big-endian bit length; the high half is zero for any input
+  // this implementation will see.
+  for mutable i32 i = 0; i < 8; i = i + 1 {
+    padded.push_back(0 as wrap byte);
+  };
+  for mutable i32 shift = 56; shift >= 0; shift = shift - 8 {
+    padded.push_back(((bit_length >> shift) & 255) as wrap byte);
+  };
+  return padded;
+};
+
+fn sha_512_schedule(const vector::<byte> padded, const usize offset) -> local vector::<u64> {
+  const let words = vector::<u64>();
+  for mutable usize i = 0; i < 16; i = i + 1 {
+    const let pos = offset + i * 8;
+    mutable u64 word = 0;
+    for mutable usize j = 0; j < 8; j = j + 1 {
+      word = (word << 8) | (padded.get(pos + j).unwrap() as wrap u64);
+    };
+    words.push_back(word);
+  };
+  for mutable usize i = 16; i < 80; i = i + 1 {
+    const let x = words.get(i - 15).unwrap();
+    const let y = words.get(i - 2).unwrap();
+    const let s0 = rotate_right_64(x, 1) ^ rotate_right_64(x, 8) ^ (x >> 7);
+    const let s1 = rotate_right_64(y, 19) ^ rotate_right_64(y, 61) ^ (y >> 6);
+    const let prev7 = words.get(i - 7).unwrap();
+    const let prev16 = words.get(i - 16).unwrap();
+    const let sum = s1 + prev7 + s0 + prev16;
+    words.push_back(sum);
+  };
+  return words;
+};
+
+fn sha_512_compress(const vector::<u64> state, const vector::<u64> words, const vector::<u64> constants) -> local vector::<u64> {
+  mutable let a = state.get(0).unwrap();
+  mutable let b = state.get(1).unwrap();
+  mutable let c = state.get(2).unwrap();
+  mutable let d = state.get(3).unwrap();
+  mutable let e = state.get(4).unwrap();
+  mutable let f = state.get(5).unwrap();
+  mutable let g = state.get(6).unwrap();
+  mutable let h = state.get(7).unwrap();
+  for mutable usize i = 0; i < 80; i = i + 1 {
+    const let s1 = rotate_right_64(e, 14) ^ rotate_right_64(e, 18) ^ rotate_right_64(e, 41);
+    const let choice = (e & f) ^ ((e ^ (-1 as wrap u64)) & g);
+    const let temp1 = h + s1 + choice + constants.get(i).unwrap() + words.get(i).unwrap();
+    const let s0 = rotate_right_64(a, 28) ^ rotate_right_64(a, 34) ^ rotate_right_64(a, 39);
+    const let majority = (a & b) ^ (a & c) ^ (b & c);
+    const let temp2 = s0 + majority;
+    h = g;
+    g = f;
+    f = e;
+    e = d + temp1;
+    d = c;
+    c = b;
+    b = a;
+    a = temp1 + temp2;
+  };
+  const let working = vector::<u64>();
+  working.push_back(a); working.push_back(b); working.push_back(c); working.push_back(d);
+  working.push_back(e); working.push_back(f); working.push_back(g); working.push_back(h);
+  return working;
+};
+
+// Shared engine for SHA-512 and SHA-384: same padding, schedule and
+// compression; only the initial state and the output length differ.
+fn sha_512_run(const vector::<byte> input, const vector::<u64> initial, const usize out_bytes) -> local vector::<byte> {
+  const let padded = sha_512_pad(input);
+  const let constants = sha_512_constants();
+  const let state = vector::<u64>();
+  for mutable usize i = 0; i < 8; i = i + 1 {
+    state.push_back(initial.get(i).unwrap());
+  };
+  for mutable usize offset = 0; offset < padded.count(); offset = offset + 128 {
+    const let words = sha_512_schedule(padded, offset);
+    const let working = sha_512_compress(state, words, constants);
+    for mutable usize i = 0; i < 8; i = i + 1 {
+      state.set(i, state.get(i).unwrap() + working.get(i).unwrap()).unwrap();
+    };
+  };
+  const let digest = vector::<byte>();
+  for mutable usize i = 0; i < out_bytes / 8; i = i + 1 {
+    const let word = state.get(i).unwrap();
+    for mutable i32 shift = 56; shift >= 0; shift = shift - 8 {
+      digest.push_back(((word >> shift) & 255) as wrap byte);
+    };
+  };
+  return digest;
+};
+
+export fn sha_512_digest(const vector::<byte> input) -> local vector::<byte> {
+  return sha_512_run(input, sha_512_initial(), 64);
+};
+
+export fn sha_384_digest(const vector::<byte> input) -> local vector::<byte> {
+  return sha_512_run(input, sha_384_initial(), 48);
+};
+
+fn sha_256_pad_bytes(const vector::<byte> input) -> local vector::<byte> {
+  const let padded = vector::<byte>();
+  for mutable usize i = 0; i < input.count(); i = i + 1 {
+    padded.push_back(input.get(i).unwrap());
+  };
+  const let bit_length = (input.count() as wrap u64) * 8;
+  padded.push_back(128 as wrap byte);
+  while padded.count() % 64 != 56 {
+    padded.push_back(0 as wrap byte);
+  };
+  for mutable i32 shift = 56; shift >= 0; shift = shift - 8 {
+    padded.push_back(((bit_length >> shift) & 255) as wrap byte);
+  };
+  return padded;
+};
+
+// Raw-byte SHA-256 over a byte vector, reusing the block machinery above.
+// The public sha_256 keeps its uni_string-in / hex-out shape; this is the
+// composable form HMAC and HKDF need.
+export fn sha_256_digest(const vector::<byte> input) -> local vector::<byte> {
+  const let padded = sha_256_pad_bytes(input);
+  const let state = [
+    1779033703 as wrap u32, 3144134277 as wrap u32,
+    1013904242 as wrap u32, 2773480762 as wrap u32,
+    1359893119 as wrap u32, 2600822924 as wrap u32,
+    528734635 as wrap u32, 1541459225 as wrap u32,
+  ];
+  for mutable usize offset = 0; offset < padded.count(); offset = offset + 64 {
+    const let words = sha_256_schedule(padded, offset);
+    const let working = sha_256_compress(state, words);
+    for mutable usize i = 0; i < 8; i = i + 1 {
+      const let sum = (state.get(i).unwrap() as wrap usize) + (working.get(i).unwrap() as wrap usize);
+      state.set(i, sum as wrap u32).unwrap();
+    };
+  };
+  const let digest = vector::<byte>();
+  for mutable usize i = 0; i < 8; i = i + 1 {
+    const let word = state.get(i).unwrap();
+    for mutable i32 shift = 24; shift >= 0; shift = shift - 8 {
+      digest.push_back(((word >> shift) & 255) as wrap byte);
+    };
+  };
+  return digest;
+};
+
+fn hash_digest(const vector::<byte> input, const bool use_512) -> local vector::<byte> {
+  if use_512 {
+    return sha_512_digest(input);
+  };
+  return sha_256_digest(input);
+};
+
+fn hmac_impl(const vector::<byte> key, const vector::<byte> message, const bool use_512) -> local vector::<byte> {
+  mutable usize block_size = 64;
+  if use_512 {
+    block_size = 128;
+  };
+  const let key_block = vector::<byte>();
+  if key.count() > block_size {
+    const let hashed = hash_digest(key, use_512);
+    for mutable usize i = 0; i < hashed.count(); i = i + 1 {
+      key_block.push_back(hashed.get(i).unwrap());
+    };
+  } else {
+    for mutable usize i = 0; i < key.count(); i = i + 1 {
+      key_block.push_back(key.get(i).unwrap());
+    };
+  };
+  while key_block.count() < block_size {
+    key_block.push_back(0 as wrap byte);
+  };
+  const let inner = vector::<byte>();
+  for mutable usize i = 0; i < block_size; i = i + 1 {
+    inner.push_back(key_block.get(i).unwrap() ^ (54 as wrap byte));
+  };
+  for mutable usize i = 0; i < message.count(); i = i + 1 {
+    inner.push_back(message.get(i).unwrap());
+  };
+  const let inner_hash = hash_digest(inner, use_512);
+  const let outer = vector::<byte>();
+  for mutable usize i = 0; i < block_size; i = i + 1 {
+    outer.push_back(key_block.get(i).unwrap() ^ (92 as wrap byte));
+  };
+  for mutable usize i = 0; i < inner_hash.count(); i = i + 1 {
+    outer.push_back(inner_hash.get(i).unwrap());
+  };
+  return hash_digest(outer, use_512);
+};
+
+export fn hmac_sha_256(const vector::<byte> key, const vector::<byte> message) -> local vector::<byte> {
+  return hmac_impl(key, message, false);
+};
+
+export fn hmac_sha_512(const vector::<byte> key, const vector::<byte> message) -> local vector::<byte> {
+  return hmac_impl(key, message, true);
+};
+
+fn hkdf_impl(const vector::<byte> salt, const vector::<byte> ikm, const vector::<byte> info, const usize length, const bool use_512) -> vector::<byte>! {
+  mutable usize hash_len = 32;
+  if use_512 {
+    hash_len = 64;
+  };
+  if length > 255 * hash_len {
+    return res.reject::<vector::<byte>>(new Error("HKDF output length exceeds the maximum"));
+  };
+  const let extract_salt = vector::<byte>();
+  if salt.count() == 0 {
+    for mutable usize i = 0; i < hash_len; i = i + 1 {
+      extract_salt.push_back(0 as wrap byte);
+    };
+  } else {
+    for mutable usize i = 0; i < salt.count(); i = i + 1 {
+      extract_salt.push_back(salt.get(i).unwrap());
+    };
+  };
+  const let prk = hmac_impl(extract_salt, ikm, use_512);
+  const let okm = vector::<byte>();
+  mutable usize counter = 1;
+  while okm.count() < length {
+    const let block = vector::<byte>();
+    if counter > 1 {
+      // T(i-1) is the previous hash_len bytes appended to okm.
+      const let start = okm.count() - hash_len;
+      for mutable usize i = 0; i < hash_len; i = i + 1 {
+        block.push_back(okm.get(start + i).unwrap());
+      };
+    };
+    for mutable usize i = 0; i < info.count(); i = i + 1 {
+      block.push_back(info.get(i).unwrap());
+    };
+    block.push_back(counter as wrap byte);
+    const let t = hmac_impl(prk, block, use_512);
+    for mutable usize i = 0; i < t.count(); i = i + 1 {
+      okm.push_back(t.get(i).unwrap());
+    };
+    counter = counter + 1;
+  };
+  const let out = vector::<byte>();
+  for mutable usize i = 0; i < length; i = i + 1 {
+    out.push_back(okm.get(i).unwrap());
+  };
+  return res.accept($out);
+};
+
+// HKDF (RFC 5869) with SHA-256.
+export fn hkdf_sha_256(const vector::<byte> salt, const vector::<byte> ikm, const vector::<byte> info, const usize length) -> vector::<byte>! {
+  return hkdf_impl(salt, ikm, info, length, false);
+};
+
+// HKDF (RFC 5869) with SHA-512.
+export fn hkdf_sha_512(const vector::<byte> salt, const vector::<byte> ikm, const vector::<byte> info, const usize length) -> vector::<byte>! {
+  return hkdf_impl(salt, ikm, info, length, true);
+};
+
+// Read count bytes from the operating system's random source, the same
+// /dev/urandom pattern uuid_v4 uses. Requests are capped well below any
+// plausible key or nonce need.
+export fn random_bytes(const usize count) -> vector::<byte>! {
+  const let bytes = vector::<byte>();
+  if count == 0 {
+    return res.accept($bytes);
+  };
+  if count > 1048576 {
+    return res.reject::<vector::<byte>>(new Error("random_bytes request is too large"));
+  };
+  const let fd = sys_open("/dev/urandom", 0, 0);
+  if fd < 0 {
+    return res.reject::<vector::<byte>>(new Error("Unable to open OS random source"));
+  };
+  const let buffer = af_malloc(count);
+  if buffer == NULL {
+    sys_close(fd);
+    return res.reject::<vector::<byte>>(new Error("Unable to allocate random byte buffer"));
+  };
+  const let want = count as wrap i32;
+  mutable i32 filled = 0;
+  while filled < want {
+    const let cursor = buffer + filled;
+    const let got = sys_read(fd, cursor, want - filled);
+    if got == -4 {
+      // Linux EINTR: retry an interrupted read.
+    } else if got <= 0 {
+      sys_close(fd);
+      af_free(buffer);
+      return res.reject::<vector::<byte>>(new Error("Unable to read OS random source"));
+    } else {
+      filled = filled + got;
+    };
+  };
+  sys_close(fd);
+  for mutable i32 i = 0; i < want; i = i + 1 {
+    const let cursor = buffer + i;
+    const let value = cursor as byte;
+    bytes.push_back(value);
+  };
+  af_free(buffer);
+  return res.accept($bytes);
+};
+
+// ---------------------------------------------------------------------------
+// X25519 (RFC 7748).
+//
+// Field elements are ten u64 limbs in radix 2^26: the value is the sum of
+// limb[i] * 2^(26i), reduced mod p = 2^255 - 19. Limbs are kept below 2^28
+// on entry to multiplication; a column of products then stays below 2^60
+// and every intermediate fits in a u64 with room to spare. Reduction folds
+// limbs 10..18 back with 2^260 = 2^255 * 2^5 = 19 * 32 = 608 (mod p).
+// ---------------------------------------------------------------------------
+
+fn fe_mask26() -> u64 {
+  return 67108863 as wrap u64;
+};
+
+fn fe_zero() -> local vector::<u64> {
+  const let v = vector::<u64>();
+  for mutable i32 i = 0; i < 10; i = i + 1 {
+    v.push_back(0 as wrap u64);
+  };
+  return v;
+};
+
+fn fe_one() -> local vector::<u64> {
+  const let v = fe_zero();
+  v.set(0, 1 as wrap u64).unwrap();
+  return v;
+};
+
+// The prime p = 2^255 - 19 in radix 2^26 limbs.
+fn fe_p() -> local vector::<u64> {
+  const let v = vector::<u64>();
+  v.push_back(67108845 as wrap u64);
+  for mutable i32 i = 0; i < 8; i = i + 1 {
+    v.push_back(67108863 as wrap u64);
+  };
+  v.push_back(2097151 as wrap u64);
+  return v;
+};
+
+fn fe_copy(const vector::<u64> a) -> local vector::<u64> {
+  const let v = vector::<u64>();
+  for mutable usize i = 0; i < a.count(); i = i + 1 {
+    v.push_back(a.get(i).unwrap());
+  };
+  return v;
+};
+
+// Carry-normalize a non-negative limb vector in place: every limb except
+// possibly the last ends below 2^26.
+fn fe_normalize(const vector::<u64> v, const usize limbs) {
+  const let mask = fe_mask26();
+  for mutable usize i = 0; i + 1 < limbs; i = i + 1 {
+    const let cur = v.get(i).unwrap();
+    const let carry = cur >> 26;
+    v.set(i, cur & mask).unwrap();
+    v.set(i + 1, v.get(i + 1).unwrap() + carry).unwrap();
+  };
+};
+
+// Fold any bits at or above 2^255 back into the low limbs (2^255 = 19
+// mod p) until the value is below 2^255 plus a small excess. A single
+// fold pass in fe_mul can leave a value up to about 2^262; this finishes
+// the reduction so every field operation returns a value below 2^256.
+fn fe_reduce_high(const vector::<u64> v) {
+  for mutable i32 iter = 0; iter < 3; iter = iter + 1 {
+    fe_normalize(v, 10);
+    const let top = v.get(9).unwrap();
+    if top < 2097152 {
+      return;
+    };
+    const let excess = top >> 21;
+    v.set(9, top & 2097151).unwrap();
+    v.set(0, v.get(0).unwrap() + excess * 19).unwrap();
+  };
+  fe_normalize(v, 10);
+};
+
+fn fe_add(const vector::<u64> a, const vector::<u64> b) -> local vector::<u64> {
+  const let v = vector::<u64>();
+  for mutable usize i = 0; i < 10; i = i + 1 {
+    const let x = a.get(i).unwrap();
+    const let y = b.get(i).unwrap();
+    v.push_back(x + y);
+  };
+  return v;
+};
+
+// a - b mod p, for a and b in [0, 2^256). Computed in signed limbs with a
+// borrow pass, then p is added back if the result went negative.
+fn fe_sub(const vector::<u64> a, const vector::<u64> b) -> local vector::<u64> {
+  const let t = vector::<i64>();
+  for mutable usize i = 0; i < 10; i = i + 1 {
+    const let x = a.get(i).unwrap() as wrap i64;
+    const let y = b.get(i).unwrap() as wrap i64;
+    t.push_back(x - y);
+  };
+  for mutable usize i = 0; i < 9; i = i + 1 {
+    mutable let cur = t.get(i).unwrap();
+    if cur < 0 {
+      mutable i64 borrow = 0;
+      while cur < 0 {
+        cur = cur + 67108864;
+        borrow = borrow + 1;
+      };
+      t.set(i, cur).unwrap();
+      t.set(i + 1, t.get(i + 1).unwrap() - borrow).unwrap();
+    };
+  };
+  // Add p back until the top limb is non-negative. Inputs below 2^256
+  // can make a - b drop below -p (when b sits just above p and a is
+  // small), so a single addition is not always enough; without this the
+  // top limb stays negative and wraps to a huge u64 below.
+  const let p = fe_p();
+  mutable i64 top = t.get(9).unwrap();
+  while top < 0 {
+    for mutable usize i = 0; i < 10; i = i + 1 {
+      t.set(i, t.get(i).unwrap() + (p.get(i).unwrap() as wrap i64)).unwrap();
+    };
+    top = t.get(9).unwrap();
+  };
+  const let v = vector::<u64>();
+  for mutable usize i = 0; i < 10; i = i + 1 {
+    v.push_back(t.get(i).unwrap() as wrap u64);
+  };
+  return v;
+};
+
+fn fe_mul(const vector::<u64> a, const vector::<u64> b) -> local vector::<u64> {
+  const let t = vector::<u64>();
+  for mutable i32 i = 0; i < 19; i = i + 1 {
+    t.push_back(0 as wrap u64);
+  };
+  for mutable usize i = 0; i < 10; i = i + 1 {
+    const let x = a.get(i).unwrap();
+    for mutable usize j = 0; j < 10; j = j + 1 {
+      const let y = b.get(j).unwrap();
+      const let idx = i + j;
+      t.set(idx, t.get(idx).unwrap() + x * y).unwrap();
+    };
+  };
+  fe_normalize(t, 19);
+  // Fold limbs 10..18 into 0..8 with the 608 factor.
+  for mutable usize k = 10; k < 19; k = k + 1 {
+    const let hi = t.get(k).unwrap();
+    const let idx = k - 10;
+    t.set(idx, t.get(idx).unwrap() + 608 * hi).unwrap();
+  };
+  const let v = vector::<u64>();
+  for mutable usize i = 0; i < 10; i = i + 1 {
+    v.push_back(t.get(i).unwrap());
+  };
+  fe_reduce_high(v);
+  return v;
+};
+
+// Constant-time conditional swap: exchanges a and b when swap is 1.
+fn fe_cswap(const i32 swap, const vector::<u64> a, const vector::<u64> b) {
+  const let mask = ((0 - swap) as wrap i64) as wrap u64;
+  for mutable usize i = 0; i < 10; i = i + 1 {
+    const let x = a.get(i).unwrap();
+    const let y = b.get(i).unwrap();
+    const let d = mask & (x ^ y);
+    a.set(i, x ^ d).unwrap();
+    b.set(i, y ^ d).unwrap();
+  };
+};
+
+// Decode a little-endian byte string into radix 2^26 limbs. Reads up to
+// 32 bytes (four u64 words); limb_count selects how many limbs to fill.
+fn limbs26_from_bytes(const vector::<byte> input, const usize limb_count) -> local vector::<u64> {
+  const let words = vector::<u64>();
+  for mutable usize w = 0; w < 4; w = w + 1 {
+    mutable u64 word = 0;
+    for mutable usize j = 0; j < 8; j = j + 1 {
+      const let idx = w * 8 + j;
+      if idx < input.count() {
+        word = word | ((input.get(idx).unwrap() as wrap u64) << ((j * 8) as wrap i32));
+      };
+    };
+    words.push_back(word);
+  };
+  const let mask = fe_mask26();
+  const let v = vector::<u64>();
+  for mutable usize i = 0; i < limb_count; i = i + 1 {
+    const let bitpos = i * 26;
+    const let widx = bitpos / 64;
+    const let off = bitpos % 64;
+    mutable let limb = (words.get(widx).unwrap() >> (off as wrap i32)) & mask;
+    if (off > 38) & (widx < 3) {
+      const let next = words.get(widx + 1).unwrap();
+      limb = limb | ((next << ((64 - off) as wrap i32)) & mask);
+    };
+    v.push_back(limb);
+  };
+  return v;
+};
+
+fn fe_decode(const vector::<byte> input) -> local vector::<u64> {
+  const let v = limbs26_from_bytes(input, 10);
+  // Mask off bit 255, per RFC 7748's decode of the u-coordinate.
+  v.set(9, v.get(9).unwrap() & 2097151).unwrap();
+  return v;
+};
+
+// Fully reduce and serialize to 32 little-endian bytes.
+fn fe_encode(const vector::<u64> a) -> local vector::<byte> {
+  const let v = fe_copy(a);
+  fe_reduce_high(v);
+  // Conditional subtraction of p: d = v - p, taken when it does not borrow.
+  const let p = fe_p();
+  const let d = vector::<u64>();
+  mutable i64 borrow = 0;
+  for mutable usize i = 0; i < 10; i = i + 1 {
+    mutable let cur = (v.get(i).unwrap() as wrap i64) - (p.get(i).unwrap() as wrap i64) - borrow;
+    if cur < 0 {
+      cur = cur + 67108864;
+      borrow = 1;
+    } else {
+      borrow = 0;
+    };
+    d.push_back(cur as wrap u64);
+  };
+  const let chosen = vector::<u64>();
+  for mutable usize i = 0; i < 10; i = i + 1 {
+    if borrow == 1 {
+      chosen.push_back(v.get(i).unwrap());
+    } else {
+      chosen.push_back(d.get(i).unwrap());
+    };
+  };
+  const let words = vector::<u64>();
+  for mutable i32 w = 0; w < 4; w = w + 1 {
+    words.push_back(0 as wrap u64);
+  };
+  for mutable usize i = 0; i < 10; i = i + 1 {
+    const let limb = chosen.get(i).unwrap();
+    const let bitpos = i * 26;
+    const let widx = bitpos / 64;
+    const let off = bitpos % 64;
+    words.set(widx, words.get(widx).unwrap() | (limb << (off as wrap i32))).unwrap();
+    if (off > 38) & (widx < 3) {
+      words.set(widx + 1, words.get(widx + 1).unwrap() | (limb >> ((64 - off) as wrap i32))).unwrap();
+    };
+  };
+  const let out = vector::<byte>();
+  for mutable usize w = 0; w < 4; w = w + 1 {
+    const let word = words.get(w).unwrap();
+    for mutable i32 shift = 0; shift < 64; shift = shift + 8 {
+      out.push_back(((word >> shift) & 255) as wrap byte);
+    };
+  };
+  return out;
+};
+
+// Copy src's limbs into dst (both are 10-limb field elements).
+fn fe_assign(const vector::<u64> dst, const vector::<u64> src) {
+  for mutable usize i = 0; i < 10; i = i + 1 {
+    dst.set(i, src.get(i).unwrap()).unwrap();
+  };
+};
+
+fn fe_invert(const vector::<u64> a) -> local vector::<u64> {
+  // Exponent p - 2, little-endian bytes: 0xEB, 0xFF x30, 0x7F.
+  const let exp = vector::<byte>();
+  exp.push_back(235 as wrap byte);
+  for mutable i32 i = 0; i < 30; i = i + 1 {
+    exp.push_back(255 as wrap byte);
+  };
+  exp.push_back(127 as wrap byte);
+  const let acc = fe_one();
+  const let work = fe_zero();
+  for mutable i32 bit = 254; bit >= 0; bit = bit - 1 {
+    fe_assign(work, fe_mul(acc, acc));
+    fe_assign(acc, work);
+    const let byte_idx = (bit / 8) as wrap usize;
+    const let bit_idx = bit % 8;
+    const let b = (exp.get(byte_idx).unwrap() >> bit_idx) & 1;
+    if b == 1 {
+      fe_assign(work, fe_mul(acc, a));
+      fe_assign(acc, work);
+    };
+  };
+  return fe_copy(acc);
+};
+
+// The X25519 function of RFC 7748: scalar multiplication of the
+// u-coordinate. The scalar is clamped on a private copy, per the RFC.
+export fn x25519(const vector::<byte> scalar, const vector::<byte> u) -> local vector::<byte> {
+  const let k = vector::<byte>();
+  for mutable usize i = 0; i < 32; i = i + 1 {
+    k.push_back(scalar.get(i).unwrap());
+  };
+  k.set(0, k.get(0).unwrap() & (248 as wrap byte)).unwrap();
+  k.set(31, k.get(31).unwrap() & (127 as wrap byte)).unwrap();
+  k.set(31, k.get(31).unwrap() | (64 as wrap byte)).unwrap();
+  const let x_1 = fe_decode(u);
+  const let x_2 = fe_one();
+  const let z_2 = fe_zero();
+  const let x_3 = fe_copy(x_1);
+  const let z_3 = fe_one();
+  const let a24 = fe_zero();
+  a24.set(0, 121665 as wrap u64).unwrap();
+  mutable i32 swap = 0;
+  for mutable i32 t = 254; t >= 0; t = t - 1 {
+    const let byte_idx = (t / 8) as wrap usize;
+    const let bit_idx = t % 8;
+    const let bit = ((k.get(byte_idx).unwrap() >> bit_idx) & 1) as wrap i32;
+    swap = swap ^ bit;
+    fe_cswap(swap, x_2, x_3);
+    fe_cswap(swap, z_2, z_3);
+    swap = bit;
+    const let a = fe_add(x_2, z_2);
+    const let aa = fe_mul(a, a);
+    const let b = fe_sub(x_2, z_2);
+    const let bb = fe_mul(b, b);
+    const let e = fe_sub(aa, bb);
+    const let c = fe_add(x_3, z_3);
+    const let d = fe_sub(x_3, z_3);
+    const let da = fe_mul(d, a);
+    const let cb = fe_mul(c, b);
+    const let sum_dc = fe_add(da, cb);
+    const let x3_new = fe_mul(sum_dc, sum_dc);
+    const let diff = fe_sub(da, cb);
+    const let z3_new = fe_mul(x_1, fe_mul(diff, diff));
+    const let x2_new = fe_mul(aa, bb);
+    const let z2_new = fe_mul(e, fe_add(aa, fe_mul(a24, e)));
+    // Move the new values into the working elements.
+    for mutable usize i = 0; i < 10; i = i + 1 {
+      x_2.set(i, x2_new.get(i).unwrap()).unwrap();
+      z_2.set(i, z2_new.get(i).unwrap()).unwrap();
+      x_3.set(i, x3_new.get(i).unwrap()).unwrap();
+      z_3.set(i, z3_new.get(i).unwrap()).unwrap();
+    };
+  };
+  fe_cswap(swap, x_2, x_3);
+  fe_cswap(swap, z_2, z_3);
+  const let result = fe_mul(x_2, fe_invert(z_2));
+  return fe_encode(result);
+};
+
+// X25519 with the base point (u = 9): the public key for a private scalar.
+export fn x25519_public(const vector::<byte> scalar) -> local vector::<byte> {
+  const let base = vector::<byte>();
+  base.push_back(9 as wrap byte);
+  for mutable i32 i = 0; i < 31; i = i + 1 {
+    base.push_back(0 as wrap byte);
+  };
+  return x25519(scalar, base);
+};
+
+// ---------------------------------------------------------------------------
+// ChaCha20-Poly1305 AEAD (RFC 8439).
+//
+// ChaCha20 is table-free and constant-time in plain software. Poly1305
+// uses five radix 2^26 limbs in u64 (the same limb style as X25519):
+// products stay below 2^56 and column sums below 2^58.
+// ---------------------------------------------------------------------------
+
+fn add32(const u32 a, const u32 b) -> u32 {
+  return ((a as wrap usize) + (b as wrap usize)) as wrap u32;
+};
+
+fn u32_from_le(const vector::<byte> input, const usize pos) -> u32 {
+  const let b0 = input.get(pos).unwrap() as wrap u64;
+  const let b1 = input.get(pos + 1).unwrap() as wrap u64;
+  const let b2 = input.get(pos + 2).unwrap() as wrap u64;
+  const let b3 = input.get(pos + 3).unwrap() as wrap u64;
+  return (b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)) as wrap u32;
+};
+
+fn chacha_qr(const vector::<u32> state, const usize a, const usize b, const usize c, const usize d) {
+  state.set(a, add32(state.get(a).unwrap(), state.get(b).unwrap())).unwrap();
+  state.set(d, rotate_right(state.get(d).unwrap() ^ state.get(a).unwrap(), 16)).unwrap();
+  state.set(c, add32(state.get(c).unwrap(), state.get(d).unwrap())).unwrap();
+  state.set(b, rotate_right(state.get(b).unwrap() ^ state.get(c).unwrap(), 20)).unwrap();
+  state.set(a, add32(state.get(a).unwrap(), state.get(b).unwrap())).unwrap();
+  state.set(d, rotate_right(state.get(d).unwrap() ^ state.get(a).unwrap(), 24)).unwrap();
+  state.set(c, add32(state.get(c).unwrap(), state.get(d).unwrap())).unwrap();
+  state.set(b, rotate_right(state.get(b).unwrap() ^ state.get(c).unwrap(), 25)).unwrap();
+};
+
+// One 64-byte ChaCha20 block for the given key, counter and 96-bit nonce.
+fn chacha_block(const vector::<byte> key, const u32 counter, const vector::<byte> nonce) -> local vector::<byte> {
+  const let state = vector::<u32>();
+  state.push_back(1634760805 as wrap u32);
+  state.push_back(857760878 as wrap u32);
+  state.push_back(2036477234 as wrap u32);
+  state.push_back(1797285236 as wrap u32);
+  for mutable usize i = 0; i < 8; i = i + 1 {
+    state.push_back(u32_from_le(key, i * 4));
+  };
+  state.push_back(counter);
+  for mutable usize i = 0; i < 3; i = i + 1 {
+    state.push_back(u32_from_le(nonce, i * 4));
+  };
+  const let working = vector::<u32>();
+  for mutable usize i = 0; i < 16; i = i + 1 {
+    working.push_back(state.get(i).unwrap());
+  };
+  for mutable i32 round = 0; round < 10; round = round + 1 {
+    chacha_qr(working, 0, 4, 8, 12);
+    chacha_qr(working, 1, 5, 9, 13);
+    chacha_qr(working, 2, 6, 10, 14);
+    chacha_qr(working, 3, 7, 11, 15);
+    chacha_qr(working, 0, 5, 10, 15);
+    chacha_qr(working, 1, 6, 11, 12);
+    chacha_qr(working, 2, 7, 8, 13);
+    chacha_qr(working, 3, 4, 9, 14);
+  };
+  const let out = vector::<byte>();
+  for mutable usize i = 0; i < 16; i = i + 1 {
+    const let word = add32(working.get(i).unwrap(), state.get(i).unwrap());
+    for mutable i32 shift = 0; shift < 32; shift = shift + 8 {
+      out.push_back(((word >> shift) & 255) as wrap byte);
+    };
+  };
+  return out;
+};
+
+// XOR data with the ChaCha20 keystream starting at the given block counter.
+fn chacha_stream(const vector::<byte> key, const vector::<byte> nonce, const u32 counter, const vector::<byte> data) -> local vector::<byte> {
+  const let out = vector::<byte>();
+  mutable usize offset = 0;
+  mutable u32 block_index = counter;
+  while offset < data.count() {
+    const let block = chacha_block(key, block_index, nonce);
+    mutable usize j = 0;
+    while (j < 64) & (offset + j < data.count()) {
+      out.push_back(data.get(offset + j).unwrap() ^ block.get(j).unwrap());
+      j = j + 1;
+    };
+    offset = offset + 64;
+    block_index = add32(block_index, 1 as wrap u32);
+  };
+  return out;
+};
+
+// Poly1305 one-time authenticator (RFC 8439 section 2.5).
+export fn poly1305_mac(const vector::<byte> message, const vector::<byte> key) -> local vector::<byte> {
+  // Clamp r on a private copy of the key's first half.
+  const let r_bytes = vector::<byte>();
+  for mutable usize i = 0; i < 16; i = i + 1 {
+    r_bytes.push_back(key.get(i).unwrap());
+  };
+  r_bytes.set(3, r_bytes.get(3).unwrap() & (15 as wrap byte)).unwrap();
+  r_bytes.set(7, r_bytes.get(7).unwrap() & (15 as wrap byte)).unwrap();
+  r_bytes.set(11, r_bytes.get(11).unwrap() & (15 as wrap byte)).unwrap();
+  r_bytes.set(15, r_bytes.get(15).unwrap() & (15 as wrap byte)).unwrap();
+  r_bytes.set(4, r_bytes.get(4).unwrap() & (252 as wrap byte)).unwrap();
+  r_bytes.set(8, r_bytes.get(8).unwrap() & (252 as wrap byte)).unwrap();
+  r_bytes.set(12, r_bytes.get(12).unwrap() & (252 as wrap byte)).unwrap();
+  const let r = limbs26_from_bytes(r_bytes, 5);
+  const let r0 = r.get(0).unwrap();
+  const let r1 = r.get(1).unwrap();
+  const let r2 = r.get(2).unwrap();
+  const let r3 = r.get(3).unwrap();
+  const let r4 = r.get(4).unwrap();
+  const let s1 = r1 * 5;
+  const let s2 = r2 * 5;
+  const let s3 = r3 * 5;
+  const let s4 = r4 * 5;
+  const let h = vector::<u64>();
+  for mutable i32 i = 0; i < 5; i = i + 1 {
+    h.push_back(0 as wrap u64);
+  };
+  const let mask = fe_mask26();
+  const let msg_len = message.count();
+  mutable usize offset = 0;
+  while offset < msg_len {
+    mutable usize block_len = msg_len - offset;
+    if block_len > 16 {
+      block_len = 16;
+    };
+    const let padded = vector::<byte>();
+    for mutable usize j = 0; j < block_len; j = j + 1 {
+      padded.push_back(message.get(offset + j).unwrap());
+    };
+    padded.push_back(1 as wrap byte);
+    for mutable usize j = block_len + 1; j < 17; j = j + 1 {
+      padded.push_back(0 as wrap byte);
+    };
+    const let add = limbs26_from_bytes(padded, 5);
+    for mutable usize i = 0; i < 5; i = i + 1 {
+      const let hv = h.get(i).unwrap();
+      const let av = add.get(i).unwrap();
+      h.set(i, hv + av).unwrap();
+    };
+    const let h0 = h.get(0).unwrap();
+    const let h1 = h.get(1).unwrap();
+    const let h2 = h.get(2).unwrap();
+    const let h3 = h.get(3).unwrap();
+    const let h4 = h.get(4).unwrap();
+    mutable u64 d0 = h0 * r0;
+    d0 = d0 + h1 * s4;
+    d0 = d0 + h2 * s3;
+    d0 = d0 + h3 * s2;
+    d0 = d0 + h4 * s1;
+    mutable u64 d1 = h0 * r1;
+    d1 = d1 + h1 * r0;
+    d1 = d1 + h2 * s4;
+    d1 = d1 + h3 * s3;
+    d1 = d1 + h4 * s2;
+    mutable u64 d2 = h0 * r2;
+    d2 = d2 + h1 * r1;
+    d2 = d2 + h2 * r0;
+    d2 = d2 + h3 * s4;
+    d2 = d2 + h4 * s3;
+    mutable u64 d3 = h0 * r3;
+    d3 = d3 + h1 * r2;
+    d3 = d3 + h2 * r1;
+    d3 = d3 + h3 * r0;
+    d3 = d3 + h4 * s4;
+    mutable u64 d4 = h0 * r4;
+    d4 = d4 + h1 * r3;
+    d4 = d4 + h2 * r2;
+    d4 = d4 + h3 * r1;
+    d4 = d4 + h4 * r0;
+    mutable u64 carry = d0 >> 26;
+    h.set(0, d0 & mask).unwrap();
+    d1 = d1 + carry;
+    carry = d1 >> 26;
+    h.set(1, d1 & mask).unwrap();
+    d2 = d2 + carry;
+    carry = d2 >> 26;
+    h.set(2, d2 & mask).unwrap();
+    d3 = d3 + carry;
+    carry = d3 >> 26;
+    h.set(3, d3 & mask).unwrap();
+    d4 = d4 + carry;
+    carry = d4 >> 26;
+    h.set(4, d4 & mask).unwrap();
+    const let h0_fold = h.get(0).unwrap();
+    h.set(0, h0_fold + carry * 5).unwrap();
+    const let h0_full = h.get(0).unwrap();
+    carry = h0_full >> 26;
+    h.set(0, h0_full & mask).unwrap();
+    const let h1_full = h.get(1).unwrap();
+    h.set(1, h1_full + carry).unwrap();
+    offset = offset + 16;
+  };
+  // Full carry, then select h or h - p (p = 2^130 - 5) by the borrow.
+  fe_normalize(h, 5);
+  const let g = vector::<i64>();
+  mutable i64 borrow = 0;
+  const let p_limbs = vector::<u64>();
+  p_limbs.push_back(67108859 as wrap u64);
+  p_limbs.push_back(67108863 as wrap u64);
+  p_limbs.push_back(67108863 as wrap u64);
+  p_limbs.push_back(67108863 as wrap u64);
+  p_limbs.push_back(67108863 as wrap u64);
+  for mutable usize i = 0; i < 5; i = i + 1 {
+    mutable let cur = (h.get(i).unwrap() as wrap i64) - (p_limbs.get(i).unwrap() as wrap i64) - borrow;
+    if cur < 0 {
+      cur = cur + 67108864;
+      borrow = 1;
+    } else {
+      borrow = 0;
+    };
+    g.push_back(cur);
+  };
+  const let chosen = vector::<u64>();
+  for mutable usize i = 0; i < 5; i = i + 1 {
+    if borrow == 1 {
+      chosen.push_back(h.get(i).unwrap());
+    } else {
+      chosen.push_back(g.get(i).unwrap() as wrap u64);
+    };
+  };
+  // Serialize h as four little-endian u32 words and add s (key bytes
+  // 16..32) modulo 2^128.
+  const let out = vector::<byte>();
+  mutable u64 carry = 0;
+  for mutable usize w = 0; w < 4; w = w + 1 {
+    mutable u64 word = 0;
+    for mutable usize i = 0; i < 5; i = i + 1 {
+      const let limb = chosen.get(i).unwrap();
+      const let shift = (i * 26) as wrap i32 - (w * 32) as wrap i32;
+      if (shift >= 0) & (shift < 32) {
+        word = word | ((limb << shift) & 4294967295);
+      };
+      if (shift < 0) & (shift > -26) {
+        word = word | (limb >> (0 - shift));
+      };
+    };
+    const let s_word = u32_from_le(key, 16 + w * 4) as wrap u64;
+    const let total = word + s_word + carry;
+    const let out_word = total & 4294967295;
+    carry = total >> 32;
+    for mutable i32 shift = 0; shift < 32; shift = shift + 8 {
+      out.push_back(((out_word >> shift) & 255) as wrap byte);
+    };
+  };
+  return out;
+};
+
+fn push_u64_le(const vector::<byte> out, const u64 value) {
+  for mutable i32 shift = 0; shift < 64; shift = shift + 8 {
+    out.push_back(((value >> shift) & 255) as wrap byte);
+  };
+};
+
+// The Poly1305 input for the AEAD construction: aad and ciphertext, each
+// zero-padded to a 16-byte boundary, then their lengths as u64 LE.
+fn aead_mac_data(const vector::<byte> aad, const vector::<byte> ciphertext) -> local vector::<byte> {
+  const let data = vector::<byte>();
+  for mutable usize i = 0; i < aad.count(); i = i + 1 {
+    data.push_back(aad.get(i).unwrap());
+  };
+  while data.count() % 16 != 0 {
+    data.push_back(0 as wrap byte);
+  };
+  const let ct_start = data.count();
+  for mutable usize i = 0; i < ciphertext.count(); i = i + 1 {
+    data.push_back(ciphertext.get(i).unwrap());
+  };
+  while (data.count() - ct_start) % 16 != 0 {
+    data.push_back(0 as wrap byte);
+  };
+  push_u64_le(data, aad.count() as wrap u64);
+  push_u64_le(data, ciphertext.count() as wrap u64);
+  return data;
+};
+
+// ChaCha20-Poly1305 encryption (RFC 8439 section 2.8). The key is 32
+// bytes and the nonce 12. Returns ciphertext with the 16-byte tag
+// appended.
+export fn chacha20_poly1305_encrypt(const vector::<byte> key, const vector::<byte> nonce, const vector::<byte> aad, const vector::<byte> plaintext) -> vector::<byte>! {
+  if (key.count() != 32) | (nonce.count() != 12) {
+    return res.reject::<vector::<byte>>(new Error("ChaCha20-Poly1305 needs a 32-byte key and a 12-byte nonce"));
+  };
+  const let block0 = chacha_block(key, 0 as wrap u32, nonce);
+  const let poly_key = vector::<byte>();
+  for mutable usize i = 0; i < 32; i = i + 1 {
+    poly_key.push_back(block0.get(i).unwrap());
+  };
+  const let ciphertext = chacha_stream(key, nonce, 1 as wrap u32, plaintext);
+  const let mac_data = aead_mac_data(aad, ciphertext);
+  const let tag = poly1305_mac(mac_data, poly_key);
+  const let out = vector::<byte>();
+  for mutable usize i = 0; i < ciphertext.count(); i = i + 1 {
+    out.push_back(ciphertext.get(i).unwrap());
+  };
+  for mutable usize i = 0; i < 16; i = i + 1 {
+    out.push_back(tag.get(i).unwrap());
+  };
+  return res.accept($out);
+};
+
+// ChaCha20-Poly1305 decryption. The tag is verified (in constant time)
+// before any plaintext is released; a mismatch is an error.
+export fn chacha20_poly1305_decrypt(const vector::<byte> key, const vector::<byte> nonce, const vector::<byte> aad, const vector::<byte> data) -> vector::<byte>! {
+  if (key.count() != 32) | (nonce.count() != 12) {
+    return res.reject::<vector::<byte>>(new Error("ChaCha20-Poly1305 needs a 32-byte key and a 12-byte nonce"));
+  };
+  if data.count() < 16 {
+    return res.reject::<vector::<byte>>(new Error("ChaCha20-Poly1305 input is shorter than its tag"));
+  };
+  const let ct_len = data.count() - 16;
+  const let ciphertext = vector::<byte>();
+  for mutable usize i = 0; i < ct_len; i = i + 1 {
+    ciphertext.push_back(data.get(i).unwrap());
+  };
+  const let block0 = chacha_block(key, 0 as wrap u32, nonce);
+  const let poly_key = vector::<byte>();
+  for mutable usize i = 0; i < 32; i = i + 1 {
+    poly_key.push_back(block0.get(i).unwrap());
+  };
+  const let mac_data = aead_mac_data(aad, ciphertext);
+  const let tag = poly1305_mac(mac_data, poly_key);
+  mutable i32 diff = 0;
+  for mutable usize i = 0; i < 16; i = i + 1 {
+    const let a = tag.get(i).unwrap() as wrap i32;
+    const let b = data.get(ct_len + i).unwrap() as wrap i32;
+    diff = diff | (a ^ b);
+  };
+  if diff != 0 {
+    return res.reject::<vector::<byte>>(new Error("ChaCha20-Poly1305 authentication failed"));
+  };
+  const let plaintext = chacha_stream(key, nonce, 1 as wrap u32, ciphertext);
+  return res.accept($plaintext);
+};
