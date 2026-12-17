@@ -45,14 +45,16 @@ ast::Expr *gen::CodeGenerator::imply(ast::Expr *expr, std::string typeName,
           break;
         }
       }
-      ast::Call *init = new ast::Call();
-      init->logicalLine = logicalLine();
-      init->ident = fromFunc->ident.ident;
-      init->Args.push(expr);
-      ast::CallExpr *call = new ast::CallExpr;
-      call->logicalLine = logicalLine();
-      call->call = init;
-      return call;
+      if (fromFunc) {
+        ast::Call *init = new ast::Call();
+        init->logicalLine = logicalLine();
+        init->ident = fromFunc->ident.ident;
+        init->Args.push(expr);
+        ast::CallExpr *call = new ast::CallExpr;
+        call->logicalLine = logicalLine();
+        call->call = init;
+        return call;
+      }
     }
   }
   if (panic) {
