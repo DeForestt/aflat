@@ -15,6 +15,8 @@ types(T)
  * Bounds checks cover capacity only. Reading uninitialized/taken/destroyed slots,
  * overwriting live unique values with write, or destroying a slot twice is invalid.
  * Growth relocates bytes and invalidates loans; elements must tolerate relocation.
+ * Code adopting a buffer as full must ensure every slot holds a live element;
+ * raw_buffer cannot verify that its capacity is also its live-element count.
  * See libraries/std/docs/raw_buffer.MD for the full contract and overload details.
  */
 unique class raw_buffer {
