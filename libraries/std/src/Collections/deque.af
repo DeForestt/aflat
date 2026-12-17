@@ -30,7 +30,7 @@ class deque {
     // The caller must supply a buffer whose slots are all live, in order.
     fn __from__(raw_buffer::<T> &&buff) {
         my.count = buff.capacity();
-        buff.__transfer_to__(my.storage);
+        buff.__transfer_to__(?my.storage);
         my.head_pointer = 0;
         if my.count > 0 {
             my.head_pointer = my.count - 1;

@@ -34,7 +34,7 @@ unique class vector {
         my.count = buff.capacity();
         my.mutex = new Lock();
         my.iteratorIndex = 0;
-        buff.__transfer_to__(my.storage);
+        buff.__transfer_to__(?my.storage);
         return my;
     };
 
