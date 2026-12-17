@@ -39,6 +39,12 @@ unique pedantic class Error {
         return my;
     };
 
+    Error __from__(const adr message) {
+        my._hasMessage = true;
+        my._message = new string(message);
+        return my;
+    };
+
     Error init(const string message) {
         my._hasMessage = true;
         my._message = new string(message.cstr());

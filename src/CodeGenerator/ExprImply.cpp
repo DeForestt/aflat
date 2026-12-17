@@ -66,10 +66,9 @@ ast::Expr *gen::CodeGenerator::imply(ast::Expr *expr, std::string typeName,
         gen::Class *paramClass = resolveClass(paramType.typeName);
         if (paramClass == nullptr)
           paramClass = resolveClass(paramType.keyName);
-        const bool matches =
-            (exprClass != nullptr && paramClass != nullptr)
-                ? exprClass == paramClass
-                : paramType.typeName == exprType;
+        const bool matches = (exprClass != nullptr && paramClass != nullptr)
+                                 ? exprClass == paramClass
+                                 : paramType.typeName == exprType;
         if (matches) {
           fromFunc = candidate;
           break;
@@ -113,6 +112,22 @@ ast::Expr *gen::CodeGenerator::imply(ast::Expr *expr, std::string typeName,
         newExpr->type.size = asmc::QWord;
         newExpr->args.push(expr);
         return newExpr;
+      }
+      if (!cl->dynamic && !cl->uniqueType) {
+        // Shared targets are converted by their constructor, exactly as
+        // under the old lookup: a plain Call named by the type. This is
+        // how a function value becomes a Function (the compiler packs
+        // the closure's captures into the constructor call), and it is
+        // not the removed unique-class init fallback: shared classes
+        // never took the NewExpr path.
+        ast::Call *init = new ast::Call();
+        init->logicalLine = logicalLine();
+        init->ident = typeName;
+        init->Args.push(expr);
+        ast::CallExpr *call = new ast::CallExpr();
+        call->logicalLine = logicalLine();
+        call->call = init;
+        return call;
       }
     }
   }

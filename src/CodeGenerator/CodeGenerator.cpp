@@ -516,8 +516,19 @@ bool gen::CodeGenerator::canAssign(ast::Type type, std::string typeName,
           if (cl->dynamic || cl->uniqueType)
             return false;
           if (cl->nameTable.count > 0) {
-            ast::Function *from = cl->nameTable["__from__adr"];
-            if (from) {
+            // An adr converts to this class if it declares a `__from__`
+            // overload whose first parameter is an adr (the overloads
+            // replaced the old suffixed `__from__adr` name).
+            bool hasAdrFrom = false;
+            for (int ovl = 0; ovl <= 9 && !hasAdrFrom; ovl++) {
+              const std::string candidateName =
+                  ovl == 0 ? "__from__" : "__from___ovl" + std::to_string(ovl);
+              ast::Function *candidate = cl->nameTable[candidateName];
+              if (candidate != nullptr && !candidate->argTypes.empty() &&
+                  candidate->argTypes[0].typeName == "adr")
+                hasAdrFrom = true;
+            }
+            if (hasAdrFrom) {
               return false;
             }
             if (hasAdrInitializer(cl)) {
