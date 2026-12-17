@@ -24,8 +24,8 @@ ast::Expr *gen::CodeGenerator::imply(ast::Expr *expr, std::string typeName,
   if (type != nullptr) {
     auto cl = dynamic_cast<gen::Class *>(*type);
     if (cl != nullptr) {
-      // check if the class has a function called "__from__<exprType>"
-      std::string fromFuncName = "__from__" + exprType;
+      // check if the class has a function called "__from__"
+      std::string fromFuncName = "__from__";
       // Implicit conversions stay infallible: a `__from__` overload that
       // returns a result (`-> Self!`) is explicit-only, so skip fallible
       // candidates and use the first infallible overload, if one exists.
@@ -39,32 +39,20 @@ ast::Expr *gen::CodeGenerator::imply(ast::Expr *expr, std::string typeName,
         ast::Function *candidate = cl->nameTable[candidateName];
         if (candidate == nullptr)
           break;
-        if (!candidate->error) {
+        if (!candidate->error && candidate->argTypes.size() == 1 &&
+            candidate->argTypes[0].typeName == exprType) {
           fromFunc = candidate;
           break;
         }
       }
-      if (cl->dynamic || cl->uniqueType) {
-        ast::NewExpr *newExpr = new ast::NewExpr();
-        if (fromFunc)
-          newExpr->initFuncName = fromFunc->ident.ident;
-        newExpr->logicalLine = logicalLine();
-        newExpr->type.typeName = typeName;
-        newExpr->type.safeType = cl->safeType;
-        newExpr->type.opType = asmc::Hard;
-        newExpr->type.size = asmc::QWord;
-        newExpr->args.push(expr);
-        return newExpr;
-      } else {
-        ast::Call *init = new ast::Call();
-        init->logicalLine = logicalLine();
-        init->ident = typeName;
-        init->Args.push(expr);
-        ast::CallExpr *call = new ast::CallExpr;
-        call->logicalLine = logicalLine();
-        call->call = init;
-        return call;
-      }
+      ast::Call *init = new ast::Call();
+      init->logicalLine = logicalLine();
+      init->ident = typeName;
+      init->Args.push(expr);
+      ast::CallExpr *call = new ast::CallExpr;
+      call->logicalLine = logicalLine();
+      call->call = init;
+      return call;
     }
   }
   if (panic) {
