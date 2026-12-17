@@ -7,8 +7,8 @@ generic class instantiations. A constructor declared `-> Self!` is
 fallible: `new` then evaluates to `result<Self>`, which the caller must
 handle with `match` or the `!` bubble; binding it where a plain `Self`
 is expected is a compile error, stack (bare-call) construction with a
-fallible constructor is a compile error, and a fallible `__from__T` is
-never used by the implicit conversion path (infallible `__from__T`
+fallible constructor is a compile error, and a fallible `__from__` is
+never used by the implicit conversion path (an infallible `__from__`
 still converts implicitly).
 
 Run: python3 test/runtime/ctor_overloads/run.py
@@ -167,7 +167,7 @@ FROM_INFALLIBLE_MAIN = """.needs <std>
 class Wrap {
     mutable int v = 0;
     fn init() { };
-    fn __from__int(int x) { my.v = x; return my; };
+    fn __from__(int x) { my.v = x; return my; };
 };
 
 fn take(Wrap w) -> int {
@@ -207,7 +207,7 @@ import {resultWrapper, accept, reject} from "Utils/result" under res;
 class Wrap {
     mutable int v = 0;
     fn init() { };
-    fn __from__int(int x) -> Wrap! {
+    fn __from__(int x) -> Wrap! {
         if (x < 0) {
             return new Error(`negative`);
         };

@@ -216,6 +216,16 @@ gen::GenerationResult const DecAssign::generate(gen::CodeGenerator &generator) {
       }
 
       registerSymbol();
+      // Refresh the cached pointer before use: for an explicitly typed
+      // declaration the symbol was registered before the initializer
+      // was generated, and generating it can assign temporaries (a
+      // constructor call for a converted initializer does), which
+      // push_backs the scope's symbol vector. A reallocation frees the
+      // array `registeredSymbol` was fetched from, so the cached
+      // pointer dangles; writing through it corrupted the heap (and
+      // silently updated a stale copy of the symbol).
+      registeredSymbol =
+          gen::scope::ScopeManager::getInstance()->get(dec->ident);
       auto s = registeredSymbol;
       s->usable = false;
       s->refCount--;

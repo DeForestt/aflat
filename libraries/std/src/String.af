@@ -164,6 +164,15 @@ unique safe dynamic class string {
         return my;
     }
 
+    fn __from__(const adr head) -> Self {
+        const int headBytes = str.len(head) + 1;
+        my.head = af_malloc(headBytes as wrap usize);
+        af_memcpy(my.head, head, headBytes as wrap usize);
+        my.refcount = 1;
+        my.permanent = false;
+        return my;
+    }
+
     char at(const int index) {
         if index < 0 | index >= str.len(my.head) return '\0';
         return str.str_at(my.head, index);
