@@ -19,19 +19,22 @@ import raw_buffer from "Collections/raw_buffer";
 types(T)
 unique class vector {
     // Vector owns [0, count); raw_buffer owns only the backing allocation.
-    private raw_buffer::<T> storage = NULL;
-    private usize size = 0;
+    local private raw_buffer::<T> storage = raw_buffer(if size == 0 1 else size);
+    private usize size = if size == 0 1 else size; 
     private usize count = 0;
     private Lock mutex = new Lock();
     private usize iteratorIndex = 0;
 
     fn init(*const usize size) -> Self {
-        if size == 0 {
-            my.size = 1; 
-        } else {
-            my.size = size;
-        };
-        my.storage = new raw_buffer::<T>(my.size);
+        return my;
+    };
+
+    fn __from__(raw_buffer::<T> &&buff) {
+        my.size = buff.capacity();
+        my.count = buff.capacity();
+        my.mutex = new Lock();
+        my.iteratorIndex = 0;
+        buff.__transfer_to__(my.storage);
         return my;
     };
 
@@ -53,7 +56,8 @@ unique class vector {
             return res.reject::<bool>(new Error("Vector capacity exceeds byte-size limit"));
         };
         mutable usize capacity = maximum;
-        if my.size <= maximum / 2 { capacity = my.size * 2; };
+        let check = if my.size == 0 1 else my.size;
+        if my.size <= maximum / 2 { capacity = check * 2; };
         return my.reserve(capacity);
     };
 
