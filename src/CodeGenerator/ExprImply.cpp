@@ -47,7 +47,7 @@ ast::Expr *gen::CodeGenerator::imply(ast::Expr *expr, std::string typeName,
       }
       ast::Call *init = new ast::Call();
       init->logicalLine = logicalLine();
-      init->ident = typeName;
+      init->ident = fromFunc->ident.ident;
       init->Args.push(expr);
       ast::CallExpr *call = new ast::CallExpr;
       call->logicalLine = logicalLine();
