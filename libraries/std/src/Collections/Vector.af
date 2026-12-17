@@ -19,7 +19,7 @@ import raw_buffer from "Collections/raw_buffer";
 types(T)
 unique class vector {
     // Vector owns [0, count); raw_buffer owns only the backing allocation.
-    local private raw_buffer::<T> storage = raw_buffer(if size == 0 1 else size);
+    local private raw_buffer::<T> storage = raw_buffer::<T>(if size == 0 1 else size);
     private usize size = if size == 0 1 else size; 
     private usize count = 0;
     private Lock mutex = new Lock();
