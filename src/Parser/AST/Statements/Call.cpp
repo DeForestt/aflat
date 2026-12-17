@@ -996,8 +996,15 @@ gen::GenerationResult Call::generateAttempt(
   // local-return metadata.  Treating an initializer as a local return shifts
   // its first explicit argument from %rsi to %rdx and corrupts the call.
   const bool isConstructor = this->publify != "" && hasHiddenReceiver;
-  const bool returnsLocal =
-      func != nullptr && func->returnsLocal && !isConstructor;
+  // A call that explicitly requests the local-return storage overload
+  // (preferLocalReturn) uses the local-return ABI even when it arrives
+  // constructor-shaped (publify + slick): an imply-built `__from__`
+  // conversion has no enclosing `new` providing its result storage, so
+  // the caller must allocate that storage itself and have the result
+  // marked as a stack object. NewExpr's own init calls never set
+  // preferLocalReturn and keep the constructor treatment above.
+  const bool returnsLocal = func != nullptr && func->returnsLocal &&
+                            (!isConstructor || this->preferLocalReturn);
   const bool hasCallableReceiver = hasHiddenReceiver && !isConstructor;
 
   asmc::Push *push = new asmc::Push();

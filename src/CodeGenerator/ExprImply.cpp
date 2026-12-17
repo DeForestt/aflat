@@ -75,6 +75,26 @@ ast::Expr *gen::CodeGenerator::imply(ast::Expr *expr, std::string typeName,
           break;
         }
       }
+      if (fromFunc && fromFunc->returnsLocal) {
+        // A `-> local Self` `__from__` produces its result in
+        // caller-provided stack storage, so deliver it as a regular
+        // function call, the way any local-returning function is
+        // called: `publify` names the class whose name table resolves
+        // the call, and `slick` marks the hidden storage argument.
+        // This is the only delivery that can satisfy a `-> local`
+        // return or a local binding, where a heap allocation cannot.
+        ast::Call *call = new ast::Call();
+        call->logicalLine = logicalLine();
+        call->ident = fromFunc->ident.ident;
+        call->publify = cl->Ident;
+        call->slick = true;
+        call->preferLocalReturn = true;
+        call->Args.push(expr);
+        ast::CallExpr *callExpr = new ast::CallExpr();
+        callExpr->logicalLine = logicalLine();
+        callExpr->call = call;
+        return callExpr;
+      }
       if (fromFunc && (cl->dynamic || cl->uniqueType)) {
         // Deliver the conversion the way construction is delivered for
         // unique/dynamic classes: a NewExpr whose init function is the

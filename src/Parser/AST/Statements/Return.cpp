@@ -447,10 +447,12 @@ gen::GenerationResult const Return::generate(gen::CodeGenerator &generator) {
       !generator.currentFunction()->error &&
       !generator.canAssign(generator.returnType(), from.type,
                            "the return type of this function is {} but the "
-                           "expression returns {}")) {
+                           "expression returns {}",
+                           false, false)) {
     auto imp = generator.imply(this->expr, generator.returnType().typeName);
     auto prev = from;
-    from = generator.GenExpr(imp, file);
+    from = generator.GenExpr(imp, file, asmc::AUTO,
+                             generator.returnType().typeName, localReturn);
     from.adoptImmutableRequirement(prev);
     expressionGenerated = true;
   };
@@ -592,7 +594,18 @@ gen::GenerationResult const Return::generate(gen::CodeGenerator &generator) {
       generator.alert("a local return must return a stack-local value", true,
                       __FILE__, __LINE__);
     }
-    if (!expressionIsStackLocal &&
+    // In a `-> local Self` `__from__`, `my` IS the caller-provided
+    // stack storage the result is constructed into, so returning it
+    // returns a stack allocation by construction -- it is the one
+    // value this check exists to require, spelled as a receiver
+    // rather than as a local variable. The emit below already handles
+    // it: the symbol's slot holds the storage pointer, which is what
+    // the not-stack-local branch loads into %rax.
+    const bool returningMyFrom =
+        returnedVar != nullptr && returnedVar->modList.count == 0 &&
+        returnedVar->Ident == "my" &&
+        generator.currentFunction()->ident.ident.rfind("__from__", 0) == 0;
+    if (!returningMyFrom && !expressionIsStackLocal &&
         (returned == nullptr ||
          returned->storageOrigin != gen::StorageOrigin::Stack)) {
       generator.alert("a local return must return a stack allocation", true,
