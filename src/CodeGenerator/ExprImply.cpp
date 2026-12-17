@@ -29,8 +29,29 @@ ast::Expr *gen::CodeGenerator::imply(ast::Expr *expr, std::string typeName,
       // Implicit conversions stay infallible: a `__from__` overload that
       // returns a result (`-> Self!`) is explicit-only, so skip fallible
       // candidates and use the first infallible overload, if one exists.
-      // With no infallible candidate the NewExpr below keeps the default
-      // "init" conversion path, exactly as when no `__from__` is defined.
+      // With no infallible candidate there is no implicit conversion:
+      // control falls through to the "Cannot imply type" panic below.
+      //
+      // Candidates are matched to the expression's type by class
+      // identity, not by comparing type-name strings: both sides are
+      // resolved through the type list to their registered Class, so a
+      // match means "the same class", however either side happened to
+      // spell it (qualified identity vs a name recorded before its
+      // class finished registering). When either side does not resolve
+      // to a registered class (e.g. a primitive source), fall back to
+      // the name comparison.
+      auto resolveClass = [this](const std::string &name) -> gen::Class * {
+        if (name.empty())
+          return nullptr;
+        gen::Type **entry = typeList()[name];
+        if (entry == nullptr && name.find('$') == std::string::npos &&
+            name.find('<') == std::string::npos)
+          entry = this->findTypeByBareName(name);
+        if (entry == nullptr || *entry == nullptr)
+          return nullptr;
+        return dynamic_cast<gen::Class *>(*entry);
+      };
+      gen::Class *exprClass = resolveClass(exprType);
       ast::Function *fromFunc = nullptr;
       for (int ovl = 0; ovl <= 9; ovl++) {
         const std::string candidateName =
@@ -39,21 +60,39 @@ ast::Expr *gen::CodeGenerator::imply(ast::Expr *expr, std::string typeName,
         ast::Function *candidate = cl->nameTable[candidateName];
         if (candidate == nullptr)
           break;
-        if (!candidate->error && candidate->argTypes.size() == 1 &&
-            candidate->argTypes[0].typeName == exprType) {
+        if (candidate->error || candidate->argTypes.size() != 1)
+          continue;
+        const ast::Type &paramType = candidate->argTypes[0];
+        gen::Class *paramClass = resolveClass(paramType.typeName);
+        if (paramClass == nullptr)
+          paramClass = resolveClass(paramType.keyName);
+        const bool matches =
+            (exprClass != nullptr && paramClass != nullptr)
+                ? exprClass == paramClass
+                : paramType.typeName == exprType;
+        if (matches) {
           fromFunc = candidate;
           break;
         }
       }
-      if (fromFunc) {
-        ast::Call *init = new ast::Call();
-        init->logicalLine = logicalLine();
-        init->ident = fromFunc->ident.ident;
-        init->Args.push(expr);
-        ast::CallExpr *call = new ast::CallExpr;
-        call->logicalLine = logicalLine();
-        call->call = init;
-        return call;
+      if (fromFunc && (cl->dynamic || cl->uniqueType)) {
+        // Deliver the conversion the way construction is delivered for
+        // unique/dynamic classes: a NewExpr whose init function is the
+        // selected `__from__` overload. A plain Call to the bare name
+        // `__from__` resolves nowhere outside the class, so the
+        // conversion has to ride the constructor path. Non-unique
+        // (shared) targets have no equivalent delivery yet and fall
+        // through to the panic below, as they never used `__from__`
+        // under the old lookup either.
+        ast::NewExpr *newExpr = new ast::NewExpr();
+        newExpr->initFuncName = fromFunc->ident.ident;
+        newExpr->logicalLine = logicalLine();
+        newExpr->type.typeName = typeName;
+        newExpr->type.safeType = cl->safeType;
+        newExpr->type.opType = asmc::Hard;
+        newExpr->type.size = asmc::QWord;
+        newExpr->args.push(expr);
+        return newExpr;
       }
     }
   }
