@@ -315,7 +315,8 @@ void gen::CodeGenerator::alert(std::string message, bool error,
       // actually generating.
       if (!frame.genericMap.empty() && line > 0 &&
           file == frame.definitionFile) {
-        std::cout << "instantiated as " << frame.description << ":\n";
+        if (!error::diagnosticHandler)
+          std::cout << "instantiated as " << frame.description << ":\n";
         error::report(frame.definitionFile, line, "instantiated source",
                       gen::utils::substituteTemplateTypes(
                           frame.definitionSource, frame.genericMap));
@@ -325,11 +326,12 @@ void gen::CodeGenerator::alert(std::string message, bool error,
       size_t shown = 0;
       for (auto it = frames.rbegin();
            it != frames.rend() && shown < maxChainFrames; ++it, ++shown) {
-        std::cout << "generated from " << it->description << ":\n";
+        if (!error::diagnosticHandler)
+          std::cout << "generated from " << it->description << ":\n";
         error::report(it->siteFile, it->siteLine, "generation site",
                       it->siteSource);
       }
-      if (frames.size() > shown)
+      if (frames.size() > shown && !error::diagnosticHandler)
         std::cout << "  ... and " << (frames.size() - shown)
                   << " more instantiation(s)\n";
       throw err::Exception("Line: " + std::to_string(line) + " " + context +
@@ -341,10 +343,12 @@ void gen::CodeGenerator::alert(std::string message, bool error,
                     location->source);
       if (!location->generatedFromFile.empty() &&
           location->generatedFromLine > 0) {
-        std::cout << "generated from";
-        if (!location->description.empty())
-          std::cout << " " << location->description;
-        std::cout << ":\n";
+        if (!error::diagnosticHandler) {
+          std::cout << "generated from";
+          if (!location->description.empty())
+            std::cout << " " << location->description;
+          std::cout << ":\n";
+        }
         error::report(location->generatedFromFile, location->generatedFromLine,
                       "generation site", location->generatedFromSource);
       }
