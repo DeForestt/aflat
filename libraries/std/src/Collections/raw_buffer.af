@@ -51,6 +51,28 @@ unique class raw_buffer {
         return my;
     };
 
+    /**
+     * Compiler contract: adopt an existing allocation as this
+     * default-constructed buffer's storage. `head` must point to
+     * `capacity` uninitialized slots of T (or be NULL when capacity
+     * is 0); ownership of the allocation transfers to the buffer,
+     * which releases it with af_free in del. List literals lower to
+     * this: the compiler default-constructs the shell, allocates the
+     * backing at exact capacity, constructs each element in its
+     * final slot, and hands the allocation over here. The slots are
+     * adopted as-is -- which slots are live is the caller's contract,
+     * exactly as with every other raw_buffer entry point. This is a
+     * dunder entry point for the compiler, not user API -- and
+     * deliberately not an init overload, so user-facing constructor
+     * diagnostics never see it.
+     */
+    fn __adopt__(const adr head, const usize capacity) -> void {
+        const int rawTypeSize = T;
+        my.type_size = rawTypeSize as wrap usize;
+        my.head = head;
+        my.capacity = capacity;
+    };
+
     safe private fn address(const usize index) -> local result::<adr> {
         if index >= my.capacity {
             return res.reject::<adr>(new Error("Buffer index out of bounds"));

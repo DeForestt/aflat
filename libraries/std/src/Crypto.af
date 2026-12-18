@@ -71,7 +71,7 @@ fn sha_256_schedule(const vector::<byte> padded, const usize offset) -> local ve
 // Run one block's 64 rounds, starting from the supplied eight-word state.
 // Returns the working variables; the caller adds them to the state afterward.
 fn sha_256_compress(const vector::<u32> state, const vector::<u32> words) -> local vector::<u32> {
-  const let constants = [
+  const vector::<u32> constants = [
     1116352408 as wrap u32, 1899447441 as wrap u32, 3049323471 as wrap u32, 3921009573 as wrap u32,
     961987163 as wrap u32, 1508970993 as wrap u32, 2453635748 as wrap u32, 2870763221 as wrap u32,
     3624381080 as wrap u32, 310598401 as wrap u32, 607225278 as wrap u32, 1426881987 as wrap u32,
@@ -131,7 +131,7 @@ fn sha_256_compress(const vector::<u32> state, const vector::<u32> words) -> loc
 
 export fn sha_256(uni_string input) -> local uni_string {
   const let padded = sha_256_pad(input);
-  const let state = [
+  const vector::<u32> state = [
     1779033703 as wrap u32, 3144134277 as wrap u32,
     1013904242 as wrap u32, 2773480762 as wrap u32,
     1359893119 as wrap u32, 2600822924 as wrap u32,

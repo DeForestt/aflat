@@ -1313,7 +1313,40 @@ gen::GenerationResult Call::generateAttempt(
       this->requestOverloadRetry(
           generator, overloadTable, overloadIdent, currentOverloadIndex,
           "A local argument requires a stack-local value");
-    if (rValue && stackArgument && !localArgument)
+    // A __from__ conversion is the one sink whose consumption of a
+    // stack value the compiler itself arranges: the conversion
+    // protocol consumes the argument during construction (transfer
+    // out of it, or copy), and the delivery below heap-boxes the
+    // stack source so the callee receives an ordinary owned heap
+    // value, exactly as if the caller had sold a heap object. This
+    // is what lets a stack-produced value (a list literal's
+    // raw_buffer shell, a direct construction) convert at typed
+    // boundaries; ordinary sink parameters keep the local-parameter
+    // requirement unchanged.
+    // The resolved function's ident is publified
+    // (`pub_<qualified scope>_<class>___from__`), so match the
+    // protocol name as a suffix as well as in bare form.
+    const bool fromConversion =
+        func != nullptr &&
+        (func->ident.ident == "__from__" ||
+         (func->ident.ident.size() > 9 &&
+          func->ident.ident.compare(func->ident.ident.size() - 9, 9,
+                                    "___from__") == 0));
+    // The check below judges the value the sink will actually
+    // receive. When the argument's type is not directly assignable
+    // to the parameter, ensureAssignable may convert it first (a
+    // raw_buffer sold into a vector sink converts through __from__,
+    // and the sink receives the conversion's heap result, not the
+    // stack shell) -- so the rejection is only final when no
+    // conversion is pending. A failed conversion attempt produces
+    // its own diagnostic in ensureAssignable.
+    const bool conversionPending =
+        checkArgs && func != nullptr &&
+        paramIndex < static_cast<int>(func->argTypes.size()) &&
+        !generator.canAssign(func->argTypes.at(paramIndex), exp.type, "", false,
+                             false);
+    if (rValue && stackArgument && !localArgument && !fromConversion &&
+        !conversionPending)
       this->requestOverloadRetry(
           generator, overloadTable, overloadIdent, currentOverloadIndex,
           "A stack-local value requires a local consuming parameter");
@@ -1536,8 +1569,23 @@ gen::GenerationResult Call::generateAttempt(
       // generation. (A converted argument was already generated for
       // real by ensureAssignable, inside the conversion.)
       exp = generator.GenExpr(arg, file, asmc::AUTO, typeHint, localArgument);
-      if (rValue && exp.storageOrigin == gen::StorageOrigin::Stack)
-        file << generator.emitStackCleanupTransfer(exp);
+      if (rValue && exp.storageOrigin == gen::StorageOrigin::Stack) {
+        if (fromConversion)
+          // The box takes over the value's contents and cleanup
+          // record; the callee consumes it as an owned heap value.
+          generator.heapBox(exp, file);
+        else
+          file << generator.emitStackCleanupTransfer(exp);
+      }
+    }
+    if (checkArgs && argConverted && rValue &&
+        exp.storageOrigin == gen::StorageOrigin::Stack && !localArgument) {
+      // A conversion produced a stack value for a consuming
+      // parameter (a `-> local` __from__ result): box it, so the
+      // sink receives an owned heap value as it would from a sold
+      // heap object. (The common conversion, the heap NewExpr
+      // delivery, already arrives as a heap value and skips this.)
+      generator.heapBox(exp, file);
     }
     // Convert the argument value to the parameter's width before it
     // is saved and marshalled: a lossless integer conversion emits a
