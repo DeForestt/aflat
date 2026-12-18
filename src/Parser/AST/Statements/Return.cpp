@@ -126,12 +126,22 @@ gen::GenerationResult const Return::generate(gen::CodeGenerator &generator) {
     } else if (!generator.canAssign(
                    generator.matchScope()->returns, from.type,
                    "the return type of the match statement is {} but "
-                   "the resolver returns {}")) {
-      auto imo =
-          generator.imply(this->expr, generator.matchScope()->returns.typeName);
-      auto prev = from;
-      from = generator.GenExpr(imo, file);
-      from.adoptImmutableRequirement(prev);
+                   "the resolver returns {}",
+                   false, false)) {
+      auto imo = generator.imply(
+          this->expr, generator.matchScope()->returns.typeName, false);
+      if (imo == nullptr)
+        // No implicit conversion exists: surface this site's own
+        // return-type diagnostic, as the panicking canAssign did
+        // before the imply attempt was possible here.
+        generator.canAssign(generator.matchScope()->returns, from.type,
+                            "the return type of the match statement is {} but "
+                            "the resolver returns {}");
+      if (imo != nullptr) {
+        auto prev = from;
+        from = generator.GenExpr(imo, file);
+        from.adoptImmutableRequirement(prev);
+      }
     }
     // if this is a resolver, we just need to put the expression into %rax
     if (from.op != asmc::Float) {
@@ -245,9 +255,19 @@ gen::GenerationResult const Return::generate(gen::CodeGenerator &generator) {
       if (!this->empty &&
           !generator.canAssign(generator.returnType(), from.type,
                                "the return type of this function is {} but the "
-                               "expression returns {}")) {
-        auto imp = generator.imply(this->expr, generator.returnType().typeName);
-        this->expr = imp;
+                               "expression returns {}",
+                               false, false)) {
+        auto imp =
+            generator.imply(this->expr, generator.returnType().typeName, false);
+        if (imp == nullptr)
+          // No implicit conversion exists: surface this site's own
+          // return-type diagnostic, as the panicking canAssign did
+          // before the imply attempt was possible here.
+          generator.canAssign(generator.returnType(), from.type,
+                              "the return type of this function is {} but the "
+                              "expression returns {}");
+        if (imp != nullptr)
+          this->expr = imp;
       }
       if (this->empty) {
         auto nu = new ast::Var();
@@ -316,13 +336,21 @@ gen::GenerationResult const Return::generate(gen::CodeGenerator &generator) {
         expressionGenerated = true;
       } else {
         if (!this->empty &&
-            !generator.canAssign(
-                generator.returnType(), from.type,
-                "the return type of this function is {} but the "
-                "expression returns {}")) {
-          auto imp =
-              generator.imply(this->expr, generator.returnType().typeName);
-          this->expr = imp;
+            !generator.canAssign(generator.returnType(), from.type,
+                                 "the return type of this function is {} but "
+                                 "the expression returns {}",
+                                 false, false)) {
+          auto imp = generator.imply(this->expr,
+                                     generator.returnType().typeName, false);
+          if (imp == nullptr)
+            // No implicit conversion exists: surface this site's own
+            // return-type diagnostic, as the panicking canAssign did
+            // before the imply attempt was possible here.
+            generator.canAssign(generator.returnType(), from.type,
+                                "the return type of this function is {} but "
+                                "the expression returns {}");
+          if (imp != nullptr)
+            this->expr = imp;
         }
         if (this->empty) {
           auto nu = new ast::Var();

@@ -1,0 +1,142 @@
+.needs <std>
+import raw_buffer from "Collections/raw_buffer";
+import uni_string from "uni_string";
+import vector from "Collections/Vector";
+import deque from "Collections/deque";
+
+// Core list-literal semantics under the raw_buffer design: `[]` is a
+// raw_buffer::<T> literal; collections convert at typed boundaries
+// through __from__. Every check returns a distinct nonzero code.
+
+mutable int ticks = 0;
+
+fn tick() -> int {
+    ticks = ticks + 1;
+    return ticks;
+};
+
+fn capLoan(const raw_buffer::<int> b) -> usize {
+    return b.capacity();
+};
+
+fn readOr(const raw_buffer::<int> b, const usize i) -> int {
+    match b.read(i) {
+        Ok(v) => { return v; },
+        Err(e) => { return -1; },
+    };
+};
+
+fn innerCap(const raw_buffer::<raw_buffer::<int>> b, const usize i) -> long {
+    match b.read(i) {
+        Ok(inner) => { return inner.capacity() as wrap long; },
+        Err(e) => { return -1; },
+    };
+};
+
+fn takeVec(vector::<int> v) -> int {
+    return v.get(1).or(-1);
+};
+
+fn giveVec() -> vector::<int> {
+    return [5, 6, 7];
+};
+
+fn makeLocal() -> local raw_buffer::<int> {
+    return [7, 8, 9];
+};
+
+shared class Shared {
+    mutable int value = 0;
+    fn init(const int v) { my.value = v; return my; };
+    fn endScope() -> void { af_free(my); };
+};
+
+fn main() -> int {
+    // A literal bound to a raw_buffer: exact-fit capacity, elements in
+    // place, readable back.
+    raw_buffer::<int> b = [10, 20, 30];
+    if b.capacity() != 3 { return 1; };
+    if readOr(b, 0) != 10 { return 2; };
+    if readOr(b, 1) != 20 { return 3; };
+    if readOr(b, 2) != 30 { return 4; };
+
+    // An untyped binding is a raw_buffer too (capacity, not count).
+    let inferred = [1, 2, 3, 4];
+    if inferred.capacity() != 4 { return 5; };
+
+    // Empty literal with an explicit hint, at both a raw_buffer and a
+    // vector binding.
+    raw_buffer::<int> empty = [];
+    if empty.capacity() != 0 { return 6; };
+    const vector::<int> emptyVec = [];
+    if emptyVec.count() != 0 { return 7; };
+
+    // Conversion at a vector binding: elements intact, and the
+    // adopted storage grows normally afterwards.
+    const vector::<int> v = [10, 20, 30];
+    if v.count() != 3 { return 8; };
+    if v.get(0).or(-1) != 10 { return 9; };
+    if v.get(2).or(-1) != 30 { return 10; };
+    mutable vector::<int> grown = [1, 2, 3];
+    grown.push_back(4);
+    grown.push_back(5);
+    if grown.count() != 5 { return 11; };
+    if grown.get(4).or(-1) != 5 { return 12; };
+
+    // Conversion at an argument and at a return.
+    if takeVec([9, 10]) != 10 { return 13; };
+    const vector::<int> g = giveVec();
+    if g.get(2).or(-1) != 7 { return 14; };
+
+    // Conversion to deque (the other adopting collection).
+    const deque::<int> d = [5, 6, 7];
+    if d.pop_front().unwrap() != 5 { return 15; };
+    if d.pop_back().unwrap() != 7 { return 16; };
+    if d.pop_front().unwrap() != 6 { return 17; };
+
+    // A literal passed as a loan argument keeps its elements.
+    if capLoan([1, 2, 3, 4]) != 4 { return 18; };
+
+    // A sold literal converts at binding and argument sites.
+    vector::<int> sold = $[1, 2, 3];
+    if sold.get(0).or(-1) != 1 { return 19; };
+    if takeVec($[4, 5]) != 5 { return 20; };
+
+    // A literal returned from a `-> local` raw_buffer function.
+    const raw_buffer::<int> local3 = makeLocal();
+    if local3.capacity() != 3 { return 21; };
+    if readOr(local3, 2) != 9 { return 22; };
+
+    // A method call directly on a literal (the extention path).
+    if [10, 20, 30].capacity() != 3 { return 23; };
+
+    // Nested literals: the inner literals convert per element into
+    // the outer collection's element type.
+    const vector::<vector::<int>> vv = [[1, 2], [3]];
+    if vv.count() != 2 { return 24; };
+    if vv.get(0).unwrap().get(1).unwrap() != 2 { return 25; };
+    if vv.get(1).unwrap().get(0).unwrap() != 3 { return 26; };
+    const raw_buffer::<raw_buffer::<int>> nn = [[1, 2], [3, 4, 5]];
+    if nn.capacity() != 2 { return 27; };
+    if innerCap(nn, 1) != 3 { return 28; };
+
+    // Elements evaluate exactly once, left to right.
+    const raw_buffer::<int> seq = [tick(), tick(), tick()];
+    if ticks != 3 { return 29; };
+    if readOr(seq, 0) != 1 { return 30; };
+    if readOr(seq, 1) != 2 { return 31; };
+    if readOr(seq, 2) != 3 { return 32; };
+
+    // Shared elements are byte-copied into the backing.
+    const vector::<Shared> sharedVec = [Shared(11), Shared(22)];
+    if sharedVec.count() != 2 { return 33; };
+    if sharedVec.get(0).unwrap().value != 11 { return 34; };
+    if sharedVec.get(1).unwrap().value != 22 { return 35; };
+
+    // String elements.
+    const vector::<uni_string> words = [uni_string("alpha"), uni_string("beta")];
+    if words.count() != 2 { return 36; };
+    if words.get(0).unwrap().equals(uni_string("alpha")) == false { return 37; };
+
+    return 0;
+};

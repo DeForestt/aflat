@@ -1,0 +1,112 @@
+.needs <std>
+import {accept, reject} from "Utils/result" under res;
+import Error from "Utils/Error";
+import raw_buffer from "Collections/raw_buffer";
+import vector from "Collections/Vector";
+
+// Ownership semantics of literals with unique elements: elements move
+// into the backing exactly once, a bubbling element destroys the
+// already-constructed prefix exactly once and frees the backing, and
+// adoption by a vector hands element destruction to the vector.
+
+mutable int constructed = 0;
+mutable int destroyed = 0;
+
+unique class Box {
+    mutable int value = 0;
+    fn init(const int v) { my.value = v; constructed = constructed + 1; return my; };
+    fn del() { destroyed = destroyed + 1; };
+};
+
+fn makeBox(const int v) -> Box! {
+    if v < 0 { return res.reject::<Box>(new Error("negative")); };
+    return res.accept(new Box(v));
+};
+
+fn f(const int v) -> int! {
+    if v < 0 { return res.reject::<int>(new Error("negative")); };
+    return res.accept::<int>(v);
+};
+
+fn buildOk() -> int! {
+    const raw_buffer::<Box> b = [makeBox(1)!, makeBox(2)!, makeBox(3)!];
+    if b.capacity() != 3 { return res.reject::<int>(new Error("capacity")); };
+    return res.accept::<int>(30);
+};
+
+fn buildBubble() -> int! {
+    const raw_buffer::<Box> b = [makeBox(10)!, makeBox(-1)!, makeBox(30)!];
+    return res.accept::<int>(40);
+};
+
+fn plainBubble() -> int! {
+    const int x = f(-1)!;
+    return res.accept::<int>(x);
+};
+
+fn literalBubble() -> int! {
+    const raw_buffer::<int> b = [f(1)!, f(-1)!, f(3)!];
+    return res.accept::<int>(40);
+};
+
+fn adoptAndDrop() -> void {
+    const vector::<Box> v = [Box(1), Box(2), Box(3), Box(4)];
+    if v.count() != 4 { return; };
+};
+
+fn scopedBuffer() -> usize {
+    const raw_buffer::<Box> scoped = [Box(7), Box(8)];
+    return scoped.capacity();
+};
+
+fn main() -> int {
+    // Unique elements move into a raw_buffer literal. Per raw_buffer's
+    // contract its del frees the backing without destroying elements,
+    // so after buildOk nothing is destroyed -- and nothing may be
+    // destroyed twice anywhere (the counters would show it).
+    match buildOk() {
+        Ok(v) => { if v != 30 { return 1; }; },
+        Err(e) => { return 2; },
+    };
+    if constructed != 3 { return 3; };
+    if destroyed != 0 { return 4; };
+
+    // The construction window: when the second element bubbles, the
+    // first element is destroyed exactly once, the third is never
+    // constructed, and the error propagates.
+    match buildBubble() {
+        Ok(v) => { return 5; },
+        Err(e) => {},
+    };
+    if constructed != 4 { return 6; };
+    if destroyed != 1 { return 7; };
+
+    // The backing is freed on the bubble path: the literal version's
+    // live-block delta equals the plain bubble's (the residue is the
+    // result machinery's own, identical with no literal involved).
+    match plainBubble() { Ok(v) => {}, Err(e) => {}, };
+    match literalBubble() { Ok(v) => {}, Err(e) => {}, };
+    const long basePlain = af_live_blocks();
+    match plainBubble() { Ok(v) => {}, Err(e) => {}, };
+    const long plainDelta = af_live_blocks() - basePlain;
+    const long baseLiteral = af_live_blocks();
+    match literalBubble() { Ok(v) => {}, Err(e) => {}, };
+    const long literalDelta = af_live_blocks() - baseLiteral;
+    if literalDelta != plainDelta { return 8; };
+
+    // Adoption: a vector built from a literal owns the elements; when
+    // it dies, each element is destroyed exactly once.
+    const int constructedBefore = constructed;
+    const int destroyedBefore = destroyed;
+    adoptAndDrop();
+    if constructed - constructedBefore != 4 { return 9; };
+    if destroyed - destroyedBefore != 4 { return 10; };
+
+    // A raw_buffer literal's scope exit frees the backing (and only
+    // the backing): live blocks return to the pre-literal count.
+    const long liveBefore = af_live_blocks();
+    if scopedBuffer() != 2 { return 11; };
+    if af_live_blocks() != liveBefore { return 12; };
+
+    return 0;
+};

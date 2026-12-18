@@ -16,8 +16,55 @@ ast::Expr *gen::CodeGenerator::imply(ast::Expr *expr, std::string typeName,
                                      bool panic) {
   // find the type
   // find the type of the expression
+  //
+  // The generation here is a probe: it only learns the expression's
+  // type, and the caller generates the converted expression (which
+  // contains `expr`) for real afterwards. The probe must not commit
+  // ownership effects -- a `$` sell inside it would mark the symbol
+  // sold, and the real generation's sell would then be rejected as a
+  // re-use of a sold variable. Probe with effects suppressed and the
+  // ownership state restored, the same discipline Return uses for its
+  // type probe, so the caller's generation is the one and only
+  // effective generation of `expr`.
   asmc::File file;
-  auto exprResult = this->GenExpr(expr, file, asmc::AUTO, "");
+  const auto ownershipBeforeProbe =
+      gen::scope::ScopeManager::getInstance()->captureOwnershipState();
+  const int asyncStateBeforeProbe =
+      this->currentFunction() != nullptr
+          ? this->currentFunction()->asyncStateCounter
+          : 0;
+  const bool savedSuppressLazy = this->suppressLazyMethodEmission();
+  const bool savedSuppressOwnership = this->suppressOwnershipEffects();
+  this->suppressLazyMethodEmission() = true;
+  this->suppressOwnershipEffects() = true;
+  gen::Expr exprResult;
+  try {
+    // The probe carries the conversion target as its type hint, the
+    // same discipline DecAssign's probe uses (it probes the
+    // initializer with the declared type). A hint-sensitive
+    // expression -- a list literal above all -- is then typed under
+    // the target's own spelling: generic instantiation identity is
+    // spelling-keyed in this compiler, so an unhinted probe of
+    // `[10, 20, 30]` infers the canonical i32 element type and could
+    // never match the raw_buffer<int> parameter of a vector<int>
+    // __from__, even though the hinted real generation produces
+    // exactly that type.
+    exprResult = this->GenExpr(expr, file, asmc::AUTO, typeName);
+  } catch (...) {
+    gen::scope::ScopeManager::getInstance()->restoreOwnershipState(
+        ownershipBeforeProbe);
+    if (this->currentFunction() != nullptr)
+      this->currentFunction()->asyncStateCounter = asyncStateBeforeProbe;
+    this->suppressOwnershipEffects() = savedSuppressOwnership;
+    this->suppressLazyMethodEmission() = savedSuppressLazy;
+    throw;
+  }
+  gen::scope::ScopeManager::getInstance()->restoreOwnershipState(
+      ownershipBeforeProbe);
+  if (this->currentFunction() != nullptr)
+    this->currentFunction()->asyncStateCounter = asyncStateBeforeProbe;
+  this->suppressOwnershipEffects() = savedSuppressOwnership;
+  this->suppressLazyMethodEmission() = savedSuppressLazy;
   std::string exprType = exprResult.type;
 
   auto type = typeList()[typeName];
@@ -40,16 +87,42 @@ ast::Expr *gen::CodeGenerator::imply(ast::Expr *expr, std::string typeName,
       // class finished registering). When either side does not resolve
       // to a registered class (e.g. a primitive source), fall back to
       // the name comparison.
-      auto resolveClass = [this](const std::string &name) -> gen::Class * {
+      auto resolveClass = [this,
+                           &file](const std::string &name) -> gen::Class * {
         if (name.empty())
           return nullptr;
         gen::Type **entry = typeList()[name];
         if (entry == nullptr && name.find('$') == std::string::npos &&
             name.find('<') == std::string::npos)
           entry = this->findTypeByBareName(name);
-        if (entry == nullptr || *entry == nullptr)
-          return nullptr;
-        return dynamic_cast<gen::Class *>(*entry);
+        if (entry != nullptr && *entry != nullptr)
+          return dynamic_cast<gen::Class *>(*entry);
+        // A generic name spelled as written in a class body (the
+        // parameter type of an instantiated __from__, e.g.
+        // `raw_buffer<int>`) is not a typeList key until something
+        // instantiates it under that spelling. getType performs that
+        // instantiation -- the same resolution DecAssign relies on for
+        // declared types. Without it the identity match silently
+        // depends on which spelling the source expression's type
+        // happened to be produced under, and stack-produced sources
+        // (whose type is the registered qualified name) never match a
+        // parameter recorded in source spelling. Only generic-shaped
+        // names are probed: a plain name that missed both lookups is
+        // a primitive or alias, not a class, and probing it would
+        // raise (and print) a spurious "type not found" alert. A
+        // failed probe restores the error flag, as DecAssign's probe
+        // discipline does -- alert sets it before throwing.
+        if (name.find('<') != std::string::npos) {
+          const bool errorFlagBeforeProbe = errorFlag();
+          try {
+            gen::Type **instantiated = getType(name, file);
+            if (instantiated != nullptr && *instantiated != nullptr)
+              return dynamic_cast<gen::Class *>(*instantiated);
+          } catch (...) {
+            errorFlag() = errorFlagBeforeProbe;
+          }
+        }
+        return nullptr;
       };
       gen::Class *exprClass = resolveClass(exprType);
       ast::Function *fromFunc = nullptr;

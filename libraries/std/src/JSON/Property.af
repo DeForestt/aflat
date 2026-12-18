@@ -21,7 +21,7 @@ shared class JsonPropertyRef {
 
 shared class JsonSerializable {
     contract {
-        vector::<JsonPropertyRef> fields = [];
+        vector::<JsonPropertyRef> fields = new vector::<JsonPropertyRef>();
     };
 
     fn registerField(const JsonProperty field) -> loan Self {

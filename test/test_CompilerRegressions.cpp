@@ -2666,12 +2666,14 @@ TEST_CASE("vector lookups borrow existing async worker handles",
   std::ofstream(dir / "main.af") << R"(.needs <std>
 .needs <asm>
 import {worker} from "concurrency" under async;
+import AsyncResult from "concurrency";
+import vector from "Collections/Vector";
 fn frameWorker(const adr value) -> adr : async.worker::<adr> {
   return value;
 };
 fn main() -> int {
   const int marker = 42;
-  const let workers = [frameWorker(?marker)];
+  const vector::<AsyncResult::<adr>> workers = [frameWorker(?marker)];
   mutable int seen = 0;
   foreach worker in workers {
     if worker.await() != ?marker { return 1; };

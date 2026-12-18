@@ -27,6 +27,17 @@ class deque {
         return my;
     };
 
+    // The caller must supply a buffer whose slots are all live, in order.
+    fn __from__(raw_buffer::<T> &&buff) {
+        my.count = buff.capacity();
+        buff.__transfer_to__(?my.storage);
+        my.head_pointer = 0;
+        if my.count > 0 {
+            my.head_pointer = my.count - 1;
+        };
+        return my;
+    };
+
     // Only called for nonempty deques. Written so no intermediate can
     // underflow in usize: when count <= head + 1 the front is a plain
     // subtraction; otherwise the ring has wrapped and the front is

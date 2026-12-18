@@ -27,6 +27,7 @@ public:
   struct OwnershipState {
     std::vector<int> stackSold;
     std::vector<int> globalStackSold;
+    ScopeId scope = 0;
   };
 
   // Singleton Access

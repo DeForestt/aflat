@@ -309,15 +309,54 @@ gen::GenerationResult const Assign::generate(gen::CodeGenerator &generator) {
   mov->logicalLine = this->logicalLine;
   asmc::Mov *mov2 = new asmc::Mov();
   mov2->logicalLine = this->logicalLine;
-  gen::Expr expr =
-      generator.GenExpr(this->expr, file, symbol->type.size,
-                        symbol->type.typeName, symbol->type.isLocal);
+  // The first generation of the right-hand side is a probe, as at the
+  // other conversion sites: if the imply branch below converts it, the
+  // conversion's generation is the only effective one; otherwise it is
+  // generated for real just after the branch (or just before the
+  // overloaded-assignment early return, which consumes the generated
+  // call). Generating for real up front and again inside a conversion
+  // sold a `$` right-hand side twice and ran nested calls twice.
+  gen::Expr expr;
+  bool rhsConverted = false;
+  {
+    asmc::File probeFile;
+    const auto ownershipBeforeProbe =
+        gen::scope::ScopeManager::getInstance()->captureOwnershipState();
+    const int asyncStateBeforeProbe =
+        generator.currentFunction() != nullptr
+            ? generator.currentFunction()->asyncStateCounter
+            : 0;
+    const bool savedSuppressLazy = generator.suppressLazyMethodEmission();
+    const bool savedSuppressOwnership = generator.suppressOwnershipEffects();
+    generator.suppressLazyMethodEmission() = true;
+    generator.suppressOwnershipEffects() = true;
+    try {
+      expr = generator.GenExpr(this->expr, probeFile, symbol->type.size,
+                               symbol->type.typeName, symbol->type.isLocal);
+    } catch (...) {
+      gen::scope::ScopeManager::getInstance()->restoreOwnershipState(
+          ownershipBeforeProbe);
+      if (generator.currentFunction() != nullptr)
+        generator.currentFunction()->asyncStateCounter = asyncStateBeforeProbe;
+      generator.suppressOwnershipEffects() = savedSuppressOwnership;
+      generator.suppressLazyMethodEmission() = savedSuppressLazy;
+      throw;
+    }
+    gen::scope::ScopeManager::getInstance()->restoreOwnershipState(
+        ownershipBeforeProbe);
+    if (generator.currentFunction() != nullptr)
+      generator.currentFunction()->asyncStateCounter = asyncStateBeforeProbe;
+    generator.suppressOwnershipEffects() = savedSuppressOwnership;
+    generator.suppressLazyMethodEmission() = savedSuppressLazy;
+  }
   if (overloadedAssignment && !expr.owned &&
       expr.type == symbol->type.typeName) {
     // A mutating assignment operator may return a loan for chaining. That
     // loan does not replace the receiver's owning binding or its cleanup.
     if (!fin->mutable_ || fin->readOnly)
       generator.alert("cannot assign to immutable " + fin->symbol);
+    expr = generator.GenExpr(this->expr, file, symbol->type.size,
+                             symbol->type.typeName, symbol->type.isLocal);
     gen::scope::ScopeManager::getInstance()->addAssign(fin->symbol);
     return {file, std::nullopt};
   }
@@ -339,8 +378,10 @@ gen::GenerationResult const Assign::generate(gen::CodeGenerator &generator) {
   const bool plainOwnershipBearingLvalue =
       sourceVar != nullptr && !assignsNull && sourceType != nullptr &&
       dynamic_cast<gen::Class *>(*sourceType) != nullptr;
-  if (plainOwnershipBearingLvalue)
-    expr.owned = false;
+  // The expr.owned correction for a plain lvalue is applied where the
+  // effective expression is settled (after the conversion branch below):
+  // the probe expression above is discarded when the right-hand side is
+  // generated for real, so clearing owned here would lose it.
 
   // Integer assignments route through the conversion classifier (as
   // declarations do): a literal source is judged by value, a typed
@@ -387,14 +428,34 @@ gen::GenerationResult const Assign::generate(gen::CodeGenerator &generator) {
 
   if (!this->reference || symbol->type.isReference) {
     if (assignConversion == gen::utils::ConversionKind::NotConvertible &&
-        !generator.canAssign(
-            symbol->type, expr.type,
-            "symbol of type {} cannot be assigned to type {}")) {
-      auto prev = expr;
-      expr = generator.GenExpr(
-          generator.imply(this->expr, symbol->type.typeName), file);
-      expr.adoptImmutableRequirement(prev);
+        !generator.canAssign(symbol->type, expr.type,
+                             "symbol of type {} cannot be assigned to type {}",
+                             false, false)) {
+      auto *implied = generator.imply(this->expr, symbol->type.typeName, false);
+      if (implied == nullptr)
+        // No implicit conversion exists: surface this site's own
+        // cannot-assign diagnostic, as the panicking canAssign did
+        // before the imply attempt was possible here.
+        generator.canAssign(symbol->type, expr.type,
+                            "symbol of type {} cannot be assigned to type {}");
+      if (implied != nullptr) {
+        auto prev = expr;
+        expr = generator.GenExpr(implied, file);
+        expr.adoptImmutableRequirement(prev);
+        rhsConverted = true;
+      }
     }
+  }
+
+  if (!rhsConverted) {
+    // No conversion: the probe above committed nothing, so generate
+    // the right-hand side for real now -- its only effective
+    // generation. A plain class-typed lvalue aliases its source; it
+    // does not transfer ownership to the target.
+    expr = generator.GenExpr(this->expr, file, symbol->type.size,
+                             symbol->type.typeName, symbol->type.isLocal);
+    if (plainOwnershipBearingLvalue)
+      expr.owned = false;
   }
 
   if (assignsOwnershipBearingField && !expr.owned && !assignsNull) {

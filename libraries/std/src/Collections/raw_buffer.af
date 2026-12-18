@@ -15,6 +15,8 @@ types(T)
  * Bounds checks cover capacity only. Reading uninitialized/taken/destroyed slots,
  * overwriting live unique values with write, or destroying a slot twice is invalid.
  * Growth relocates bytes and invalidates loans; elements must tolerate relocation.
+ * Code adopting a buffer as full must ensure every slot holds a live element;
+ * raw_buffer cannot verify that its capacity is also its live-element count.
  * See libraries/std/docs/raw_buffer.MD for the full contract and overload details.
  */
 unique class raw_buffer {
@@ -47,6 +49,28 @@ unique class raw_buffer {
             assert(my.head != NULL, "Failed to allocate buffer");
         };
         return my;
+    };
+
+    /**
+     * Compiler contract: adopt an existing allocation as this
+     * default-constructed buffer's storage. `head` must point to
+     * `capacity` uninitialized slots of T (or be NULL when capacity
+     * is 0); ownership of the allocation transfers to the buffer,
+     * which releases it with af_free in del. List literals lower to
+     * this: the compiler default-constructs the shell, allocates the
+     * backing at exact capacity, constructs each element in its
+     * final slot, and hands the allocation over here. The slots are
+     * adopted as-is -- which slots are live is the caller's contract,
+     * exactly as with every other raw_buffer entry point. This is a
+     * dunder entry point for the compiler, not user API -- and
+     * deliberately not an init overload, so user-facing constructor
+     * diagnostics never see it.
+     */
+    fn __adopt__(const adr head, const usize capacity) -> void {
+        const int rawTypeSize = T;
+        my.type_size = rawTypeSize as wrap usize;
+        my.head = head;
+        my.capacity = capacity;
     };
 
     safe private fn address(const usize index) -> local result::<adr> {
