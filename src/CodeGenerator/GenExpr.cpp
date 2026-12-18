@@ -1064,24 +1064,26 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
 
     const std::string resolvedAccess = std::get<0>(resolved);
     asmc::Instruction *address = nullptr;
-    // A class-typed root binding's slot holds the object's address
-    // (a heap allocation, or a local's inline storage elsewhere in
-    // the frame), so the address of the object is the slot's
-    // content. Taking the slot's own address instead hands the
-    // caller a pointer to the pointer slot: a callee writing the
-    // object through it (e.g. __transfer_to__) smears the frame.
-    // Value-typed roots keep the slot address: the slot IS their
-    // storage.
-    bool rootClassValue = false;
+    // A stack object's slot holds the address of its inline storage
+    // elsewhere in the frame, so the address of the object is the
+    // slot's content: a callee writing the object through it (e.g.
+    // __transfer_to__) must receive the stored address, not the
+    // pointer slot's own address. Every other root binding's slot IS
+    // the variable's value cell -- a normal class variable stores the
+    // object pointer there as its value -- so the address is the
+    // slot's own address: an out-parameter callee writing through it
+    // (e.g. af_cpu_operation_take_result) updates the variable.
+    bool rootStackObject = false;
     if (ref.modList.count == 0) {
       const gen::Symbol &rootSym = std::get<1>(resolved);
       gen::Type **typeEntry = typeList()[rootSym.type.typeName];
       if (typeEntry == nullptr)
         typeEntry = findTypeByBareName(rootSym.type.typeName);
-      rootClassValue = typeEntry != nullptr &&
-                       dynamic_cast<gen::Class *>(*typeEntry) != nullptr;
+      rootStackObject = rootSym.storageOrigin == StorageOrigin::Stack &&
+                        typeEntry != nullptr &&
+                        dynamic_cast<gen::Class *>(*typeEntry) != nullptr;
     }
-    if (ref.addressOf && !rootClassValue &&
+    if (ref.addressOf && !rootStackObject &&
         (resolvedAccess.empty() || resolvedAccess.front() != '%')) {
       auto *lea = new asmc::Lea();
       lea->from = resolvedAccess;
