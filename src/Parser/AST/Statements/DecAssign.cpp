@@ -158,6 +158,14 @@ gen::GenerationResult const DecAssign::generate(gen::CodeGenerator &generator) {
       // what keeps a failed declaration from cascading into
       // "variable not found" reports on later uses.
       std::optional<std::string> pendingIntDiagnostic;
+      // Same deferral for the cannot-assign diagnostic when no
+      // implicit conversion exists: the panicking canAssign reports
+      // by throwing, so calling it here -- before registration --
+      // would leave the name unregistered and cascade into
+      // "variable not found" on later uses, the exact failure the
+      // deferred int diagnostic above already avoids. It is emitted
+      // at the same post-registration point below.
+      bool pendingCannotAssign = false;
       // Integer declarations route through the conversion classifier:
       // a literal source is judged by value, a typed integer source by
       // range. Lossless conversions emit a real extension in the store
@@ -222,9 +230,9 @@ gen::GenerationResult const DecAssign::generate(gen::CodeGenerator &generator) {
         if (implied == nullptr)
           // No implicit conversion exists: surface this site's own
           // cannot-assign diagnostic, as the panicking canAssign did
-          // before the imply attempt was possible here.
-          generator.canAssign(testType, expr.type,
-                              "type {} cannot be assigned to type {}");
+          // before the imply attempt was possible here -- but defer
+          // it until after registration (see pendingCannotAssign).
+          pendingCannotAssign = true;
         if (implied != nullptr) {
           auto prev = expr;
           expr = generator.GenExpr(implied, file, testType.size,
@@ -234,7 +242,8 @@ gen::GenerationResult const DecAssign::generate(gen::CodeGenerator &generator) {
         }
       }
 
-      if (!initConverted && !pendingIntDiagnostic.has_value()) {
+      if (!initConverted && !pendingIntDiagnostic.has_value() &&
+          !pendingCannotAssign) {
         // No conversion: the probe above committed nothing, so
         // generate the initializer for real now -- this is its only
         // effective generation. It runs before the symbol is
@@ -283,6 +292,12 @@ gen::GenerationResult const DecAssign::generate(gen::CodeGenerator &generator) {
 
       if (pendingIntDiagnostic.has_value())
         generator.alert(*pendingIntDiagnostic, true, __FILE__, __LINE__);
+
+      if (pendingCannotAssign)
+        // The symbol is registered now, so this throw reports only
+        // the primary diagnostic; later uses resolve the name.
+        generator.canAssign(testType, expr.type,
+                            "type {} cannot be assigned to type {}");
 
       if (dec->type.typeName == "let") {
         if (expr.type == "generic" || expr.type == "any" ||
