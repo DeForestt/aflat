@@ -59,7 +59,7 @@ unique class vector {
             return res.reject::<bool>(new Error("Vector capacity exceeds byte-size limit"));
         };
         mutable usize capacity = maximum;
-        let check = if my.size == 0 1 else my.size;
+        const let check = if my.size == 0 1 else my.size;
         if my.size <= maximum / 2 { capacity = check * 2; };
         return my.reserve(capacity);
     };
