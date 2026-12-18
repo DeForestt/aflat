@@ -33,19 +33,19 @@ gen::GenerationResult const While::generate(gen::CodeGenerator &generator) {
 
   asmc::Label *label1 = new asmc::Label();
   label1->logicalLine = this->logicalLine;
-  label1->label = ".L" + generator.nameTable().head->data.ident.ident +
+  label1->label = ".L" + generator.currentFunction()->ident.ident +
                   std::to_string(generator.labelCount());
   generator.labelCount()++;
 
   asmc::Label *label2 = new asmc::Label();
   label2->logicalLine = this->logicalLine;
-  label2->label = ".L" + generator.nameTable().head->data.ident.ident +
+  label2->label = ".L" + generator.currentFunction()->ident.ident +
                   std::to_string(generator.labelCount());
   generator.labelCount()++;
 
   asmc::Label *breakLabel = new asmc::Label();
   breakLabel->logicalLine = this->logicalLine;
-  breakLabel->label = ".L" + generator.nameTable().head->data.ident.ident +
+  breakLabel->label = ".L" + generator.currentFunction()->ident.ident +
                       std::to_string(generator.labelCount());
   generator.labelCount()++;
   asmc::Jmp *jmp = new asmc::Jmp();

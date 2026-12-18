@@ -1,3 +1,6 @@
+#include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -383,4 +386,58 @@ TEST_CASE("LSP refreshes inferred hints only when the client supports refresh",
           std::string::npos);
   const auto disabled = requestDocument(source, "textDocument/inlayHint");
   REQUIRE(disabled.find("workspace/inlayHint/refresh") == std::string::npos);
+}
+
+TEST_CASE("LSP generates imported generic lifecycle control flow before global "
+          "functions",
+          "[lsp][generics][regression]") {
+  std::string body;
+  SECTION("if and else") { body = "if true { } else { };"; }
+  SECTION("while") { body = "while false { };"; }
+  SECTION("for") { body = "for int i = 0; i < 0; i++ { };"; }
+  struct Fixture {
+    std::filesystem::path path =
+        std::filesystem::temp_directory_path() /
+        ("aflat-lsp-lifecycle-" +
+         std::to_string(
+             std::chrono::steady_clock::now().time_since_epoch().count()) +
+         ".af");
+    ~Fixture() { std::filesystem::remove(path); }
+  } fixture;
+  std::ofstream(fixture.path)
+      << ".needs <std>\n"
+      << "types(T) unique class Box { fn del() -> void { " << body
+      << " }; }; class Row { Box::<int> value; };";
+  const std::string source =
+      "import Row from \"" + fixture.path.string() + "\";";
+  const auto output =
+      requestDocument(source, "textDocument/semanticTokens/full");
+  REQUIRE(output.find("\"id\":71") != std::string::npos);
+  REQUIRE(output.find("\"diagnostics\":[]") != std::string::npos);
+}
+
+TEST_CASE("LSP template errors preserve protocol framing",
+          "[lsp][diagnostics][regression]") {
+  const std::string source =
+      ".needs <std>\n"
+      "types(T) fn broken(T value) -> void { missing(); }; "
+      "fn main() -> int { broken::<int>(1); return 0; };";
+  const auto output =
+      requestDocument(source, "textDocument/semanticTokens/full");
+  REQUIRE(output.find("Cannot Find Function: missing") != std::string::npos);
+  REQUIRE(output.find("instantiated source") != std::string::npos);
+  REQUIRE(output.find("generation site") != std::string::npos);
+  size_t position = 0;
+  while (position < output.size()) {
+    REQUIRE(output.compare(position, 16, "Content-Length: ") == 0);
+    const auto headerEnd = output.find("\r\n\r\n", position);
+    REQUIRE(headerEnd != std::string::npos);
+    const auto length =
+        std::stoul(output.substr(position + 16, headerEnd - position - 16));
+    position = headerEnd + 4;
+    REQUIRE(length <= output.size() - position);
+    REQUIRE(output[position] == '{');
+    REQUIRE(output[position + length - 1] == '}');
+    position += length;
+  }
 }

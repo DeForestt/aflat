@@ -82,7 +82,7 @@ gen::GenerationResult const If::generate(gen::CodeGenerator &generator) {
 
   asmc::Label *label1 = new asmc::Label();
   label1->logicalLine = this->logicalLine;
-  label1->label = ".L" + generator.nameTable().head->data.ident.ident +
+  label1->label = ".L" + generator.currentFunction()->ident.ident +
                   std::to_string(generator.labelCount());
   generator.labelCount()++;
 
@@ -143,7 +143,7 @@ gen::GenerationResult const If::generate(gen::CodeGenerator &generator) {
   if (this->elseStatement != nullptr) {
     asmc::Label *end = new asmc::Label();
     end->logicalLine = this->logicalLine;
-    end->label = ".L" + generator.nameTable().head->data.ident.ident +
+    end->label = ".L" + generator.currentFunction()->ident.ident +
                  std::to_string(generator.labelCount());
     generator.labelCount()++;
     asmc::Jmp *jmp = new asmc::Jmp();
