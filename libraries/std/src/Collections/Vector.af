@@ -29,7 +29,7 @@ unique class vector {
         return my;
     };
 
-    fn __from__(raw_buffer::<T> &&buff) {
+    fn __from__(const raw_buffer::<T> &&buff) {
         my.size = buff.capacity();
         my.count = buff.capacity();
         // No `my.mutex = new Lock()` here: the field default already
