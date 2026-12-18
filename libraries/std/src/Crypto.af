@@ -469,7 +469,7 @@ fn sha_256_pad_bytes(const vector::<byte> input) -> local vector::<byte> {
 // composable form HMAC and HKDF need.
 export fn sha_256_digest(const vector::<byte> input) -> local vector::<byte> {
   const let padded = sha_256_pad_bytes(input);
-  const let state = [
+  const vector::<u32> state = [
     1779033703 as wrap u32, 3144134277 as wrap u32,
     1013904242 as wrap u32, 2773480762 as wrap u32,
     1359893119 as wrap u32, 2600822924 as wrap u32,
