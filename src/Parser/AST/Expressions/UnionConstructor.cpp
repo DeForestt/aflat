@@ -177,17 +177,69 @@ UnionConstructor::generateExpression(gen::CodeGenerator &generator,
                     true, __FILE__, __LINE__);
   }
 
-  auto fromExpr = generator.GenExpr(useExpr, file, asmc::QWord);
+  // The first generation of the payload is a probe, as at the other
+  // conversion sites: if the imply branch below converts it, the
+  // conversion's generation is the only effective one; otherwise the
+  // payload is generated for real just after the branch. Generating
+  // for real up front and again inside a conversion sold a `$`
+  // payload twice and ran nested calls twice.
+  gen::Expr fromExpr;
+  bool payloadConverted = false;
+  {
+    asmc::File probeFile;
+    const auto ownershipBeforeProbe =
+        gen::scope::ScopeManager::getInstance()->captureOwnershipState();
+    const int asyncStateBeforeProbe =
+        generator.currentFunction() != nullptr
+            ? generator.currentFunction()->asyncStateCounter
+            : 0;
+    const bool savedSuppressLazy = generator.suppressLazyMethodEmission();
+    const bool savedSuppressOwnership = generator.suppressOwnershipEffects();
+    generator.suppressLazyMethodEmission() = true;
+    generator.suppressOwnershipEffects() = true;
+    try {
+      fromExpr = generator.GenExpr(useExpr, probeFile, asmc::QWord);
+    } catch (...) {
+      gen::scope::ScopeManager::getInstance()->restoreOwnershipState(
+          ownershipBeforeProbe);
+      if (generator.currentFunction() != nullptr)
+        generator.currentFunction()->asyncStateCounter = asyncStateBeforeProbe;
+      generator.suppressOwnershipEffects() = savedSuppressOwnership;
+      generator.suppressLazyMethodEmission() = savedSuppressLazy;
+      throw;
+    }
+    gen::scope::ScopeManager::getInstance()->restoreOwnershipState(
+        ownershipBeforeProbe);
+    if (generator.currentFunction() != nullptr)
+      generator.currentFunction()->asyncStateCounter = asyncStateBeforeProbe;
+    generator.suppressOwnershipEffects() = savedSuppressOwnership;
+    generator.suppressLazyMethodEmission() = savedSuppressLazy;
+  }
 
   if (std::holds_alternative<ast::Type *>(alias.value)) {
     if (!generator.canAssign(*std::get<ast::Type *>(alias.value), fromExpr.type,
-                             "Cannot assign type {} to union variant {}")) {
-      auto prev = fromExpr;
-      fromExpr = generator.GenExpr(
-          generator.imply(expr, std::get<ast::Type *>(alias.value)->typeName),
-          file);
-      fromExpr.adoptImmutableRequirement(prev);
+                             "Cannot assign type {} to union variant {}", false,
+                             false)) {
+      auto *implied = generator.imply(
+          expr, std::get<ast::Type *>(alias.value)->typeName, false);
+      if (implied == nullptr)
+        // No implicit conversion exists: surface this site's own
+        // cannot-assign diagnostic, as the panicking canAssign did
+        // before the imply attempt was possible here.
+        generator.canAssign(*std::get<ast::Type *>(alias.value), fromExpr.type,
+                            "Cannot assign type {} to union variant {}");
+      if (implied != nullptr) {
+        auto prev = fromExpr;
+        fromExpr = generator.GenExpr(implied, file);
+        fromExpr.adoptImmutableRequirement(prev);
+        payloadConverted = true;
+      }
     }
+  }
+  if (!payloadConverted) {
+    // No conversion: generate the payload for real now -- its only
+    // effective generation.
+    fromExpr = generator.GenExpr(useExpr, file, asmc::QWord);
   }
   if (!loanPayload && parse::PRIMITIVE_TYPES.find(fromExpr.type) ==
                           parse::PRIMITIVE_TYPES.end()) {

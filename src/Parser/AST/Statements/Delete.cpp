@@ -59,6 +59,27 @@ gen::GenerationResult const Delete::generate(gen::CodeGenerator &generator) {
         "Please import std library in order to use delete operator.\n\n -> "
         ".needs <std> \n\n");
 
+  // A transferred-from root binding is a husk: its fields were moved
+  // into the transfer destination and invalidated, so the destructor
+  // must not run on it (it would destroy the destination's resources
+  // through nulled fields). The shell's allocation is still released
+  // below, and the binding is still marked sold, as for any delete.
+  // Only root bindings carry per-value state; a resolved field symbol
+  // is shared across instances and is never marked.
+  const int rootDepth =
+      this->modList.count -
+      (generator.nameSpaceTable().contains(this->ident) ? 1 : 0);
+  bool transferredRoot = false;
+  if (rootDepth == 0) {
+    gen::Symbol *live =
+        gen::scope::ScopeManager::getInstance()->get(this->ident);
+    if (live == nullptr) {
+      live = generator.GlobalSymbolTable().search<std::string>(
+          gen::utils::searchSymbol, this->ident);
+    }
+    transferredRoot = live != nullptr && live->transferred;
+  }
+
   gen::Type **type = generator.typeList()[symbolSnapshot.type.typeName];
   bool deletesClassAllocation = false;
   if (type != nullptr) {
@@ -68,7 +89,7 @@ gen::GenerationResult const Delete::generate(gen::CodeGenerator &generator) {
       // check if the class has a destructor
       ast::Function *destructor = classType->nameTable["del"];
 
-      if (destructor != nullptr) {
+      if (destructor != nullptr && !transferredRoot) {
         ast::Call *call = new ast::Call();
         call->ident = this->ident;
         call->modList = this->modList;

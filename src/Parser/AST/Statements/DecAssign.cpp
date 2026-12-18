@@ -7,6 +7,36 @@
 #include "Parser/Parser.hpp"
 
 namespace ast {
+namespace {
+// Instantiating a generic class fires a lifecycle-method ensure
+// (CodeGenerator::ensureGenericLifecycleMethod at the instantiation
+// site in Resolver.cpp). A probe generation runs with lazy emission
+// suppressed, so an instantiation first touched by the probe never
+// fires its ensure -- and the real generation cannot replay it,
+// because it finds the class already registered and takes the cache
+// path. The lifecycle body then surfaces only at its first explicit
+// reference, in reference order instead of instantiation order (that
+// is what moved vector<Item>'s del to the `delete items` statement).
+// Replay the ensures for every class the probe registered, in
+// registration order (the type list pushes new entries at its head,
+// so walking from the head to the pre-probe head visits them in
+// reverse push order, which is instantiation order). Skipped when an
+// outer probe is still active: that probe's own replay, or its real
+// generation, owns the ensures then.
+void replayLifecycleEnsures(gen::CodeGenerator &generator,
+                            links::Node<gen::Type *> *typeListHeadBeforeProbe,
+                            bool savedSuppressLazy, asmc::File &file) {
+  if (savedSuppressLazy)
+    return;
+  std::vector<gen::Class *> fresh;
+  for (auto *node = generator.typeList().head;
+       node != nullptr && node != typeListHeadBeforeProbe; node = node->next)
+    if (auto *cls = dynamic_cast<gen::Class *>(node->data))
+      fresh.push_back(cls);
+  for (auto *cls : fresh)
+    generator.ensureGenericLifecycleMethod(cls, file);
+}
+} // namespace
 void DecAssign::debug() {
   std::cout << "DecAssign: " << this->declare->ident << " " << this->mute << " "
             << this->locked << std::endl;
@@ -67,40 +97,67 @@ gen::GenerationResult const DecAssign::generate(gen::CodeGenerator &generator) {
       const bool inferredDeclaration = dec->TypeName.empty() ||
                                        dec->TypeName == "let" ||
                                        dec->type.typeName == "let";
-      gen::Expr expr = generator.GenExpr(this->expr, file, dec->type.size,
-                                         dec->type.typeName, dec->local);
+      // The first generation of the initializer is a probe: it learns
+      // the value's type and ownership shape for the checks below
+      // without committing anything. If the conversion branch further
+      // down fires, the imply-built expression's generation -- which
+      // regenerates the initializer inside the conversion -- is the
+      // only effective one; otherwise the initializer is generated for
+      // real just after that branch. Generating it for real up front
+      // and again inside a conversion sold a `$` initializer twice
+      // (the second sell was rejected as a re-use of a sold variable)
+      // and ran a nested call initializer twice. Return probes its
+      // expression the same way.
+      gen::Expr expr;
+      bool initConverted = false;
+      {
+        asmc::File probeFile;
+        const auto ownershipBeforeProbe =
+            gen::scope::ScopeManager::getInstance()->captureOwnershipState();
+        const int asyncStateBeforeProbe =
+            generator.currentFunction() != nullptr
+                ? generator.currentFunction()->asyncStateCounter
+                : 0;
+        const bool savedSuppressLazy = generator.suppressLazyMethodEmission();
+        const bool savedSuppressOwnership =
+            generator.suppressOwnershipEffects();
+        generator.suppressLazyMethodEmission() = true;
+        generator.suppressOwnershipEffects() = true;
+        const auto typeListHeadBeforeProbe = generator.typeList().head;
+        try {
+          expr = generator.GenExpr(this->expr, probeFile, dec->type.size,
+                                   dec->type.typeName, dec->local);
+        } catch (...) {
+          gen::scope::ScopeManager::getInstance()->restoreOwnershipState(
+              ownershipBeforeProbe);
+          if (generator.currentFunction() != nullptr)
+            generator.currentFunction()->asyncStateCounter =
+                asyncStateBeforeProbe;
+          generator.suppressOwnershipEffects() = savedSuppressOwnership;
+          generator.suppressLazyMethodEmission() = savedSuppressLazy;
+          throw;
+        }
+        gen::scope::ScopeManager::getInstance()->restoreOwnershipState(
+            ownershipBeforeProbe);
+        if (generator.currentFunction() != nullptr)
+          generator.currentFunction()->asyncStateCounter =
+              asyncStateBeforeProbe;
+        generator.suppressOwnershipEffects() = savedSuppressOwnership;
+        generator.suppressLazyMethodEmission() = savedSuppressLazy;
+        replayLifecycleEnsures(generator, typeListHeadBeforeProbe,
+                               savedSuppressLazy, probeFile);
+      }
       if (dec->local && expr.storageOrigin != gen::StorageOrigin::Stack)
         generator.alert("a local binding requires a stack-local value", true,
                         __FILE__, __LINE__);
 
-      // The checks below report by throwing, and the statement
-      // walker catches the throw and moves on to the next statement.
-      // Register the symbol before them (once the type is final:
-      // here for an explicitly typed declaration, after the
-      // inference block further down for a `let`): a declaration
-      // whose initializer fails a check would otherwise leave the
-      // name unregistered, and every later use would report a
-      // misleading "variable not found" on top of the real
-      // diagnostic. That cascade is what the async-body
-      // lost-locals reports were — async bodies are simply the
-      // longest chains of uses after one failed declaration; sync
-      // bodies cascade identically.
-      int byteMod = -1;
-      gen::Symbol *registeredSymbol = nullptr;
-      bool registered = false;
-      auto registerSymbol = [&]() {
-        if (registered)
-          return;
-        registered = true;
-        byteMod = gen::scope::ScopeManager::getInstance()->assign(
-            dec->ident, dec->type, this->declare->mask, this->mute,
-            this->declare->readOnly);
-        registeredSymbol =
-            gen::scope::ScopeManager::getInstance()->get(dec->ident);
-      };
-      if (!inferredDeclaration)
-        registerSymbol();
-
+      // A checked-required integer conversion is diagnosed below,
+      // but the diagnostic is deferred until after registration (its
+      // historical position): the initializer's effective generation
+      // happens before the symbol is registered, and registration is
+      // what keeps a failed declaration from cascading into
+      // "variable not found" reports on later uses.
+      std::optional<std::string> pendingIntDiagnostic;
       // Integer declarations route through the conversion classifier:
       // a literal source is judged by value, a typed integer source by
       // range. Lossless conversions emit a real extension in the store
@@ -123,18 +180,16 @@ gen::GenerationResult const DecAssign::generate(gen::CodeGenerator &generator) {
                               : gen::utils::ConversionKind::CheckedRequired;
           if (intConversion == gen::utils::ConversionKind::CheckedRequired &&
               !dec->trust)
-            generator.alert(gen::utils::literalRangeDiagnostic(
-                                literalValue, dec->type.typeName),
-                            true, __FILE__, __LINE__);
+            pendingIntDiagnostic = gen::utils::literalRangeDiagnostic(
+                literalValue, dec->type.typeName);
         } else if ((exprIntInfo = gen::utils::classifiableIntType(expr.type)) !=
                    nullptr) {
           intConversion =
               gen::utils::classifyConversion(*exprIntInfo, *decIntInfo);
           if (intConversion == gen::utils::ConversionKind::CheckedRequired &&
               !dec->trust)
-            generator.alert(gen::utils::implicitConversionDiagnostic(
-                                expr.type, dec->type.typeName),
-                            true, __FILE__, __LINE__);
+            pendingIntDiagnostic = gen::utils::implicitConversionDiagnostic(
+                expr.type, dec->type.typeName);
         } else if (expr.type == "number" && expr.op != asmc::Float) {
           // A computed value of literal provenance has i32 provenance:
           // classify it as i32 so a widening declaration sign-extends
@@ -158,14 +213,76 @@ gen::GenerationResult const DecAssign::generate(gen::CodeGenerator &generator) {
 
       const auto testType =
           allowAdr ? ast::Type("adr", asmc::QWord) : dec->type;
-      if (!intConversionHandled && !dec->trust && dec->type.typeName != "let" &&
+      if (!intConversionHandled && !pendingIntDiagnostic.has_value() &&
+          !dec->trust && dec->type.typeName != "let" &&
           !generator.canAssign(testType, expr.type,
-                               "type {} cannot be assigned to type {}")) {
-        auto prev = expr;
-        expr = generator.GenExpr(generator.imply(this->expr, testType.typeName),
-                                 file, testType.size, testType.typeName);
-        expr.adoptImmutableRequirement(prev);
+                               "type {} cannot be assigned to type {}", false,
+                               false)) {
+        auto *implied = generator.imply(this->expr, testType.typeName, false);
+        if (implied == nullptr)
+          // No implicit conversion exists: surface this site's own
+          // cannot-assign diagnostic, as the panicking canAssign did
+          // before the imply attempt was possible here.
+          generator.canAssign(testType, expr.type,
+                              "type {} cannot be assigned to type {}");
+        if (implied != nullptr) {
+          auto prev = expr;
+          expr = generator.GenExpr(implied, file, testType.size,
+                                   testType.typeName);
+          expr.adoptImmutableRequirement(prev);
+          initConverted = true;
+        }
       }
+
+      if (!initConverted && !pendingIntDiagnostic.has_value()) {
+        // No conversion: the probe above committed nothing, so
+        // generate the initializer for real now -- this is its only
+        // effective generation. It runs before the symbol is
+        // registered (its historical position): an initializer may
+        // reference the name being declared and must resolve it to
+        // the outer binding -- the compiler-synthesized option
+        // conversion in GenArgs declares `option<T> value` with an
+        // initializer that sells the parameter `value`, and
+        // generating after registration resolved the sell to the
+        // new, unowned symbol.
+        expr = generator.GenExpr(this->expr, file, dec->type.size,
+                                 dec->type.typeName, dec->local);
+      }
+
+      // The checks below report by throwing, and the statement
+      // walker catches the throw and moves on to the next statement.
+      // Register the symbol before them (once the type is final:
+      // here for an explicitly typed declaration, after the
+      // inference block further down for a `let`): a declaration
+      // whose initializer fails a check would otherwise leave the
+      // name unregistered, and every later use would report a
+      // misleading "variable not found" on top of the real
+      // diagnostic. That cascade is what the async-body
+      // lost-locals reports were — async bodies are simply the
+      // longest chains of uses after one failed declaration; sync
+      // bodies cascade identically.
+      // Registration follows the initializer's effective
+      // generation, as it historically did: an initializer that
+      // references the declared name resolves it to the outer
+      // binding.
+      int byteMod = -1;
+      gen::Symbol *registeredSymbol = nullptr;
+      bool registered = false;
+      auto registerSymbol = [&]() {
+        if (registered)
+          return;
+        registered = true;
+        byteMod = gen::scope::ScopeManager::getInstance()->assign(
+            dec->ident, dec->type, this->declare->mask, this->mute,
+            this->declare->readOnly);
+        registeredSymbol =
+            gen::scope::ScopeManager::getInstance()->get(dec->ident);
+      };
+      if (!inferredDeclaration)
+        registerSymbol();
+
+      if (pendingIntDiagnostic.has_value())
+        generator.alert(*pendingIntDiagnostic, true, __FILE__, __LINE__);
 
       if (dec->type.typeName == "let") {
         if (expr.type == "generic" || expr.type == "any" ||
@@ -216,9 +333,8 @@ gen::GenerationResult const DecAssign::generate(gen::CodeGenerator &generator) {
       }
 
       registerSymbol();
-      // Refresh the cached pointer before use: for an explicitly typed
-      // declaration the symbol was registered before the initializer
-      // was generated, and generating it can assign temporaries (a
+      // Refresh the cached pointer before use: generating code between
+      // the fetch and the writes below can assign temporaries (a
       // constructor call for a converted initializer does), which
       // push_backs the scope's symbol vector. A reallocation frees the
       // array `registeredSymbol` was fetched from, so the cached
@@ -380,7 +496,45 @@ gen::GenerationResult const DecAssign::generate(gen::CodeGenerator &generator) {
     if (dec->type.size = asmc::QWord) {
       var->command = "quad";
     }
-    gen::Expr exp = generator.GenExpr(this->expr, file);
+    // Probe first, as in the function-scope path above: if the
+    // conversion branch below fires, its generation is the only
+    // effective generation of the initializer.
+    gen::Expr exp;
+    bool initConverted = false;
+    {
+      asmc::File probeFile;
+      const auto ownershipBeforeProbe =
+          gen::scope::ScopeManager::getInstance()->captureOwnershipState();
+      const int asyncStateBeforeProbe =
+          generator.currentFunction() != nullptr
+              ? generator.currentFunction()->asyncStateCounter
+              : 0;
+      const bool savedSuppressLazy = generator.suppressLazyMethodEmission();
+      const bool savedSuppressOwnership = generator.suppressOwnershipEffects();
+      generator.suppressLazyMethodEmission() = true;
+      generator.suppressOwnershipEffects() = true;
+      const auto typeListHeadBeforeProbe = generator.typeList().head;
+      try {
+        exp = generator.GenExpr(this->expr, probeFile);
+      } catch (...) {
+        gen::scope::ScopeManager::getInstance()->restoreOwnershipState(
+            ownershipBeforeProbe);
+        if (generator.currentFunction() != nullptr)
+          generator.currentFunction()->asyncStateCounter =
+              asyncStateBeforeProbe;
+        generator.suppressOwnershipEffects() = savedSuppressOwnership;
+        generator.suppressLazyMethodEmission() = savedSuppressLazy;
+        throw;
+      }
+      gen::scope::ScopeManager::getInstance()->restoreOwnershipState(
+          ownershipBeforeProbe);
+      if (generator.currentFunction() != nullptr)
+        generator.currentFunction()->asyncStateCounter = asyncStateBeforeProbe;
+      generator.suppressOwnershipEffects() = savedSuppressOwnership;
+      generator.suppressLazyMethodEmission() = savedSuppressLazy;
+      replayLifecycleEnsures(generator, typeListHeadBeforeProbe,
+                             savedSuppressLazy, probeFile);
+    }
     // Global integer initializers are constants: literals are judged
     // by value and checked-required conversions are always diagnosed
     // at compile time.
@@ -409,14 +563,27 @@ gen::GenerationResult const DecAssign::generate(gen::CodeGenerator &generator) {
       }
     }
     if (!globalIntHandled &&
-        !generator.canAssign(
-            dec->type, exp.type,
-            "cannot assign type {} cannot be assigned to type {}")) {
-      auto prev = exp;
-      exp = generator.GenExpr(generator.imply(this->expr, dec->type.typeName),
-                              file);
-      exp.adoptImmutableRequirement(prev);
+        !generator.canAssign(dec->type, exp.type,
+                             "cannot assign type {} cannot be assigned to "
+                             "type {}",
+                             false, false)) {
+      auto *implied = generator.imply(this->expr, dec->type.typeName, false);
+      if (implied == nullptr)
+        generator.canAssign(dec->type, exp.type,
+                            "cannot assign type {} cannot be assigned to "
+                            "type {}");
+      if (implied != nullptr) {
+        auto prev = exp;
+        exp = generator.GenExpr(implied, file);
+        exp.adoptImmutableRequirement(prev);
+        initConverted = true;
+      }
     };
+    if (!initConverted) {
+      // No conversion: generate the initializer for real now -- its
+      // only effective generation.
+      exp = generator.GenExpr(this->expr, file);
+    }
     const bool inferredPrimitive =
         parse::PRIMITIVE_TYPES.find(exp.type) != parse::PRIMITIVE_TYPES.end();
     if (exp.requiresImmutableBinding && !inferredPrimitive &&

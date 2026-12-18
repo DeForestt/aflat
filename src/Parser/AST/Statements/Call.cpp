@@ -389,6 +389,8 @@ gen::GenerationResult Call::generateAttempt(
   std::string sinkReceiverIdent;
   bool sinkReceiverOwned = false;
   bool sinkReceiverIsField = false;
+  std::string transferReceiverIdent;
+  bool transferReceiverIsField = false;
   gen::LoanProvenance returnedLoanProvenance = gen::LoanProvenance::None;
   gen::scope::ScopeId returnedLoanScope = 0;
   auto includeLoanSource = [&](const gen::Expr &source) {
@@ -836,6 +838,10 @@ gen::GenerationResult Call::generateAttempt(
             sinkReceiverOwned = sym->owned;
             sinkReceiverIsField = modCount != 0;
           }
+          if (memberIdent == "__transfer_to__") {
+            transferReceiverIdent = my;
+            transferReceiverIsField = modCount != 0;
+          }
           lazyConcreteClass = resolvedMethodClass;
           lazyConcreteFunction = resolvedMethodFunction;
           this->modList.shift();
@@ -1042,9 +1048,14 @@ gen::GenerationResult Call::generateAttempt(
 
   // The preallocated instance is the sole implicit constructor argument.
   // Nested expressions may use the regular local-return ABI, but must not
-  // change the initializer's explicit-argument register base.
+  // change the initializer's explicit-argument register base. A
+  // local-return __from__ conversion is the exception: its callee
+  // reserves both the destination register and the `my` register
+  // before its declared arguments, so explicit arguments start one
+  // register later (the destination doubles as `my`; see the reload
+  // below).
   if (isConstructor)
-    argsCounter = 1;
+    argsCounter = returnsLocal ? 2 : 1;
 
   if (func == nullptr) {
     generator.alert("Cannot Find Function: " + ident + allMods, true, __FILE__,
@@ -1249,8 +1260,53 @@ gen::GenerationResult Call::generateAttempt(
     }
     const bool localArgument =
         checkArgs && func->argTypes.at(paramIndex).isLocal;
-    gen::Expr exp =
-        generator.GenExpr(arg, file, asmc::AUTO, typeHint, localArgument);
+    // When the argument still has to be checked against the parameter
+    // (checkArgs), its first generation is a probe: it learns the
+    // value's type and ownership shape for the checks below without
+    // committing anything. If ensureAssignable converts the argument,
+    // the converted expression's generation -- which regenerates the
+    // argument inside the conversion -- is the only effective one; if
+    // it does not, the argument is generated for real just after the
+    // check. Generating the argument for real up front and again
+    // inside a conversion sold a `$` argument twice (the second sell
+    // was rejected as a re-use of a sold variable) and ran a nested
+    // call argument twice. Return probes its expression the same way.
+    gen::Expr exp;
+    bool argConverted = false;
+    if (checkArgs) {
+      asmc::File probeFile;
+      const auto ownershipBeforeProbe =
+          gen::scope::ScopeManager::getInstance()->captureOwnershipState();
+      const int asyncStateBeforeProbe =
+          generator.currentFunction() != nullptr
+              ? generator.currentFunction()->asyncStateCounter
+              : 0;
+      const bool savedSuppressLazy = generator.suppressLazyMethodEmission();
+      const bool savedSuppressOwnership = generator.suppressOwnershipEffects();
+      generator.suppressLazyMethodEmission() = true;
+      generator.suppressOwnershipEffects() = true;
+      try {
+        exp = generator.GenExpr(arg, probeFile, asmc::AUTO, typeHint,
+                                localArgument);
+      } catch (...) {
+        gen::scope::ScopeManager::getInstance()->restoreOwnershipState(
+            ownershipBeforeProbe);
+        if (generator.currentFunction() != nullptr)
+          generator.currentFunction()->asyncStateCounter =
+              asyncStateBeforeProbe;
+        generator.suppressOwnershipEffects() = savedSuppressOwnership;
+        generator.suppressLazyMethodEmission() = savedSuppressLazy;
+        throw;
+      }
+      gen::scope::ScopeManager::getInstance()->restoreOwnershipState(
+          ownershipBeforeProbe);
+      if (generator.currentFunction() != nullptr)
+        generator.currentFunction()->asyncStateCounter = asyncStateBeforeProbe;
+      generator.suppressOwnershipEffects() = savedSuppressOwnership;
+      generator.suppressLazyMethodEmission() = savedSuppressLazy;
+    } else {
+      exp = generator.GenExpr(arg, file, asmc::AUTO, typeHint, localArgument);
+    }
     const bool stackArgument = exp.storageOrigin == gen::StorageOrigin::Stack;
     if (localArgument && !stackArgument &&
         parse::PRIMITIVE_TYPES.count(exp.type) == 0)
@@ -1261,8 +1317,6 @@ gen::GenerationResult Call::generateAttempt(
       this->requestOverloadRetry(
           generator, overloadTable, overloadIdent, currentOverloadIndex,
           "A stack-local value requires a local consuming parameter");
-    if (rValue && stackArgument)
-      file << generator.emitStackCleanupTransfer(exp);
     if (!exp.passable)
       this->requestOverloadRetry(
           generator, overloadTable, overloadIdent, currentOverloadIndex,
@@ -1410,6 +1464,7 @@ gen::GenerationResult Call::generateAttempt(
           auto prev = value;
           value = generator.GenExpr(init, file);
           value.adoptImmutableRequirement(prev);
+          argConverted = true;
         } catch (const err::Exception &) {
           return false;
         }
@@ -1475,6 +1530,15 @@ gen::GenerationResult Call::generateAttempt(
                 "`; convert it to the declared owning type first");
       }
     };
+    if (checkArgs && !argConverted) {
+      // No conversion: the probe above committed nothing, so generate
+      // the argument for real now -- this is its only effective
+      // generation. (A converted argument was already generated for
+      // real by ensureAssignable, inside the conversion.)
+      exp = generator.GenExpr(arg, file, asmc::AUTO, typeHint, localArgument);
+      if (rValue && exp.storageOrigin == gen::StorageOrigin::Stack)
+        file << generator.emitStackCleanupTransfer(exp);
+    }
     // Convert the argument value to the parameter's width before it
     // is saved and marshalled: a lossless integer conversion emits a
     // real extension staged through %rbx, and a literal that fits is
@@ -1774,6 +1838,20 @@ gen::GenerationResult Call::generateAttempt(
     file.text << restoreDestination;
   }
 
+  if (isConstructor && returnsLocal) {
+    // A local-return __from__ conversion has no separate receiver:
+    // the callee reserves the `my` register after the destination,
+    // and the constructed object IS the result, so `my` is the
+    // destination storage itself.
+    auto *restoreMy = new asmc::Mov();
+    restoreMy->logicalLine = this->logicalLine;
+    restoreMy->size = asmc::QWord;
+    restoreMy->from =
+        "-" + std::to_string(localReturnDestinationSlot) + "(%rbp)";
+    restoreMy->to = generator.intArgs()[1].get(asmc::QWord);
+    file.text << restoreMy;
+  }
+
   // this->Args = args;
   this->Args.invert();
   asmc::Call *calls = new asmc::Call;
@@ -1848,6 +1926,21 @@ gen::GenerationResult Call::generateAttempt(
         gen::scope::ScopeManager::getInstance()->get(sinkReceiverIdent);
     if (receiver != nullptr && !generator.suppressOwnershipEffects())
       receiver->sold = this->logicalLine;
+  }
+
+  if (!transferReceiverIdent.empty() && !transferReceiverIsField) {
+    // A `__transfer_to__` call has moved the receiver's fields into the
+    // destination and invalidated the husk. Mark the root binding so its
+    // descope (and any later `delete`) releases only the shell instead of
+    // running `del` on fields that now belong to the destination -- the
+    // same consumption the compiler's own synthesized transfers perform
+    // inline in Assign.cpp. Field receivers carry no per-instance state
+    // to mark (their symbols are shared across instances), so they are
+    // left alone, exactly as `delete` leaves them.
+    auto *receiver =
+        gen::scope::ScopeManager::getInstance()->get(transferReceiverIdent);
+    if (receiver != nullptr && !generator.suppressOwnershipEffects())
+      receiver->transferred = true;
   }
 
   if (!borrowedTemporaryOwners.empty()) {

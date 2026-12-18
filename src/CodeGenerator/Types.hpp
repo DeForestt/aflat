@@ -47,6 +47,11 @@ public:
   bool usable = true;
   int sold = -1;
   bool returned = false;
+  // Set when a `__transfer_to__` call has moved this object's fields into
+  // other storage. The husk's fields have been invalidated (nulled), so
+  // running `del`/`endScope` on it would destroy resources that now
+  // belong to the destination; only the shell allocation remains ours.
+  bool transferred = false;
   int underscores = 0;
   int refCount = 0;
   int assignCount = 0;

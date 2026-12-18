@@ -16,8 +16,45 @@ ast::Expr *gen::CodeGenerator::imply(ast::Expr *expr, std::string typeName,
                                      bool panic) {
   // find the type
   // find the type of the expression
+  //
+  // The generation here is a probe: it only learns the expression's
+  // type, and the caller generates the converted expression (which
+  // contains `expr`) for real afterwards. The probe must not commit
+  // ownership effects -- a `$` sell inside it would mark the symbol
+  // sold, and the real generation's sell would then be rejected as a
+  // re-use of a sold variable. Probe with effects suppressed and the
+  // ownership state restored, the same discipline Return uses for its
+  // type probe, so the caller's generation is the one and only
+  // effective generation of `expr`.
   asmc::File file;
-  auto exprResult = this->GenExpr(expr, file, asmc::AUTO, "");
+  const auto ownershipBeforeProbe =
+      gen::scope::ScopeManager::getInstance()->captureOwnershipState();
+  const int asyncStateBeforeProbe =
+      this->currentFunction() != nullptr
+          ? this->currentFunction()->asyncStateCounter
+          : 0;
+  const bool savedSuppressLazy = this->suppressLazyMethodEmission();
+  const bool savedSuppressOwnership = this->suppressOwnershipEffects();
+  this->suppressLazyMethodEmission() = true;
+  this->suppressOwnershipEffects() = true;
+  gen::Expr exprResult;
+  try {
+    exprResult = this->GenExpr(expr, file, asmc::AUTO, "");
+  } catch (...) {
+    gen::scope::ScopeManager::getInstance()->restoreOwnershipState(
+        ownershipBeforeProbe);
+    if (this->currentFunction() != nullptr)
+      this->currentFunction()->asyncStateCounter = asyncStateBeforeProbe;
+    this->suppressOwnershipEffects() = savedSuppressOwnership;
+    this->suppressLazyMethodEmission() = savedSuppressLazy;
+    throw;
+  }
+  gen::scope::ScopeManager::getInstance()->restoreOwnershipState(
+      ownershipBeforeProbe);
+  if (this->currentFunction() != nullptr)
+    this->currentFunction()->asyncStateCounter = asyncStateBeforeProbe;
+  this->suppressOwnershipEffects() = savedSuppressOwnership;
+  this->suppressLazyMethodEmission() = savedSuppressLazy;
   std::string exprType = exprResult.type;
 
   auto type = typeList()[typeName];

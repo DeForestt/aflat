@@ -696,9 +696,15 @@ gen::GenerationResult const Class::generate(gen::CodeGenerator &generator) {
     func->statement = ret;
     func->args = nullptr;
     ast::Type t;
-    t.typeName = "adr";
+    // The synthesized constructor returns the class being built, like a
+    // user-written `fn init() -> Self`. Typing it as `adr` made the
+    // appended `return my;` ask whether the new object converts to a
+    // raw address; for a unique/dynamic class canAssign says no, and
+    // generation died in imply ("Cannot imply type adr").
+    t.typeName = type->Ident;
     t.size = asmc::QWord;
     func->type = t;
+    func->useType = t;
     file << generator.GenSTMT(func);
   }
 

@@ -307,6 +307,7 @@ std::vector<gen::Symbol> ScopeManager::getScope(const bool used) {
 
 ScopeManager::OwnershipState ScopeManager::captureOwnershipState() const {
   OwnershipState state;
+  state.scope = currentScope();
   state.stackSold.reserve(impl->stack.size());
   for (const auto &symbol : impl->stack)
     state.stackSold.push_back(symbol.sold);
@@ -325,6 +326,36 @@ void ScopeManager::restoreOwnershipState(const OwnershipState &state) {
       std::min(impl->globalStack.size(), state.globalStackSold.size());
   for (std::size_t i = 0; i < globalCount; ++i)
     impl->globalStack[i].sold = state.globalStackSold[i];
+
+  // A probe generation assigns temporaries (call results, local-return
+  // storage, cleanup nodes) whose only writer was the discarded probe
+  // output. Restoring the sold flags alone leaves those symbols live:
+  // their slots are never initialized by the real generation, yet
+  // scope cleanup still descopes them -- an option<T> temporary's
+  // leftover symbol ran its destructor over a garbage slot and
+  // corrupted the heap. The symbols cannot simply be removed: stack
+  // indices are recorded in persistent structures (class field
+  // tables, cleanup frames). Instead, disarm the symbols the probe
+  // added to the scope that was current at capture time -- deScope
+  // skips symbols that are neither owned nor marked needsDrop -- so
+  // each leftover occupies a dead frame slot and nothing more.
+  // Symbols a probe caused nested lazy generation to assign belong to
+  // that generation's own scopes and must stay live. Branch-state
+  // restores (If) pop their scope before restoring, so for them this
+  // is a no-op.
+  for (std::size_t i = state.stackSold.size(); i < impl->stack.size(); ++i) {
+    if (impl->stack[i].declarationScope == state.scope) {
+      impl->stack[i].owned = false;
+      impl->stack[i].needsDrop = false;
+    }
+  }
+  for (std::size_t i = state.globalStackSold.size();
+       i < impl->globalStack.size(); ++i) {
+    if (impl->globalStack[i].declarationScope == state.scope) {
+      impl->globalStack[i].owned = false;
+      impl->globalStack[i].needsDrop = false;
+    }
+  }
 }
 
 void ScopeManager::mergeOwnershipStates(const OwnershipState &left,

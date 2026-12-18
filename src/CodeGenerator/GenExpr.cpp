@@ -1064,7 +1064,24 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
 
     const std::string resolvedAccess = std::get<0>(resolved);
     asmc::Instruction *address = nullptr;
-    if (ref.addressOf &&
+    // A class-typed root binding's slot holds the object's address
+    // (a heap allocation, or a local's inline storage elsewhere in
+    // the frame), so the address of the object is the slot's
+    // content. Taking the slot's own address instead hands the
+    // caller a pointer to the pointer slot: a callee writing the
+    // object through it (e.g. __transfer_to__) smears the frame.
+    // Value-typed roots keep the slot address: the slot IS their
+    // storage.
+    bool rootClassValue = false;
+    if (ref.modList.count == 0) {
+      const gen::Symbol &rootSym = std::get<1>(resolved);
+      gen::Type **typeEntry = typeList()[rootSym.type.typeName];
+      if (typeEntry == nullptr)
+        typeEntry = findTypeByBareName(rootSym.type.typeName);
+      rootClassValue = typeEntry != nullptr &&
+                       dynamic_cast<gen::Class *>(*typeEntry) != nullptr;
+    }
+    if (ref.addressOf && !rootClassValue &&
         (resolvedAccess.empty() || resolvedAccess.front() != '%')) {
       auto *lea = new asmc::Lea();
       lea->from = resolvedAccess;
@@ -2583,13 +2600,64 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
     je->to = label1->label;
     OutputFile.text << je;
 
-    gen::Expr trueExpr = this->GenExpr(ifExpr->trueExpr, OutputFile);
+    if (!ifExpr->falseExpr)
+      this->alert("if expression must have a false branch", true, __FILE__,
+                  __LINE__);
+    // Generate both branches into side files so the common-type
+    // conversion below can be emitted for each branch before the
+    // join, once both branch types are known. Generation order is
+    // unchanged (condition, true, false); only emission is deferred.
+    asmc::File trueFile;
+    asmc::File falseFile;
+    gen::Expr trueExpr = this->GenExpr(ifExpr->trueExpr, trueFile);
+    gen::Expr falseExpr = this->GenExpr(ifExpr->falseExpr, falseFile);
+
+    // Common-type rule (design section 6), as for binary
+    // expressions: when both branches participate in the integer
+    // lattice, the result is computed and typed at the smallest
+    // type covering both. Taking the true branch's width instead
+    // truncated the result: a narrower branch value bound through
+    // `let` and later widened (e.g. assigned into a usize slot)
+    // left the destination's upper bytes stale.
+    gen::utils::OperandInfo trueInfo, falseInfo;
+    const gen::utils::IntTypeInfo *ifCommon = nullptr;
+    if (trueExpr.op != asmc::Float && falseExpr.op != asmc::Float &&
+        gen::utils::integerOperandInfo(ifExpr->trueExpr, trueExpr.type,
+                                       trueInfo) &&
+        gen::utils::integerOperandInfo(ifExpr->falseExpr, falseExpr.type,
+                                       falseInfo) &&
+        !(trueInfo.isLiteral && falseInfo.isLiteral)) {
+      ifCommon = gen::utils::commonIntType(trueInfo, falseInfo);
+    }
+    auto convertBranch = [&](const gen::Expr &value,
+                             const gen::utils::OperandInfo &info) {
+      if (ifCommon == nullptr)
+        return;
+      if (info.isLiteral) {
+        // A literal branch materializes at the common width.
+        if (ifCommon->widthBytes > gen::utils::sizeToInt(value.size)) {
+          auto *lmov = new asmc::Mov();
+          lmov->logicalLine = logicalLine();
+          lmov->size = gen::utils::toSize(ifCommon->widthBytes);
+          lmov->from = "$" + std::to_string(info.literalValue);
+          lmov->to = registers()["%rax"]->get(lmov->size);
+          OutputFile.text << lmov;
+        }
+        return;
+      }
+      if (info.typeInfo != nullptr &&
+          info.typeInfo->widthBytes < ifCommon->widthBytes)
+        emitIntegerExtension(OutputFile, "%rax", *info.typeInfo, *ifCommon);
+    };
+
+    OutputFile << trueFile;
     asmc::Mov *mov2 = new asmc::Mov();
     mov2->logicalLine = logicalLine();
     mov2->from = trueExpr.access;
     mov2->to = registers()["%eax"]->get(trueExpr.size);
     mov2->size = trueExpr.size;
     OutputFile.text << mov2;
+    convertBranch(trueExpr, trueInfo);
 
     asmc::Jmp *jmp = new asmc::Jmp();
     jmp->logicalLine = logicalLine();
@@ -2597,16 +2665,14 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
     OutputFile.text << jmp;
 
     OutputFile.text << label1;
-    if (!ifExpr->falseExpr)
-      this->alert("if expression must have a false branch", true, __FILE__,
-                  __LINE__);
-    gen::Expr falseExpr = this->GenExpr(ifExpr->falseExpr, OutputFile);
+    OutputFile << falseFile;
     asmc::Mov *mov3 = new asmc::Mov();
     mov3->logicalLine = logicalLine();
     mov3->from = falseExpr.access;
     mov3->to = registers()["%eax"]->get(falseExpr.size);
     mov3->size = falseExpr.size;
     OutputFile.text << mov3;
+    convertBranch(falseExpr, falseInfo);
 
     OutputFile.text << label2;
 
@@ -2616,9 +2682,16 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
         type, falseExpr.type,
         "if expression must return the same type cannot resolve {} and {}");
 
-    output.access = registers()["%eax"]->get(trueExpr.size);
-    output.size = trueExpr.size;
-    output.type = trueExpr.type;
+    if (ifCommon != nullptr) {
+      output.size = gen::utils::toSize(ifCommon->widthBytes);
+      output.type = gen::utils::commonResultName(
+          trueInfo, trueExpr.type, falseInfo, falseExpr.type, *ifCommon);
+      output.access = registers()["%rax"]->get(output.size);
+    } else {
+      output.access = registers()["%eax"]->get(trueExpr.size);
+      output.size = trueExpr.size;
+      output.type = trueExpr.type;
+    }
   } else {
     auto res = expr->generateExpression(*this, size, typeHint);
     OutputFile << res.file;

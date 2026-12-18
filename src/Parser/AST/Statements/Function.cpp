@@ -3,12 +3,14 @@
 #include "CodeGenerator/CodeGenerator.hpp"
 #include "CodeGenerator/Scope/ScopeManager.hpp"
 #include "Parser/AST.hpp"
+#include "Parser/AST/Expressions/List.hpp"
 #include "Scanner.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cctype>
 #include <regex>
+#include <set>
 
 namespace ast {
 namespace {
@@ -32,6 +34,116 @@ bool bodyDefinitelyReturns(const ast::Statement *statement) {
     return branch->elseStatement != nullptr &&
            bodyDefinitelyReturns(branch->statement) &&
            bodyDefinitelyReturns(branch->elseStatement);
+  return false;
+}
+
+// Collect the declared parameter names of a function: its args are a
+// statement tree of Declare nodes (DecAssign for defaulted parameters),
+// chained by Sequences.
+void collectParamNames(const ast::Statement *stmt, std::set<std::string> &out) {
+  if (stmt == nullptr)
+    return;
+  if (const auto *sequence = dynamic_cast<const ast::Sequence *>(stmt)) {
+    collectParamNames(sequence->Statement1, out);
+    collectParamNames(sequence->Statement2, out);
+    return;
+  }
+  if (const auto *declare = dynamic_cast<const ast::Declare *>(stmt)) {
+    out.insert(declare->ident);
+    return;
+  }
+  if (const auto *decAssign = dynamic_cast<const ast::DecAssign *>(stmt)) {
+    if (decAssign->declare != nullptr)
+      out.insert(decAssign->declare->ident);
+  }
+}
+
+// True when `expr` mentions any name in `names` as a variable, reference,
+// or dereference. Used to decide whether a field-default expression
+// depends on a constructor parameter: such defaults are written against
+// `init`'s scope and cannot be generated inside a `__from__` body, whose
+// parameters are different. Calls are walked through their arguments
+// (the callee name itself is a function, not a variable); lambda bodies
+// open a fresh scope and are not walked.
+bool exprReferencesAny(const ast::Expr *expr,
+                       const std::set<std::string> &names) {
+  if (expr == nullptr)
+    return false;
+  if (exprReferencesAny(expr->extention, names))
+    return true;
+  if (const auto *var = dynamic_cast<const ast::Var *>(expr)) {
+    if (names.count(var->Ident) > 0)
+      return true;
+    for (int i = 0; i < var->indices.count; i++)
+      if (exprReferencesAny(var->indices.get(i), names))
+        return true;
+    return false;
+  }
+  if (const auto *ref = dynamic_cast<const ast::Reference *>(expr))
+    return names.count(ref->Ident) > 0;
+  if (const auto *deref = dynamic_cast<const ast::DeReference *>(expr))
+    return names.count(deref->Ident) > 0;
+  if (const auto *compound = dynamic_cast<const ast::Compound *>(expr))
+    return exprReferencesAny(compound->expr1, names) ||
+           exprReferencesAny(compound->expr2, names);
+  if (const auto *ifExpr = dynamic_cast<const ast::IfExpr *>(expr))
+    return exprReferencesAny(ifExpr->expr, names) ||
+           exprReferencesAny(ifExpr->trueExpr, names) ||
+           exprReferencesAny(ifExpr->falseExpr, names);
+  if (const auto *callExpr = dynamic_cast<const ast::CallExpr *>(expr)) {
+    if (callExpr->call != nullptr) {
+      // A method call's receiver travels in `publify`; it is a variable.
+      if (!callExpr->call->publify.empty() &&
+          names.count(callExpr->call->publify) > 0)
+        return true;
+      for (int i = 0; i < callExpr->call->Args.count; i++)
+        if (exprReferencesAny(callExpr->call->Args.get(i), names))
+          return true;
+    }
+    return false;
+  }
+  if (const auto *newExpr = dynamic_cast<const ast::NewExpr *>(expr)) {
+    for (int i = 0; i < newExpr->args.count; i++)
+      if (exprReferencesAny(newExpr->args.get(i), names))
+        return true;
+    return false;
+  }
+  if (const auto *structList = dynamic_cast<const ast::StructList *>(expr)) {
+    for (int i = 0; i < structList->args.count; i++)
+      if (exprReferencesAny(structList->args.get(i), names))
+        return true;
+    return false;
+  }
+  if (const auto *list = dynamic_cast<const ast::List *>(expr)) {
+    for (const ast::Expr *item : list->items)
+      if (exprReferencesAny(item, names))
+        return true;
+    return false;
+  }
+  if (const auto *fstring = dynamic_cast<const ast::FStringLiteral *>(expr)) {
+    for (const ast::Expr *arg : fstring->args)
+      if (exprReferencesAny(arg, names))
+        return true;
+    return false;
+  }
+  if (const auto *unionCtor = dynamic_cast<const ast::UnionConstructor *>(expr))
+    return exprReferencesAny(unionCtor->expr, names);
+  if (const auto *paren = dynamic_cast<const ast::ParenExpr *>(expr))
+    return exprReferencesAny(paren->expr, names);
+  if (const auto *parenLow = dynamic_cast<const ast::parenExpr *>(expr))
+    return exprReferencesAny(parenLow->expr, names);
+  if (const auto *buy = dynamic_cast<const ast::Buy *>(expr))
+    return exprReferencesAny(buy->expr, names);
+  if (const auto *negate = dynamic_cast<const ast::Not *>(expr))
+    return exprReferencesAny(negate->expr, names);
+  if (const auto *bubble = dynamic_cast<const ast::Bubble *>(expr))
+    return exprReferencesAny(bubble->expr, names);
+  if (const auto *cast = dynamic_cast<const ast::ExplicitCast *>(expr))
+    return exprReferencesAny(cast->expr, names);
+  if (const auto *asyncExpr = dynamic_cast<const ast::AsyncExpression *>(expr))
+    return exprReferencesAny(asyncExpr->expr, names);
+  if (const auto *match = dynamic_cast<const ast::Match *>(expr))
+    return exprReferencesAny(match->expr, names);
   return false;
 }
 
@@ -893,9 +1005,36 @@ gen::GenerationResult const Function::generate(gen::CodeGenerator &generator) {
     // if the function is 'init' and scope is a class, add the default value
     const bool isConstructor = this->ident.ident == "init" ||
                                this->ident.ident.rfind("init_ovl", 0) == 0;
-    if (isConstructor && generator.scope() != nullptr && !globalLocked) {
+    // `__from__` functions construct `my` exactly as `init` does (the
+    // receiver-ownership logic above already treats them as
+    // constructors), so they must run the same field-default
+    // initializers: without them a class-type field -- above all a
+    // `local` field -- is left as uninitialized memory in every
+    // `__from__`-built object, and its cleanup (del) later runs on
+    // garbage.
+    const bool isFrom = this->ident.ident.rfind("__from__", 0) == 0;
+    if ((isConstructor || isFrom) && generator.scope() != nullptr &&
+        !globalLocked) {
+      // A field default is written against `init`'s parameters. Inside a
+      // `__from__` body those parameters do not exist, so a default that
+      // references one cannot be generated there: it is skipped, and the
+      // `__from__` body owns that field (DeForestt's vector/deque
+      // `__from__` bodies hand-assign exactly the fields whose defaults
+      // are parameter-dependent). Defaults that reference no constructor
+      // parameter run in `__from__` exactly as in `init`.
+      std::set<std::string> constructorParams;
+      if (isFrom) {
+        for (auto &candidate : generator.scope()->nameTable) {
+          if (candidate.ident.ident == "init" ||
+              candidate.ident.ident.rfind("init_ovl", 0) == 0)
+            collectParamNames(candidate.args, constructorParams);
+        }
+      }
       // add all of the default values from the scopes list
       for (ast::DecAssign it : generator.scope()->defaultValues) {
+        if (isFrom && !constructorParams.empty() &&
+            exprReferencesAny(it.expr, constructorParams))
+          continue;
         ast::Assign assign = ast::Assign();
         assign.Ident = ("my");
         assign.override = true;

@@ -131,6 +131,21 @@ asmc::File *CodeGenerator::deScope(gen::Symbol &sym) {
   };
 
   const bool stackObject = sym.storageOrigin == StorageOrigin::Stack;
+
+  if (sym.transferred) {
+    // A successful __transfer_to__ consumed this value: its fields
+    // were moved into the destination and invalidated, so `del` (and
+    // `endScope`) must not run -- they would destroy resources the
+    // destination now owns, through nulled fields. Only the heap
+    // shell itself remains ours to release, mirroring how a sold
+    // value skips cleanup entirely.
+    if (stackObject)
+      return nullptr;
+    if (!(*type)->uniqueType)
+      return nullptr;
+    return emitObjectCleanup("af_free");
+  }
+
   // Direct constructors register their stack slots with the enclosing
   // function. That registry owns the one eventual del call.
   if (stackObject && !sym.type.isLocal)
