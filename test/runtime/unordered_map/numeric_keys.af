@@ -1,0 +1,53 @@
+.needs <std>
+import unordered_map from "Collections/unordered_map";
+
+// Primitive integer keys hash through the map's built-in integer
+// mixer, so no key type needs a hash() method. Before this suite
+// existed, every one of these instantiations failed to compile at
+// the map's key.hash() call. (usize is not covered: it is the same
+// canonical type as adr, so a usize key is an adr key and follows
+// the C-string path, as it always has.) The width matrix is split
+// across four files with at most three map instantiations each:
+// the compiler's address-space appetite per instantiation is large
+// (pre-existing — the unmodified 0.11.2 compiler bad_allocs on four
+// class-key instantiations under this suite's 2 GB cap too).
+
+fn i8Keys() -> void {
+    let map = new unordered_map::<i8, i64>();
+    map.set(-5 as i8, 1);
+    map.set(120 as i8, 2);
+    assert(map.count() == 2, "i8 count");
+    assert(map.get(-5 as i8).expect("i8 get") == 1, "i8 negative roundtrip");
+    map.set(-5 as i8, 3);
+    assert(map.count() == 2, "i8 overwrite keeps count");
+    assert(map.get(-5 as i8).expect("i8 get 2") == 3, "i8 overwrite value");
+    assert(map.get(0 as i8).isNone(), "i8 missing is None");
+    delete map;
+};
+
+fn i16Keys() -> void {
+    let map = new unordered_map::<i16, i64>();
+    map.set(-300 as i16, 1);
+    map.set(30000 as i16, 2);
+    assert(map.get(-300 as i16).expect("i16 get") == 1, "i16 negative roundtrip");
+    assert(map.get(30000 as i16).expect("i16 get 2") == 2, "i16 roundtrip");
+    assert(map.get(0 as i16).isNone(), "i16 missing is None");
+    delete map;
+};
+
+fn i32Keys() -> void {
+    let map = new unordered_map::<i32, i64>();
+    map.set(-70000 as i32, 1);
+    map.set(2000000000 as i32, 2);
+    assert(map.get(-70000 as i32).expect("i32 get") == 1, "i32 negative roundtrip");
+    assert(map.get(2000000000 as i32).expect("i32 get 2") == 2, "i32 roundtrip");
+    assert(map.has(12345 as i32) == false, "i32 has is false for missing");
+    delete map;
+};
+
+fn main() -> int {
+    i8Keys();
+    i16Keys();
+    i32Keys();
+    return 0;
+};

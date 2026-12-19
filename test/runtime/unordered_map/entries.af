@@ -1,0 +1,63 @@
+.needs <std>
+import uni_string from "uni_string";
+import unordered_map from "Collections/unordered_map";
+
+// entries() returns the map's contents as a vector of owned
+// (key, value) pairs (u_map_pair). Every pair must agree with get(),
+// the length must equal the map's count, and an empty map must
+// produce an empty vector. The pairs own copies of class sides, so
+// they stay valid after the map is gone.
+
+fn classKeyEntries() -> void {
+    let map = new unordered_map::<uni_string, uni_string>();
+    const uni_string ka = new uni_string("a");
+    const uni_string kb = new uni_string("b");
+    map.set(ka, new uni_string("1"));
+    map.set(kb, new uni_string("2"));
+    const let es = map.entries();
+    assert(es.count() == 2, "class entries count");
+    for mutable usize i = 0; i < es.count(); i = i + 1 {
+        const let pair = es.get(i).expect("pair");
+        const uni_string k = pair.getFirst();
+        const uni_string v = pair.getSecond();
+        assert(map.get(k).expect("entry key resolves") == v, "class pair agrees with get");
+    };
+    delete es;
+    delete map;
+};
+
+fn stringKeyEntries() -> void {
+    let byString = new unordered_map::<uni_string, i64>();
+    const uni_string kx = new uni_string("x");
+    byString.set(kx, 11);
+    const let es2 = byString.entries();
+    assert(es2.count() == 1, "string-key entries count");
+    const let pair2 = es2.get(0).expect("pair");
+    assert(pair2.getSecond() == 11, "string-key pair value");
+    const uni_string k2 = pair2.getFirst();
+    assert(byString.get(k2).expect("pair key resolves") == 11, "string-key pair agrees");
+    delete es2;
+    delete byString;
+};
+
+// The pairs outlive the map: collect entries, delete the map, then
+// read the pairs.
+fn entriesOutliveMap() -> void {
+    let map = new unordered_map::<uni_string, i64>();
+    const uni_string k = new uni_string("persist");
+    map.set(k, 42);
+    const let es = map.entries();
+    delete map;
+    const let pair = es.get(0).expect("pair");
+    const uni_string want = new uni_string("persist");
+    assert(pair.getFirst() == want, "pair key survives map deletion");
+    assert(pair.getSecond() == 42, "pair value survives map deletion");
+    delete es;
+};
+
+fn main() -> int {
+    classKeyEntries();
+    stringKeyEntries();
+    entriesOutliveMap();
+    return 0;
+};

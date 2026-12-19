@@ -1,0 +1,42 @@
+.needs <std>
+import uni_string from "uni_string";
+import unordered_map from "Collections/unordered_map";
+
+// entries() continued: mixed primitive/class sides and the
+// all-primitive case. See entries.af for the class-key cases.
+
+fn intKeyEntries() -> void {
+    let byInt = new unordered_map::<i32, uni_string>();
+    byInt.set(5 as i32, new uni_string("five"));
+    const let es = byInt.entries();
+    assert(es.count() == 1, "int-key entries count");
+    const let pair = es.get(0).expect("pair");
+    assert(pair.getFirst() == 5 as i32, "int-key pair key");
+    const uni_string five = new uni_string("five");
+    assert(pair.getSecond() == five, "int-key pair value");
+    delete es;
+    delete byInt;
+};
+
+fn primitiveEntries() -> void {
+    let map = new unordered_map::<i64, i64>();
+    const let empty = map.entries();
+    assert(empty.count() == 0, "empty map gives empty entries");
+    delete empty;
+    for i64 k = 0; k < 50; k++ { map.set(k, k * 3); };
+    const let es = map.entries();
+    assert(es.count() == 50, "primitive entries count");
+    for mutable usize i = 0; i < es.count(); i = i + 1 {
+        const let pair = es.get(i).expect("pair");
+        assert(pair.getSecond() == pair.getFirst() * 3, "primitive pair agrees");
+        assert(map.get(pair.getFirst()).expect("pair key resolves") == pair.getSecond(), "primitive pair agrees with get");
+    };
+    delete es;
+    delete map;
+};
+
+fn main() -> int {
+    intKeyEntries();
+    primitiveEntries();
+    return 0;
+};

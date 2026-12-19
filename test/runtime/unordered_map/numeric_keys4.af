@@ -1,0 +1,57 @@
+.needs <std>
+import unordered_map from "Collections/unordered_map";
+
+fn boolKeys() -> void {
+    let map = new unordered_map::<bool, i64>();
+    map.set(true, 1);
+    map.set(false, 2);
+    assert(map.count() == 2, "bool count");
+    assert(map.get(true).expect("bool get") == 1, "bool true roundtrip");
+    assert(map.get(false).expect("bool get 2") == 2, "bool false roundtrip");
+    map.set(true, 3);
+    assert(map.count() == 2, "bool overwrite keeps count");
+    delete map;
+};
+
+fn distribution() -> void {
+    let seq = new unordered_map::<i64, i64>();
+    for i64 k = 0; k < 4096; k++ { seq.set(k, k * 2); };
+    assert(seq.count() == 4096, "sequential count");
+    for i64 k = 0; k < 4096; k++ {
+        assert(seq.get(k).expect("sequential get") == k * 2, "sequential roundtrip");
+    };
+    delete seq;
+    let strided = new unordered_map::<i64, i64>();
+    for i64 k = 0; k < 4096; k++ { strided.set(k * 8, k); };
+    assert(strided.count() == 4096, "strided count");
+    for i64 k = 0; k < 4096; k++ {
+        assert(strided.get(k * 8).expect("strided get") == k, "strided roundtrip");
+    };
+    delete strided;
+    let wide = new unordered_map::<i64, i64>();
+    for i64 k = 0; k < 4096; k++ { wide.set(k * 4096, k); };
+    assert(wide.count() == 4096, "wide-strided count");
+    for i64 k = 0; k < 4096; k++ {
+        assert(wide.get(k * 4096).expect("wide get") == k, "wide-strided roundtrip");
+    };
+    delete wide;
+};
+
+fn clearAndReuse() -> void {
+    let map = new unordered_map::<i32, i32>();
+    map.set(1 as i32, 10 as i32);
+    map.set(2 as i32, 20 as i32);
+    map.clear();
+    assert(map.count() == 0, "clear empties numeric map");
+    assert(map.get(1 as i32).isNone(), "cleared key is gone");
+    map.set(1 as i32, 30 as i32);
+    assert(map.get(1 as i32).expect("reuse") == 30 as i32, "reuse after clear");
+    delete map;
+};
+
+fn main() -> int {
+    boolKeys();
+    distribution();
+    clearAndReuse();
+    return 0;
+};

@@ -7,7 +7,7 @@ import Lock, LockGuard from "concurrency";
 import option from "Utils/option";
 import {Some, None} from "Utils/option" under opt;
 
-import {len, str_comp, hash} from "strings" under st;
+import {len, str_comp, hash, str_at} from "strings" under st;
 
 types(K, V)
 shared class u_map_entry {
@@ -70,6 +70,34 @@ shared class u_map_entry {
         delete my.value;
     };
 
+    // The two sides of toTuple follow the same ownership split as the
+    // bucket's keysInto/valuesInto: a unique copyable side is handed
+    // over as a fresh __copy__, every other side passes the stored
+    // value directly.
+    when (K is not adr and K is unique and K has __copy__)
+    fn keyOut() -> K {
+        return my.key.__copy__();
+    };
+
+    when (K is adr or K is not unique or K missing __copy__)
+    fn keyOut() -> K {
+        return my.key;
+    };
+
+    when (V is not primitive and V is unique and V has __copy__)
+    fn valueOut() -> V {
+        return my.value.__copy__();
+    };
+
+    when (V is primitive or V is not unique or V missing __copy__)
+    fn valueOut() -> V {
+        return my.value;
+    };
+
+    fn toPair() -> u_map_pair::<K, V> {
+        return new u_map_pair::<K, V>(my.keyOut(), my.valueOut());
+    };
+
     // Entries live inline in the bucket's vector buffer; the bucket
     // destroys their contents through del (see u_map_bucket.del) and
     // the temporary heap shell is released manually by the caller
@@ -79,6 +107,104 @@ shared class u_map_entry {
 
     fn toString() -> string {
         return `u_map_entry({my.key}, {my.value})`;
+    };
+};
+
+// The standalone (key, value) pair entries() hands out. It exists
+// because Collections/Tuple's tuple cannot serve here: its init
+// binds loaned arguments to ownership-bearing fields, which the
+// compiler rejects for unique class types, and its accessors cannot
+// return a unique field by value — so a tuple of class keys or
+// values cannot be constructed or read at all. u_map_pair is built
+// on u_map_entry's proven patterns instead: sink inits (with the adr
+// key copied, exactly as an entry copies it), and accessors that
+// follow u_map_bucket.get's split — a copyable side comes back as a
+// fresh copy, a primitive as the value itself, anything else as a
+// loan of the stored field. Unlike u_map_entry it is an ordinary
+// unique value: it owns its sides, and the vector holding it cleans
+// it up like any other element.
+types(K, V)
+unique class u_map_pair {
+    mutable K key = $key;
+    mutable V value = $value;
+
+    when (K is adr)
+    fn init(const adr key, const V &&value) -> Self {
+        const int keyBytes = st.len(key) + 1;
+        my.key = af_malloc(keyBytes as wrap usize);
+        af_memcpy(my.key, key, keyBytes as wrap usize);
+        return my;
+    };
+
+    when (K is not adr)
+    fn init(const K &&key, const V &&value) -> Self {
+        return my;
+    };
+
+    when (K is adr or K is primitive)
+    fn getFirst() -> K {
+        return my.key;
+    };
+
+    when (K is not adr and K is not primitive and K has __copy__)
+    fn getFirst() -> K {
+        return my.key.__copy__();
+    };
+
+    when (K is not adr and K is not primitive and K missing __copy__)
+    fn getFirst() -> &K {
+        return my.key;
+    };
+
+    when (V is primitive)
+    fn getSecond() -> V {
+        return my.value;
+    };
+
+    when (V is not primitive and V has __copy__)
+    fn getSecond() -> V {
+        return my.value.__copy__();
+    };
+
+    when (V is not primitive and V missing __copy__)
+    fn getSecond() -> &V {
+        return my.value;
+    };
+
+    when (K is adr and V is primitive)
+    fn del() -> void {
+        af_free(my.key);
+    };
+
+    when (K is adr and V is not primitive)
+    fn del() -> void {
+        delete my.value;
+        af_free(my.key);
+    };
+
+    when (K is not adr and K has __copy__ and V is primitive)
+    fn del() -> void {
+        delete my.key;
+    };
+
+    when (K is not adr and K has __copy__ and V is not primitive)
+    fn del() -> void {
+        delete my.key;
+        delete my.value;
+    };
+
+    when (K is not adr and K missing __copy__ and V is primitive)
+    fn del() -> void {
+        return;
+    };
+
+    when (K is not adr and K missing __copy__ and V is not primitive)
+    fn del() -> void {
+        delete my.value;
+    };
+
+    fn toString() -> string {
+        return `({my.key}, {my.value})`;
     };
 };
 
@@ -95,6 +221,17 @@ shared class u_map_bucket {
     when (K is adr)
     fn matches(const adr left, const adr right) -> bool {
         return st.str_comp(left, right) == 1;
+    };
+
+    when (K is float)
+    fn matches(const float left, const float right) -> bool {
+        // The generic == below compares a float key's storage, not
+        // its numeric value (a +0.0 entry does not match a -0.0
+        // lookup there). With K bound to float by this guard, == is
+        // the language's numeric float compare, which is the
+        // equality the float hash clause's zero normalization
+        // assumes.
+        return left == right;
     };
 
     when (K is not adr and K has compare)
@@ -284,6 +421,15 @@ shared class u_map_bucket {
         return;
     };
 
+    fn entriesInto(const vector::<u_map_pair::<K, V>> out) -> void {
+        for usize i = 0; i < my.entries.count(); i++ {
+            const u_map_entry::<K, V> entry =
+            my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
+            out.push_back(entry.toPair());
+        };
+        return;
+    };
+
     fn entryAt(const usize index) -> local option::<&u_map_entry::<K, V>> {
         return my.entries.get_unlocked(index);
     };
@@ -335,12 +481,96 @@ unique class unordered_map {
         return my;
     };
 
+    // splitmix64 finalizer (Stafford mix13): a fixed handful of
+    // wrapping u64 ops — two xorshift-multiply rounds and a final
+    // xorshift — that avalanches every input bit into every output
+    // bit, the low bits included. Primitive map keys hash through
+    // this, so no primitive key type needs a hash() method of its
+    // own. The 64-bit constants are composed from their halves
+    // because an integer literal outside the signed 64-bit range is
+    // rejected. (These live on the class, not at module level: a
+    // generic class is instantiated in the consumer's compilation,
+    // where module-private free functions do not resolve.)
+    fn mix64(const u64 value) -> u64 {
+        const u64 gamma = ((0x9E3779B9 as wrap u64) << 32) | (0x7F4A7C15 as wrap u64);
+        const u64 mix1 = ((0xBF58476D as wrap u64) << 32) | (0x1CE4E5B9 as wrap u64);
+        const u64 mix2 = ((0x94D049BB as wrap u64) << 32) | (0x133111EB as wrap u64);
+        mutable u64 z = value + gamma;
+        z = (z ^ (z >> 30)) * mix1;
+        z = (z ^ (z >> 27)) * mix2;
+        return z ^ (z >> 31);
+    };
+
+    // Fold a mixed u64 down to the int hash code the map consumes:
+    // the xor-fold brings the top 32 bits into the low 32, and the
+    // wrap cast truncates, so every mixed bit informs the value
+    // index() masks.
+    fn mixHash(const u64 bits) -> int {
+        const u64 mixed = my.mix64(bits);
+        const u64 folded = mixed ^ (mixed >> 32);
+        return folded as wrap int;
+    };
+
+    // Read one byte of an object through its address, the same poke
+    // idiom strings.byteAt uses, for reinterpreting a float key's
+    // bit pattern.
+    fn byteAtAdr(const adr base, const int index) -> int {
+        const int value = 0;
+        const adr valueAdr = ?value;
+        valueAdr =: st.str_at(base, index);
+        return value & 255;
+    };
+
     when (K is adr)
     fn hash(const adr key) -> int {
         return st.hash(key);
     };
 
-    when (K is not adr)
+    when (K is bool)
+    fn hash(const bool key) -> int {
+        // bool has no integer conversion, so pick the bit pattern by
+        // branch instead of by cast.
+        if key {
+            return my.mixHash(1 as u64);
+        };
+        return my.mixHash(0 as u64);
+    };
+
+    when (K is float)
+    fn hash(const float key) -> int {
+        // Hash the IEEE bit pattern, read through the key's address.
+        // Float equality is numeric, so +0.0 and -0.0 are the same key
+        // with different patterns: normalize every zero to the +0.0
+        // pattern or a -0.0 lookup would miss a +0.0 insert. (NaN is
+        // unequal to itself, so a NaN key is unfindable no matter what
+        // it hashes to — that is the equality contract, not a hash
+        // defect.)
+        if key == 0.0 {
+            return my.mixHash(0 as u64);
+        };
+        mutable float copy = key;
+        const adr bytes = ?copy;
+        mutable u64 bits = my.byteAtAdr(bytes, 0) as wrap u64;
+        bits = bits + ((my.byteAtAdr(bytes, 1) as wrap u64) << 8);
+        bits = bits + ((my.byteAtAdr(bytes, 2) as wrap u64) << 16);
+        bits = bits + ((my.byteAtAdr(bytes, 3) as wrap u64) << 24);
+        return my.mixHash(bits);
+    };
+
+    when (K is not adr and K is not bool and K is not float and K is primitive)
+    fn hash(const K key) -> int {
+        // Integer-family keys (the sized widths, isize, and char, which
+        // is i8) widen to u64 through the language's own wrap cast,
+        // which sign-extends signed widths. Either extension would
+        // serve — the funnel only needs one deterministic widening that
+        // keeps equal keys equal — and this one is uniform for all of
+        // them. The mixed result, not the raw key, picks the bucket:
+        // sequential or strided keys no longer cluster on their low
+        // bits.
+        return my.mixHash(key as wrap u64);
+    };
+
+    when (K is not adr and K is not primitive)
     fn hash(const K key) -> int {
         return key.hash();
     };
@@ -483,6 +713,19 @@ unique class unordered_map {
             bucket.valuesInto(values);
         };
         return values;
+    };
+
+    fn entries() -> vector::<u_map_pair::<K, V>> {
+        const LockGuard __guard = my.mutex.guard();
+        // Reserved to the exact count up front: the single pass below
+        // fills the vector without a single growth reallocation.
+        const let entries = new vector::<u_map_pair::<K, V>>(my.count);
+        for usize i = 0; i < my.buckets.count(); i++ {
+            const u_map_bucket::<K, V> bucket =
+            my.buckets.get(i).expect("searched for non-existing unordered_map bucket"$adr);
+            bucket.entriesInto(entries);
+        };
+        return entries;
     };
 
     fn next() -> option::<&u_map_entry::<K, V>> {
