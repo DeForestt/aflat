@@ -1,0 +1,12 @@
+.needs <std>
+import uni_string from "uni_string";
+
+fn check(const uni_string value) -> i32 {
+    const uni_string expected = new uni_string("Embedded text\n");
+    if value.equals(expected) == false { return 1; };
+    return 0;
+};
+
+fn main() -> i32 {
+    return check(.embed "assets/basic.txt");
+};

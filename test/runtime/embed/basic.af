@@ -1,0 +1,10 @@
+.needs <std>
+import uni_string from "uni_string";
+
+fn main() -> i32 {
+    const uni_string actual = .embed "assets/basic.txt";
+    const uni_string expected = new uni_string("Embedded text\n");
+    if actual.equals(expected) == false { return 1; };
+    if actual.len() != 14 { return 2; };
+    return 0;
+};

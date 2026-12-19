@@ -1,0 +1,15 @@
+.needs <std>
+import uni_string from "uni_string";
+
+fn main() -> i32 {
+    const uni_string actual = .embed "assets/gauntlet.txt";
+    const uni_string expected = new uni_string("Quote: \"yes\"\nBackslash: C:\\temp\\file\nJS escape: \\n and \\t\nTab:\t\nCRLF line\r\nLast line\n");
+    if actual.equals(expected) == false { return 1; };
+    if actual.len() != 85 { return 2; };
+
+    const uni_string empty = .embed "assets/empty.txt";
+    const uni_string noText = new uni_string("");
+    if empty.equals(noText) == false { return 3; };
+    if empty.len() != 0 { return 4; };
+    return 0;
+};

@@ -1,11 +1,15 @@
 #include "PreProcessor.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <numeric>
 #include <sstream>
+
+#include "Exceptions.hpp"
 
 // helper functons
 
@@ -115,12 +119,224 @@ const std::vector<std::string> &PreProcessor::getIncludes() const {
   return includes;
 }
 
+const std::vector<std::string> &PreProcessor::getEmbeds() const {
+  return embeds;
+}
+
+std::string PreProcessor::LoadEmbed(const std::string &path) {
+  namespace fs = std::filesystem;
+  fs::path resolved = fs::path(path);
+  if (resolved.is_relative())
+    resolved = fs::path(this->root) / resolved;
+  resolved = fs::absolute(resolved).lexically_normal();
+
+  std::ifstream input(resolved, std::ios::binary);
+  if (!input.is_open())
+    throw err::Exception(".embed file does not exist: " + resolved.string() +
+                         " (from \"" + path + "\")");
+  std::string content((std::istreambuf_iterator<char>(input)),
+                      std::istreambuf_iterator<char>());
+  if (input.bad())
+    throw err::Exception(".embed file could not be read: " + resolved.string() +
+                         " (from \"" + path + "\")");
+  if (content.find('\0') != std::string::npos)
+    throw err::Exception(".embed file contains a NUL byte: " +
+                         resolved.string() + " (from \"" + path + "\")");
+
+  if (std::find(this->embeds.begin(), this->embeds.end(), resolved.string()) ==
+      this->embeds.end())
+    this->embeds.push_back(resolved.string());
+
+  // Form the literal's source text. The scanner stores escape sequences
+  // pre-escaped and the assembler emitter copies a backslash and the
+  // character after it verbatim, so the file bytes are escaped here, in
+  // a single pass: backslashes first (each becomes a doubled pair, so
+  // inserted escapes are never re-processed), then CR and LF become the
+  // two-character sequences \r and \n -- a real newline in the spliced
+  // text would break the line the literal sits on. Quotes must be
+  // escaped or they would terminate the literal early, and tabs must be
+  // escaped because the scanner drops raw tab characters from strings.
+  std::string literal = "\"";
+  for (char raw : content) {
+    switch (raw) {
+    case '\\':
+      literal += "\\\\";
+      break;
+    case '\r':
+      literal += "\\r";
+      break;
+    case '\n':
+      literal += "\\n";
+      break;
+    case '"':
+      literal += "\\\"";
+      break;
+    case '\t':
+      literal += "\\t";
+      break;
+    default:
+      literal += raw;
+      break;
+    }
+  }
+  literal += '"';
+  return literal;
+}
+
+std::string PreProcessor::ExpandEmbeds(const std::string &code) {
+  enum class State {
+    Normal,
+    DoubleQuote,
+    SingleQuote,
+    Backtick,
+    RawString,
+    LineComment,
+    BlockComment
+  };
+
+  std::string output;
+  output.reserve(code.size());
+  State state = State::Normal;
+  bool escaped = false;
+
+  for (size_t i = 0; i < code.size(); ++i) {
+    char c = code[i];
+    char next = (i + 1 < code.size()) ? code[i + 1] : '\0';
+
+    switch (state) {
+    case State::Normal: {
+      if (c == '/' && next == '/') {
+        output += c;
+        output += next;
+        ++i;
+        state = State::LineComment;
+        continue;
+      }
+      if (c == '/' && next == '*') {
+        output += c;
+        output += next;
+        ++i;
+        state = State::BlockComment;
+        continue;
+      }
+      if (c == '"') {
+        state = State::DoubleQuote;
+        output += c;
+        continue;
+      }
+      if (c == '\'') {
+        state = State::SingleQuote;
+        output += c;
+        continue;
+      }
+      if (c == '`') {
+        state = State::Backtick;
+        output += c;
+        continue;
+      }
+      if (c == '~') {
+        state = State::RawString;
+        output += c;
+        continue;
+      }
+      // A directive is `.embed` at a token boundary, followed by
+      // whitespace and a quoted path. Anything else that merely starts
+      // with the same characters (a member named `embed`, say) is left
+      // for the parser.
+      if (c == '.' && code.compare(i, 6, ".embed") == 0 &&
+          (i == 0 || !(std::isalnum(static_cast<unsigned char>(code[i - 1])) ||
+                       code[i - 1] == '_' || code[i - 1] == '.'))) {
+        size_t pathStart = i + 6;
+        if (pathStart < code.size() &&
+            !(std::isalnum(static_cast<unsigned char>(code[pathStart])) ||
+              code[pathStart] == '_')) {
+          while (pathStart < code.size() &&
+                 (code[pathStart] == ' ' || code[pathStart] == '\t'))
+            ++pathStart;
+          if (pathStart < code.size() && code[pathStart] == '"') {
+            std::string path;
+            size_t pathEnd = pathStart + 1;
+            bool closed = false;
+            for (; pathEnd < code.size() && code[pathEnd] != '\n'; ++pathEnd) {
+              char pc = code[pathEnd];
+              if (pc == '\\' && pathEnd + 1 < code.size() &&
+                  code[pathEnd + 1] != '\n') {
+                char escapedChar = code[++pathEnd];
+                if (escapedChar == '"' || escapedChar == '\\')
+                  path += escapedChar;
+                else {
+                  path += '\\';
+                  path += escapedChar;
+                }
+                continue;
+              }
+              if (pc == '"') {
+                closed = true;
+                break;
+              }
+              path += pc;
+            }
+            if (!closed)
+              throw err::Exception(
+                  ".embed requires a terminated quoted file path");
+            output += this->LoadEmbed(path);
+            i = pathEnd;
+            continue;
+          }
+        }
+      }
+      output += c;
+      continue;
+    }
+    case State::DoubleQuote:
+    case State::SingleQuote:
+    case State::Backtick: {
+      output += c;
+      char terminator = state == State::DoubleQuote   ? '"'
+                        : state == State::SingleQuote ? '\''
+                                                      : '`';
+      if (escaped)
+        escaped = false;
+      else if (c == '\\')
+        escaped = true;
+      else if (c == terminator)
+        state = State::Normal;
+      continue;
+    }
+    case State::RawString:
+      output += c;
+      if (c == '~')
+        state = State::Normal;
+      continue;
+    case State::LineComment:
+      output += c;
+      if (c == '\n')
+        state = State::Normal;
+      continue;
+    case State::BlockComment:
+      output += c;
+      if (c == '*' && next == '/') {
+        output += next;
+        ++i;
+        state = State::Normal;
+      }
+      continue;
+    }
+  }
+  return output;
+}
+
 std::string PreProcessor::PreProcess(std::string code, std::string libPath,
                                      const std::string &currDir) {
   std::string output;
   std::string prevRoot = this->root;
   if (!currDir.empty())
     this->root = currDir;
+
+  // `.embed` directives are expanded before the line-oriented passes:
+  // the expansion needs whole-source string/comment state, and the
+  // passes below only ever see the ordinary literal it produces.
+  code = this->ExpandEmbeds(code);
 
   // loop through each line of code
   std::stringstream input_stringstream(code);

@@ -1,0 +1,11 @@
+.needs <std>
+import uni_string from "uni_string";
+
+fn main() -> i32 {
+    const uni_string actual = .embed "assets/cache.txt";
+    const uni_string first = new uni_string("first\n");
+    const uni_string second = new uni_string("second\n");
+    if actual.equals(first) { return 11; };
+    if actual.equals(second) { return 22; };
+    return 99;
+};
