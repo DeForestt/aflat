@@ -2332,6 +2332,7 @@ struct ModuleCacheMetadata {
   long long sourceStamp = 0;
   std::vector<CacheDependency> includes;
   std::vector<CacheDependency> templateImports;
+  std::vector<CacheDependency> embeds;
 };
 
 static long long fileStamp(const std::filesystem::path &path) {
@@ -2362,6 +2363,12 @@ computeModuleCacheMetadata(const std::string &src, const std::string &libPath) {
       continue;
     fs::path includePath = fs::absolute(inc).lexically_normal();
     metadata.includes.push_back({includePath, fileStamp(includePath)});
+  }
+  for (const auto &embed : pp.getEmbeds()) {
+    if (!fs::exists(embed))
+      continue;
+    fs::path embedPath = fs::absolute(embed).lexically_normal();
+    metadata.embeds.push_back({embedPath, fileStamp(embedPath)});
   }
 
   std::vector<fs::path> templateDeps;
@@ -2409,6 +2416,10 @@ static bool writeModuleCacheMetadata(const std::string &src,
       out << "template\t" << dep.stamp << "\t" << std::quoted(dep.path.string())
           << "\n";
     }
+    for (const auto &dep : metadata.embeds) {
+      out << "embed\t" << dep.stamp << "\t" << std::quoted(dep.path.string())
+          << "\n";
+    }
     return out.good();
   } catch (const err::Exception &) {
     return false;
@@ -2444,6 +2455,8 @@ static bool readModuleCacheMetadata(const std::string &obj,
       metadata.includes.push_back(dep);
     } else if (kind == "template") {
       metadata.templateImports.push_back(dep);
+    } else if (kind == "embed") {
+      metadata.embeds.push_back(dep);
     } else {
       return false;
     }
@@ -2459,6 +2472,10 @@ static bool metadataDependenciesUpToDate(const ModuleCacheMetadata &metadata) {
       return false;
   }
   for (const auto &dep : metadata.templateImports) {
+    if (fileStamp(dep.path) != dep.stamp)
+      return false;
+  }
+  for (const auto &dep : metadata.embeds) {
     if (fileStamp(dep.path) != dep.stamp)
       return false;
   }

@@ -1,0 +1,16 @@
+.needs <std>
+import uni_string from "uni_string";
+
+fn main() -> i32 {
+    const uni_string text = ".embed \"missing-string.txt\"";
+    const uni_string expected = new uni_string(".embed \"missing-string.txt\"");
+    if text.equals(expected) == false { return 1; };
+    const uni_string backtick = `.embed "missing-backtick.txt"`;
+    if backtick.len() != 29 { return 2; };
+    // .embed "missing-line-comment.txt"
+    /* .embed "missing-inline-block-comment.txt" */
+    /*
+       .embed "missing-block-comment.txt"
+    */
+    return 0;
+};
