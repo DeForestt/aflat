@@ -36,6 +36,10 @@ shared class Heap {
         return my
     };
 
+    fn count() -> usize {
+        return my.store.count();
+    };
+
     // Adopt the vector allocation, then sift internal nodes from the bottom up.
     // The sum of their heights is O(n); no element is copied or reinserted.
     fn init(const vector::<T> &&values, * const adr comp_func) {
