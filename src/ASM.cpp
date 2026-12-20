@@ -924,14 +924,14 @@ bool asmc::peepholeEnabled() { return peepholeEnabledFlag; }
 
 namespace {
 
-// Default OFF. The inliner is verified sound (full runtime suites,
-// MALLOC_PERTURB_ checks, bench checksums, behavioral unit tests), but
-// the compiler's ownership/lifecycle regression tests assert on the
+// Default ON. The inliner is verified sound (full runtime suites,
+// MALLOC_PERTURB_ checks, bench checksums, behavioral unit tests). The
+// ownership/lifecycle regression tests that once asserted on the
 // emitted `call` instructions for del/endScope and other small leaf
-// calls; inlining splices those calls away and 5 of those test cases
-// fail on the missing call text. Until those tests assert behavior
-// instead of codegen shape, inlining stays opt-in via --opt-inline.
-bool inlineEnabledFlag = false;
+// calls — which inlining legitimately splices away — now assert
+// behavior instead of codegen shape, so the pass ships enabled; the
+// driver can turn it off with --no-opt-inline.
+bool inlineEnabledFlag = true;
 
 constexpr std::size_t kInlineMaxBodyInsts = 256;
 constexpr std::size_t kInlineMaxCallerGrowth = 1024;
