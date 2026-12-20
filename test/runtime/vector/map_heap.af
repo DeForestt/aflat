@@ -1,6 +1,6 @@
 .needs <std>
 import vector from "Collections/Vector";
-import unordered_map from "Collections/unordered_map";
+import unordered_map, u_map_pair from "Collections/unordered_map";
 import Heap from "Collections/Heap";
 import {hash} from "strings" under st;
 
@@ -54,7 +54,34 @@ fn indexNormalization() -> void {
     checkIndex("gamma");
 };
 
+fn frequencyOrder(const u_map_pair::<i32, i32> left, const u_map_pair::<i32, i32> right) -> bool {
+    return left.getSecond() > right.getSecond();
+};
+
+fn uniqueHeap() -> void {
+    let heap = new Heap::<u_map_pair::<i32, i32>>(frequencyOrder);
+    heap.insert(new u_map_pair::<i32, i32>(10, 2));
+    heap.insert(new u_map_pair::<i32, i32>(20, 5));
+    heap.insert(new u_map_pair::<i32, i32>(30, 3));
+    heap.insert(new u_map_pair::<i32, i32>(40, 1));
+    assert(heap.peek().unwrap().getFirst() == 20, "borrow heap maximum");
+    const let first = heap.pop().unwrap();
+    assert(first.getFirst() == 20, "unique heap maximum");
+    assert(heap.next().unwrap().getFirst() == 30, "unique heap next");
+    assert(heap.pop().unwrap().getFirst() == 10, "unique heap middle");
+    assert(heap.pop().unwrap().getFirst() == 40, "unique heap minimum");
+    assert(first.getSecond() == 5, "popped pair remains owned");
+    assert(heap.peek().isNone(), "empty peek");
+    assert(heap.pop().isNone(), "empty unique heap");
+    heap.insert(new u_map_pair::<i32, i32>(50, 7));
+};
+
 fn main() -> int {
+    let counts = new unordered_map::<i32, i32>();
+    counts.set(7, 1);
+    counts.set(7, counts.get(7).or(0) + 1);
+    assert(counts.get(7).unwrap() == 2, "integer map count");
+    uniqueHeap();
     mapAndHeap();
     indexNormalization();
     return 0;

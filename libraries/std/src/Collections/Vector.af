@@ -582,6 +582,18 @@ unique class vector {
         return opt.None::<&T>();
     };
 
+    // Exchange live slots without copying or destroying their owners.
+    fn swap(const usize left, const usize right) -> local result::<bool> {
+        const local LockGuard __guard = my.lockGuard();
+        if left >= my.count {
+            return res.reject::<bool>(new Error("Index out of bounds"));
+        };
+        if right >= my.count {
+            return res.reject::<bool>(new Error("Index out of bounds"));
+        };
+        return my.storage.swap(left, right);
+    };
+
     when (T is not primitive and T is not unique or T is adr)
     fn set(const usize index, const any value) -> result::<bool> {
         const local LockGuard __guard = my.lockGuard();
