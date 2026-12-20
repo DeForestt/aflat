@@ -34,7 +34,7 @@ shared class u_map_entry {
     };
 
     when (K is not adr and K missing __copy__)
-    fn init(K key, const V &&value) -> Self {
+    fn init(const K key, const V &&value) -> Self {
         return my;
     };
 

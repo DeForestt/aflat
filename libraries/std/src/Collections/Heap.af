@@ -36,6 +36,10 @@ shared class Heap {
         return my
     };
 
+    fn del() -> void {
+        delete my.store;
+    };
+
     safe fn order(const T v1, const T v2) -> bool {
         const let comp_func = my.comp_func;
         if comp_func == NULL return v1 > v2;
@@ -52,8 +56,7 @@ shared class Heap {
 
             if my.order(parent, current) return;
 
-            my.store.set(i, parent);
-            my.store.set(p, current);
+            my.store.swap(i, p).unwrap();
 
             i = p;
         };
@@ -88,49 +91,46 @@ shared class Heap {
 
             if swap_index == i return;
 
-            const let current = my.store.get(i).expect("bad current value");
-            const let swap_value = my.store.get(swap_index).expect("bad child value");
-
-            my.store.set(i, swap_value);
-            my.store.set(swap_index, current);
+            my.store.swap(i, swap_index).unwrap();
 
             i = swap_index;
         };
     };
 
 
+    when (T is primitive or T is not unique)
     fn insert(const T value) {
         my.store.push_back(value);
         my.bubble_up(my.store.count() - 1)
     };
 
 
-    fn peek() -> T? {
-        if my.store.count() == 0 return opt.None::<T>();
-        return my.store.get(0).unwrap();
+    when (T is not primitive and T is unique)
+    fn insert(const T &&value) {
+        my.store.push_back($value);
+        my.bubble_up(my.store.count() - 1);
     };
 
-    fn pop() -> T? {
+    when (T is primitive or T has __copy__)
+    fn peek() -> local option::<T> {
+        return my.store.get(0);
+    };
+
+    when (T is not primitive and T missing __copy__)
+    fn peek() -> local option::<&T> {
+        return my.store.get(0);
+    };
+
+    fn pop() -> local option::<T> {
         const usize count = my.store.count();
         if count == 0 return opt.None::<T>();
-
-        const let val = my.store.get(0).unwrap();
-
-        if count == 1 {
-            my.store.pop_back();
-            return val;
-        };
-
-        const let last = my.store.get(count - 1).unwrap();
-        my.store.set(0, last);
-        my.store.pop_back();
-
-        my.bubble_down(0);
-
-        return val;
+        my.store.swap(0, count - 1).unwrap();
+        const local let value = my.store.pop_back();
+        if count > 1 { my.bubble_down(0); };
+        return $value;
     };
 
-    fn next() -> T? {
+    fn next() -> local option::<T> {
         return my.pop();
     };
 
