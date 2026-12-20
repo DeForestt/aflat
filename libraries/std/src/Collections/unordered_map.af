@@ -210,7 +210,11 @@ unique class u_map_pair {
 
 types(K, V)
 shared class u_map_bucket {
-    vector::<u_map_entry::<K, V>> entries = new vector::<u_map_entry::<K, V>>();
+    // Unlocked: every access to this vector runs under the owning
+    // map's mutex (see the audit note on unordered_map), so the
+    // vector's own lock -- and its raw_buffer's -- would only
+    // serialize an already-serialized section.
+    vector::<u_map_entry::<K, V>> entries = new vector::<u_map_entry::<K, V>>(0, true);
 
     // Buckets live inline in the map's bucket vector; the map destroys
     // their contents through del (see unordered_map.del) and the
@@ -470,7 +474,7 @@ shared class u_map_bucket {
             delete entry;
         };
         const vector::<u_map_entry::<K, V>> previous = my.entries;
-        my.entries = new vector::<u_map_entry::<K, V>>();
+        my.entries = new vector::<u_map_entry::<K, V>>(0, true);
         delete previous;
         return;
     };
@@ -491,7 +495,23 @@ shared class u_map_bucket {
 
 types(K, V)
 unique class unordered_map {
-    private mutable vector::<u_map_bucket::<K, V>> buckets = new vector::<u_map_bucket::<K, V>>(8);
+    // Internal storage runs UNLOCKED (the vector and raw_buffer
+    // lock switch): the map's own mutex below is the only lock on
+    // any internal path. Audit of every access to my.buckets and to
+    // each bucket's entries vector, Dec 2026: count/set/get/_call/
+    // has/keys/values/entries/clear/toString all take my.mutex
+    // before touching storage (has/_call/toString re-enter it --
+    // the native lock is recursive); grow() is called only from
+    // set(), already holding it; clone() reaches storage only
+    // through keys()/get()/set(). next() takes no guard itself: its
+    // contract is iterationGuard(), which hands the caller this
+    // same mutex for the whole walk -- the design it already had.
+    // del() takes no guard: it runs on an owner thread destroying
+    // the map, when concurrent use is already invalid. No bucket
+    // or entries vector ever escapes (keys/values/entries return
+    // fresh locked vectors of copies), so no path can reach this
+    // storage without the map mutex or an iteration guard.
+    private mutable vector::<u_map_bucket::<K, V>> buckets = new vector::<u_map_bucket::<K, V>>(8, true);
     private mutable usize capasity = 8;
     private mutable usize count = 0;
     private mutable usize iteratorBucket = 0;
@@ -641,7 +661,7 @@ unique class unordered_map {
     fn grow() -> void {
         const usize newCapasity = my.capasity * 2;
         const vector::<u_map_bucket::<K, V>> newBuckets =
-        new vector::<u_map_bucket::<K, V>>(newCapasity);
+        new vector::<u_map_bucket::<K, V>>(newCapasity, true);
         for usize i = 0; i < newCapasity; i++ {
             const u_map_bucket::<K, V> bucket =
             new u_map_bucket::<K, V>();

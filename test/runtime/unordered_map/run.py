@@ -29,7 +29,7 @@ def main():
                       "numeric_keys4.af",
                       "float_keys.af",
                       "entries.af", "entries2.af", "string_keys.af",
-                      "resize.af", "resize2.af"]:
+                      "resize.af", "resize2.af", "threaded.af"]:
             shutil.copyfile(HERE / suite, project / "src/main.af")
             subprocess.run([ROOT / "bin/aflat", "--no-cache", "build"],
                            cwd=project, check=True, timeout=180, preexec_fn=limits)

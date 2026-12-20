@@ -1,0 +1,110 @@
+.needs <std>
+.needs <Async.gs>
+import unordered_map from "Collections/unordered_map";
+import {async_thread} from "concurrency" under task;
+import {print} from "uni_string" under uni;
+
+// Threaded stress for unordered_map with UNLOCKED internal storage:
+// the map's own mutex is the only lock left inside a set/get, so this
+// is the proof that mutex alone carries the concurrency contract.
+//
+// Phase 1: 8 OS-thread workers insert disjoint i64 ranges
+// (8 x 5000 = 40000 entries, crossing several growths) into ONE map.
+// Phase 2: 8 workers run mixed insert/lookup on disjoint fresh ranges
+// while also looking up phase-1 keys (read-mostly contention).
+// Verification is exact: count and every key's value, checked on the
+// main task after all workers finish.
+
+fn insertRange(const unordered_map::<i64, i64> map, const i64 base, const i64 n) -> int {
+    for mutable i64 i = 0; i < n; i = i + 1 {
+        const i64 k = base + i;
+        map.set(k * 2654435761, k);
+    };
+    return 0;
+};
+
+fn mixedRange(const unordered_map::<i64, i64> map, const i64 base, const i64 n) -> int {
+    for mutable i64 i = 0; i < n; i = i + 1 {
+        const i64 k = base + i;
+        map.set(k * 2654435761, k);
+        const i64 seen = map.get(k * 2654435761).expect("mixed: just-inserted key missing");
+        if seen != k {
+            return 1;
+        };
+        // Also read a phase-1 key from another worker's range.
+        const i64 other = (k + 5000) % 40000;
+        const i64 seenOther = map.get(other * 2654435761).expect("mixed: phase-1 key missing");
+        if seenOther != other {
+            return 2;
+        };
+    };
+    return 0;
+};
+
+async fn drive() -> int {
+    const let map = new unordered_map::<i64, i64>();
+
+    const let w0 = task.async_thread::<int>(insertRange, map, 0, 5000);
+    const let w1 = task.async_thread::<int>(insertRange, map, 5000, 5000);
+    const let w2 = task.async_thread::<int>(insertRange, map, 10000, 5000);
+    const let w3 = task.async_thread::<int>(insertRange, map, 15000, 5000);
+    const let w4 = task.async_thread::<int>(insertRange, map, 20000, 5000);
+    const let w5 = task.async_thread::<int>(insertRange, map, 25000, 5000);
+    const let w6 = task.async_thread::<int>(insertRange, map, 30000, 5000);
+    const let w7 = task.async_thread::<int>(insertRange, map, 35000, 5000);
+    spawn w0; spawn w1; spawn w2; spawn w3;
+    spawn w4; spawn w5; spawn w6; spawn w7;
+    mutable int rc = await w0 + await w1 + await w2 + await w3
+    + await w4 + await w5 + await w6 + await w7;
+    if rc != 0 {
+        uni.print(`stress FAILED phase1 worker rc={rc}\n`);
+        return 1;
+    };
+    if map.count() != 40000 {
+        uni.print(`stress FAILED phase1 count={map.count()}\n`);
+        return 1;
+    };
+    for mutable i64 k = 0; k < 40000; k = k + 1 {
+        const i64 v = map.get(k * 2654435761).expect("phase1: key missing");
+        if v != k {
+            uni.print(`stress FAILED phase1 value at {k}\n`);
+            return 1;
+        };
+    };
+
+    const let m0 = task.async_thread::<int>(mixedRange, map, 40000, 5000);
+    const let m1 = task.async_thread::<int>(mixedRange, map, 45000, 5000);
+    const let m2 = task.async_thread::<int>(mixedRange, map, 50000, 5000);
+    const let m3 = task.async_thread::<int>(mixedRange, map, 55000, 5000);
+    const let m4 = task.async_thread::<int>(mixedRange, map, 60000, 5000);
+    const let m5 = task.async_thread::<int>(mixedRange, map, 65000, 5000);
+    const let m6 = task.async_thread::<int>(mixedRange, map, 70000, 5000);
+    const let m7 = task.async_thread::<int>(mixedRange, map, 75000, 5000);
+    spawn m0; spawn m1; spawn m2; spawn m3;
+    spawn m4; spawn m5; spawn m6; spawn m7;
+    rc = await m0 + await m1 + await m2 + await m3
+    + await m4 + await m5 + await m6 + await m7;
+    if rc != 0 {
+        uni.print(`stress FAILED phase2 worker rc={rc}\n`);
+        return 1;
+    };
+    if map.count() != 80000 {
+        uni.print(`stress FAILED phase2 count={map.count()}\n`);
+        return 1;
+    };
+    for mutable i64 k = 0; k < 80000; k = k + 1 {
+        const i64 v = map.get(k * 2654435761).expect("phase2: key missing");
+        if v != k {
+            uni.print(`stress FAILED phase2 value at {k}\n`);
+            return 1;
+        };
+    };
+
+    delete map;
+    uni.print("map threaded stress ok\n");
+    return 0;
+};
+
+fn main() -> int {
+    return run drive();
+};
