@@ -19,13 +19,37 @@ import raw_buffer from "Collections/raw_buffer";
 types(T)
 unique class vector {
     // Vector owns [0, count); raw_buffer owns only the backing allocation.
-    local private raw_buffer::<T> storage = raw_buffer::<T>(if size == 0 1 else size);
-    private usize size = if size == 0 1 else size; 
+    local private raw_buffer::<T> storage = raw_buffer::<T>(if size == 0 1 else size, unlocked);
+    private usize size = if size == 0 1 else size;
     private usize count = 0;
-    private Lock mutex = new Lock();
+    private bool unlocked = false;
+    // The field default creates the Lock; an unlocked vector's
+    // init destroys it and leaves the field NULL, and lockGuard()
+    // hands out a guard over a NULL handle, which the af_lock_*
+    // entry points treat as a no-op. The storage buffer receives
+    // the same mode in its field default above and disposes of its
+    // own Lock the same way, so the cascade is construction-time,
+    // not a second switch: an unlocked vector retains no Lock
+    // object, no native lock, and no mmap'd page at either level.
+    // The owner of an unlocked vector serializes it externally;
+    // that promise is the caller's, made at construction.
+    private mutable Lock mutex = new Lock();
     private usize iteratorIndex = 0;
 
-    fn init(*const usize size) -> Self {
+    // The one guard every method takes. Locked mode forwards to
+    // the Lock object; unlocked mode returns a guard on NULL.
+    private safe fn lockGuard() -> local LockGuard {
+        if my.mutex == NULL {
+            return LockGuard(NULL, true);
+        };
+        return my.mutex.guard();
+    };
+
+    fn init(*const usize size, *const bool unlocked) -> Self {
+        if unlocked {
+            delete my.mutex;
+            my.mutex = NULL;
+        };
         return my;
     };
 
@@ -66,7 +90,7 @@ unique class vector {
 
     when (T is primitive)
     fn push_back(const T value) -> loan Self {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         my.make_room().expect("Failed to grow vector"$adr);
         when(T is adr)
         my.storage.write(my.count, ?value).unwrap();
@@ -78,7 +102,7 @@ unique class vector {
 
     when (T is primitive)
     sink fn push_back(const T value) -> Self {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         my.make_room().expect("Failed to grow vector"$adr);
         when(T is adr)
         my.storage.write(my.count, ?value).unwrap();
@@ -90,7 +114,7 @@ unique class vector {
 
     when (T is not primitive and T is unique)
     fn push_back(const T &&value) -> loan Self {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         my.make_room().expect("Failed to grow vector"$adr);
         my.storage.write(my.count, $value).unwrap();
         my.count = my.count + 1;
@@ -99,7 +123,7 @@ unique class vector {
 
     when (T is not primitive and T is unique)
     sink fn push_back(const T &&value) -> Self {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         my.make_room().expect("Failed to grow vector"$adr);
         my.storage.write(my.count, $value).unwrap();
         my.count = my.count + 1;
@@ -108,7 +132,7 @@ unique class vector {
 
     when (T is not primitive and T is not unique)
     fn push_back(const T value) -> loan Self {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         my.make_room().expect("Failed to grow vector"$adr);
         my.storage.write(my.count, value).unwrap();
         my.count = my.count + 1;
@@ -117,7 +141,7 @@ unique class vector {
 
     when (T is not primitive and T is not unique)
     sink fn push_back(const T value) -> Self {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         my.make_room().expect("Failed to grow vector"$adr);
         my.storage.write(my.count, value).unwrap();
         my.count = my.count + 1;
@@ -125,12 +149,12 @@ unique class vector {
     };
 
     safe fn count() -> usize {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         return my.count;
     };
 
     fn extend(const usize capasity) -> result::<bool> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if capasity <= my.size {
             return res.reject::<bool>(new Error("New capacity must be greater than current capacity"));
         };
@@ -143,7 +167,7 @@ unique class vector {
 
     when (T is primitive)
     fn front() -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if my.count == 0 {
             delete __guard;
             return opt.None::<T>();
@@ -153,7 +177,7 @@ unique class vector {
 
     when (T is not primitive and T is unique and T missing __copy__)
     fn front() -> local option::<&T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if my.count == 0 {
             delete __guard;
             return opt.None::<&T>();
@@ -163,7 +187,7 @@ unique class vector {
 
     when (T is not primitive and T is unique and T has __copy__)
     fn front() -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if my.count == 0 {
             delete __guard;
             return opt.None::<T>();
@@ -173,7 +197,7 @@ unique class vector {
 
     when (T is not primitive and T is not unique and T has __copy__)
     fn front() -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if my.count == 0 {
             delete __guard;
             return opt.None::<T>();
@@ -184,7 +208,7 @@ unique class vector {
 
     when (T is not primitive and T is not unique and T missing __copy__)
     fn front() -> local option::<&T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if my.count == 0 {
             delete __guard;
             return opt.None::<&T>();
@@ -195,7 +219,7 @@ unique class vector {
 
     when (T is primitive)
     fn back() -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if my.count == 0 {
             delete __guard;
             return opt.None::<T>();
@@ -205,7 +229,7 @@ unique class vector {
 
     when (T is not primitive and T is unique and T missing __copy__)
     fn back() -> local option::<&T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if my.count == 0 {
             delete __guard;
             return opt.None::<&T>();
@@ -215,7 +239,7 @@ unique class vector {
 
     when (T is not primitive and T is unique and T has __copy__)
     fn back() -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if my.count == 0 {
             delete __guard;
             return opt.None::<T>();
@@ -225,7 +249,7 @@ unique class vector {
 
     when (T is not primitive and T is not unique and T has __copy__)
     fn back() -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if my.count == 0 {
             delete __guard;
             return opt.None::<T>();
@@ -236,7 +260,7 @@ unique class vector {
 
     when (T is not primitive and T is not unique and T missing __copy__)
     fn back() -> local option::<&T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if my.count == 0 {
             delete __guard;
             return opt.None::<&T>();
@@ -247,7 +271,7 @@ unique class vector {
 
     when (T is primitive)
     fn pop_back() -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if my.count == 0 { return opt.None::<T>(); };
         const local result::<T> taken = my.storage.take(my.count - 1);
         if taken.isErr() { panic("Failed to extract vector element"); };
@@ -260,7 +284,7 @@ unique class vector {
 
     when (T is not primitive and T is not unique)
     fn pop_back() -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if my.count == 0 { return opt.None::<T>(); };
         const local result::<T> taken = my.storage.take(my.count - 1);
         if taken.isErr() { panic("Failed to extract vector element"); };
@@ -273,7 +297,7 @@ unique class vector {
 
     when (T is not primitive and T is unique)
     fn pop_back() -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if my.count == 0 { return opt.None::<T>(); };
         const local result::<T> taken = my.storage.take(my.count - 1);
         if taken.isErr() { panic("Failed to extract vector element"); };
@@ -286,7 +310,7 @@ unique class vector {
 
     when (T is primitive)
     fn pop_front() -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if my.count == 0 { return opt.None::<T>(); };
         const local result::<T> taken = my.storage.take(0);
         if taken.isErr() { panic("Failed to extract vector element"); };
@@ -300,7 +324,7 @@ unique class vector {
 
     when (T is not primitive and T is not unique)
     fn pop_front() -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if my.count == 0 { return opt.None::<T>(); };
         const local result::<T> taken = my.storage.take(0);
         if taken.isErr() { panic("Failed to extract vector element"); };
@@ -314,7 +338,7 @@ unique class vector {
 
     when (T is not primitive and T is unique)
     fn pop_front() -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if my.count == 0 { return opt.None::<T>(); };
         const local result::<T> taken = my.storage.take(0);
         if taken.isErr() { panic("Failed to extract vector element"); };
@@ -328,7 +352,7 @@ unique class vector {
 
     when (T is primitive)
     fn get(const usize index) -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if index >= my.count { return opt.None::<T>(); };
         const local result::<T> value = my.storage.read(index);
         match $value {
@@ -339,7 +363,7 @@ unique class vector {
 
     when (T is not primitive and T has __copy__)
     fn get(const usize index) -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if index >= my.count { return opt.None::<T>(); };
         // Copy directly into the option; an owning intermediate result would
         // require another allocation to move its payload into the option.
@@ -349,7 +373,7 @@ unique class vector {
 
     when (T is not primitive and T is unique and T missing __copy__)
     fn get(const usize index) -> local option::<&T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if index >= my.count { return opt.None::<&T>(); };
         const local result::<&T> value = my.storage.borrow(index);
         match value {
@@ -360,7 +384,7 @@ unique class vector {
 
     when (T is not unique and T missing __copy__ and T is not primitive)
     fn get(const usize index) -> local option::<&T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if index >= my.count { return opt.None::<&T>(); };
         const local result::<&T> value = my.storage.borrow(index);
         match value {
@@ -369,7 +393,8 @@ unique class vector {
         };
     };
 
-    // Skip the vector lock for callers coordinating access; storage still locks.
+    // Skip the vector lock for callers coordinating access; storage
+    // still locks unless this vector was constructed unlocked.
     when (T is not unique and T missing __copy__ and T is not primitive)
     fn get_unlocked(const usize index) -> local option::<&T> {
         if index >= my.count { return opt.None::<&T>(); };
@@ -382,37 +407,37 @@ unique class vector {
 
     when (T is primitive)
     fn _call(const usize index) -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         return my.get(index);
     };
 
     when (T is not primitive and T is unique and T missing __copy__)
     fn _call(const usize index) -> local option::<&T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         return my.get(index);
     };
 
     when (T is not primitive and T is unique and T has __copy__)
     fn _call(const usize index) -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         return my.get(index);
     };
 
     when (T is not primitive and T is not unique and T has __copy__)
     fn _call(const usize index) -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         return my.get(index);
     };
 
     when (T is not primitive and T is not unique and T missing __copy__)
     fn _call(const usize index) -> local option::<&T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         return my.get(index);
     };
 
     when (T is primitive)
     fn next() -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         const let val = my.get(my.iteratorIndex);
         my.iteratorIndex = my.iteratorIndex + 1;
         if my.iteratorIndex > my.count {
@@ -423,7 +448,7 @@ unique class vector {
 
     when (T is not primitive and T is unique and T missing __copy__)
     fn next() -> local option::<&T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         const let val = my.get(my.iteratorIndex);
         my.iteratorIndex = my.iteratorIndex + 1;
         if my.iteratorIndex > my.count {
@@ -434,7 +459,7 @@ unique class vector {
 
     when (T is not primitive and T is unique and T has __copy__)
     fn next() -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         const let val = my.get(my.iteratorIndex);
         my.iteratorIndex = my.iteratorIndex + 1;
         if my.iteratorIndex > my.count {
@@ -445,7 +470,7 @@ unique class vector {
 
     when (T is not primitive and T is not unique and T has __copy__)
     fn next() -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         const let val = my.get(my.iteratorIndex);
         my.iteratorIndex = my.iteratorIndex + 1;
         if my.iteratorIndex > my.count {
@@ -456,7 +481,7 @@ unique class vector {
 
     when (T is not primitive and T is not unique and T missing __copy__)
     fn next() -> local option::<&T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         const let val = my.get(my.iteratorIndex);
         my.iteratorIndex = my.iteratorIndex + 1;
         if my.iteratorIndex > my.count {
@@ -468,7 +493,7 @@ unique class vector {
 
     when (T is primitive)
     fn findFirst(const adr predicate, * const adr args) -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         for usize i = 0; i < my.count; i = i + 1 {
             const local let candidate = my.get(i);
             const let val = candidate.unwrap();
@@ -483,7 +508,7 @@ unique class vector {
 
     when (T is not primitive and T is unique and T missing __copy__)
     fn findFirst(const adr predicate, * const adr args) -> local option::<&T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         for usize i = 0; i < my.count; i = i + 1 {
             const local let candidate = my.get(i);
             const let val = candidate.unwrap();
@@ -498,7 +523,7 @@ unique class vector {
 
     when (T is not primitive and T is unique and T has __copy__)
     fn findFirst(const adr predicate, * const adr args) -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         for usize i = 0; i < my.count; i = i + 1 {
             const local let candidate = my.get(i);
             const let val = candidate.unwrap();
@@ -513,7 +538,7 @@ unique class vector {
 
     when (T is not primitive and T is not unique and T has __copy__)
     fn findFirst(const adr predicate, * const adr args) -> local option::<T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         for usize i = 0; i < my.count; i = i + 1 {
             const local let candidate = my.get(i);
             const let val = candidate.unwrap();
@@ -528,7 +553,7 @@ unique class vector {
 
     when (T is not primitive and T is not unique and T missing __copy__)
     fn findFirst(const adr predicate, * const adr args) -> local option::<&T> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         for usize i = 0; i < my.count; i = i + 1 {
             const local let candidate = my.get(i);
             const let val = candidate.unwrap();
@@ -543,7 +568,7 @@ unique class vector {
 
     when (T is not primitive and T is not unique or T is adr)
     fn set(const usize index, const any value) -> result::<bool> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if index >= my.count {
             return res.reject::<bool>(new Error("Index out of bounds"));
         };
@@ -553,7 +578,7 @@ unique class vector {
 
     when (T is not primitive and T is unique)
     fn set(const usize index, const T &&value) -> result::<bool> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if index >= my.count {
             return res.reject::<bool>(new Error("Index out of bounds"));
         };
@@ -563,7 +588,7 @@ unique class vector {
 
     when (T is primitive and T is not adr)
     fn set(const usize index, const T value) -> result::<bool> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if index >= my.count {
             return res.reject::<bool>(new Error("Index out of bounds"));
         };
@@ -573,7 +598,7 @@ unique class vector {
 
     when (T is primitive)
     fn insert(const usize index, const T value) -> result::<bool> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if index > my.count {
             return res.reject::<bool>(new Error("Index out of bounds"));
         };
@@ -593,7 +618,7 @@ unique class vector {
 
     when (T is not primitive and T is not unique)
     fn insert(const usize index, const T value) -> result::<bool> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if index > my.count {
             return res.reject::<bool>(new Error("Index out of bounds"));
         };
@@ -610,7 +635,7 @@ unique class vector {
 
     when (T is not primitive and T is unique)
     fn insert(const usize index, const T &&value) -> result::<bool> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if index > my.count {
             return res.reject::<bool>(new Error("Index out of bounds"));
         };
@@ -627,7 +652,7 @@ unique class vector {
 
     when (T is primitive)
     fn drop(const usize index) -> result::<bool> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if index >= my.count {
             return res.reject::<bool>(new Error("Index out of bounds"));
         };
@@ -639,7 +664,7 @@ unique class vector {
 
     when (T is not primitive and T is not unique)
     fn drop(const usize index) -> result::<bool> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if index >= my.count {
             return res.reject::<bool>(new Error("Index out of bounds"));
         };
@@ -651,7 +676,7 @@ unique class vector {
 
     when (T is not primitive and T is unique)
     fn drop(const usize index) -> result::<bool> {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         if index >= my.count {
             return res.reject::<bool>(new Error("Index out of bounds"));
         };
@@ -704,12 +729,12 @@ unique class vector {
         const adr selfAddress = ?my.count;
         const adr otherAddress = ?other.count;
         if selfAddress < otherAddress {
-            const local LockGuard __selfGuard = my.mutex.guard();
-            const local LockGuard __otherGuard = other.mutex.guard();
+            const local LockGuard __selfGuard = my.lockGuard();
+            const local LockGuard __otherGuard = other.lockGuard();
             my.stitch_copy_locked(other);
         } else {
-            const local LockGuard __otherGuard = other.mutex.guard();
-            const local LockGuard __selfGuard = my.mutex.guard();
+            const local LockGuard __otherGuard = other.lockGuard();
+            const local LockGuard __selfGuard = my.lockGuard();
             my.stitch_copy_locked(other);
         };
         return my;
@@ -728,33 +753,33 @@ unique class vector {
         const adr otherAddress = ?other.count;
         assert(selfAddress != otherAddress, "Cannot consume a vector into itself");
         if selfAddress < otherAddress {
-            const local LockGuard __selfGuard = my.mutex.guard();
-            const local LockGuard __otherGuard = other.mutex.guard();
+            const local LockGuard __selfGuard = my.lockGuard();
+            const local LockGuard __otherGuard = other.lockGuard();
             my.stitch_move_locked(other);
         } else {
-            const local LockGuard __otherGuard = other.mutex.guard();
-            const local LockGuard __selfGuard = my.mutex.guard();
+            const local LockGuard __otherGuard = other.lockGuard();
+            const local LockGuard __selfGuard = my.lockGuard();
             my.stitch_move_locked(other);
         };
         return my;
     };
 
     fn reset() -> loan Self {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         my.iteratorIndex = 0;
         return my;
     };
 
     when (T is not primitive and T missing toString)
     fn toString() -> string {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         return `{__typeName__}(size={my.size}, count={my.count})`;
     };
 
 
     when (T is not primitive and T has toString and T is not unique)
     fn toString() -> string {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         string buf = `{__typeName__}: [`;
         foreach v in my {
             const let renderedValue = v.toString();
@@ -767,7 +792,7 @@ unique class vector {
 
     when (T is not primitive and T has toString and T is unique)
     fn toString() -> string {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         string buf = `{__typeName__}: [`;
         foreach v in my {
             const let renderedValue = v.toString();
@@ -779,7 +804,7 @@ unique class vector {
 
     when (T is primitive)
     fn toString() -> string {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         string buf = `{__typeName__}: [`;
         foreach v in my {
             buf = `{buf}{v},`;
@@ -793,18 +818,18 @@ unique class vector {
             my.storage.destroy(i).unwrap();
         };
         delete my.storage;
-        delete my.mutex;
+        if my.mutex != NULL { delete my.mutex; };
     };
 
     when (T is primitive or T is not unique)
     fn del() {
         delete my.storage;
-        delete my.mutex;
+        if my.mutex != NULL { delete my.mutex; };
     };
 
     when (T is not primitive)
     fn sort(const adr comparator) -> void {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         for mutable usize i = 0; i + 1 < my.count; i = i + 1 {
             for mutable usize j = 0; j + 1 < my.count - i; j = j + 1 {
                 const local result::<&T> left = my.storage.borrow(j);
@@ -819,7 +844,7 @@ unique class vector {
 
     when (T is adr)
     fn sort(const adr comparator) -> void {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         for mutable usize i = 0; i + 1 < my.count; i = i + 1 {
             for mutable usize j = 0; j + 1 < my.count - i; j = j + 1 {
                 const adr left = my.storage.read(j).unwrap();
@@ -833,7 +858,7 @@ unique class vector {
 
     when (T is primitive and T is not adr)
     fn sort(const adr comparator) -> void {
-        const local LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.lockGuard();
         for mutable usize i = 0; i + 1 < my.count; i = i + 1 {
             for mutable usize j = 0; j + 1 < my.count - i; j = j + 1 {
                 const T left = my.storage.read(j).unwrap();
