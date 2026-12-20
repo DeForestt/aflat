@@ -1,0 +1,12 @@
+.needs <std>
+import vector from "Collections/Vector";
+import string from "String";
+
+// The None path of the fixed shape: the program must compile and the
+// panic must carry the heap-constructed message.
+fn main() -> i32 {
+    const let v = new vector::<i64>();
+    v.push_back(11);
+    const let x = v.get(9 as wrap usize).expect(new string("missing here"));
+    return 0;
+}

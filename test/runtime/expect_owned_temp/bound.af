@@ -1,0 +1,13 @@
+.needs <std>
+import vector from "Collections/Vector";
+import string from "String";
+
+// The bind-first idiom that always worked; it must keep compiling and
+// behaving identically after the retry-loop fix.
+fn main() -> i32 {
+    const let v = new vector::<i64>();
+    v.push_back(22);
+    const let msg = new string("bound");
+    const let x = v.get(0 as wrap usize).expect(msg);
+    return if x == 22 0 else 1;
+}
