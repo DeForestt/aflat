@@ -176,6 +176,27 @@ public:
   std::string toString();
 };
 
+// Emitted only by the tail-call pass: prints "leave" then an
+// unconditional jump to `to`, transferring control to the target with
+// the caller's frame already torn down (the target returns directly
+// to this function's caller).
+class TailJmp : public Instruction {
+public:
+  std::string to;
+  std::string toString();
+};
+
+// Emitted only by the branch-to-cmov pass. Prints
+// "cmov<cc>\tfrom, to"; the size is inferred from the register
+// operands, matching the codebase's suffix-less Mov AUTO style.
+class Cmov : public Instruction {
+public:
+  std::string cc;
+  std::string from;
+  std::string to;
+  std::string toString();
+};
+
 class Sete : public Instruction {
 public:
   std::string op;
@@ -350,6 +371,14 @@ bool peepholeEnabled();
 // --no-opt-inline.
 void setInlineEnabled(bool enabled);
 bool inlineEnabled();
+
+// Enables/disables the function-level asm passes in File::optimize()
+// (copy/register propagation, dead block elimination, tail calls,
+// branch-to-cmov, loop-invariant motion). Layered on the peephole
+// pass like the inliner. The driver toggles it with --opt-func /
+// --no-opt-func.
+void setFuncEnabled(bool enabled);
+bool funcEnabled();
 
 class File {
 public:

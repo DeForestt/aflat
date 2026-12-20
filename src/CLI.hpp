@@ -18,6 +18,7 @@ struct CommandLineOptions {
   bool coverage = false;
   bool optAsm = true;
   bool optInline = false;
+  bool optFunc = true;
   bool docsAll = false;
   bool installSource = false;
   std::string installName;

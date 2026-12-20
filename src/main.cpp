@@ -1241,6 +1241,7 @@ int main(int argc, char *argv[]) try {
   gen::CodeGenerator::enableAlertTrace(cli.traceAlerts);
   asmc::setPeepholeEnabled(cli.optAsm);
   asmc::setInlineEnabled(cli.optInline);
+  asmc::setFuncEnabled(cli.optFunc);
 
   std::string filename = getExePath();
   std::string exepath = filename.substr(0, filename.find_last_of("/"));

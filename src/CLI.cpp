@@ -28,6 +28,8 @@ bool parseCommandLine(int argc, char **argv, CommandLineOptions &opts) {
                                  {"no-opt-asm", no_argument, nullptr, 1005},
                                  {"opt-inline", no_argument, nullptr, 1006},
                                  {"no-opt-inline", no_argument, nullptr, 1007},
+                                 {"opt-func", no_argument, nullptr, 1008},
+                                 {"no-opt-func", no_argument, nullptr, 1009},
                                  {nullptr, 0, nullptr, 0}};
 
   int opt;
@@ -97,6 +99,12 @@ bool parseCommandLine(int argc, char **argv, CommandLineOptions &opts) {
     case 1007:
       opts.optInline = false;
       break;
+    case 1008:
+      opts.optFunc = true;
+      break;
+    case 1009:
+      opts.optFunc = false;
+      break;
     case 'h':
     case '?':
       printUsage(argv[0]);
@@ -163,6 +171,8 @@ void printUsage(const char *prog) {
       << "      --no-opt-asm    Disable asm peephole optimization\n"
       << "      --opt-inline    Enable asm-level function inlining\n"
       << "      --no-opt-inline Disable asm-level function inlining (default)\n"
+      << "      --opt-func      Enable function-level asm passes (default)\n"
+      << "      --no-opt-func   Disable function-level asm passes\n"
       << "  -V, --version       Display the compiler version\n"
       << "  -h, --help          Display this help message\n";
 }
