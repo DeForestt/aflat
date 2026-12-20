@@ -460,6 +460,13 @@ gen::GenerationResult const Union::generate(gen::CodeGenerator &generator) {
       maxSize + 4; // This is the size of the union + 4 bytes for the type
   type->SymbolTable.push(typeSymbol);
 
+  // Record whether the user hand-wrote `del`, mirroring the class path
+  // (Class.cpp). The dead-destructor analysis (CodeGenerator::
+  // isTriviallyDestructible) treats a union's destructor as synthesized --
+  // and therefore potentially a no-op -- only when this is false.
+  type->hasExplicitDestructor =
+      gen::utils::extract("del", this->statement) != nullptr;
+
   if (type->uniqueType) {
     if (gen::utils::extract("del", this->statement) == nullptr)
       OutputFile << generator.GenSTMT(

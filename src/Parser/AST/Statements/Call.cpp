@@ -1900,13 +1900,352 @@ gen::GenerationResult Call::generateAttempt(
     file.text << restoreMy;
   }
 
+  // ------------------------------------------------------------------
+  // OPTRES Part A -- compiler-known option/result operations.
+  //
+  // When the finally-resolved callee is one of the stdlib option/result
+  // union's hot loan methods (expect / unwrap / expectErr / unwrapErr /
+  // isSome / isNone / isOk / isErr), lower it inline as a tag test
+  // instead of emitting a call to the generic union method body. The
+  // stdlib bodies are matches on the tag: the hot path is exactly
+  // "compare tag, produce payload", and the cold path is a panic call
+  // -- which is also why an asm-level inliner can never inline them
+  // (they are not leaves). The inline form keeps the panic a call on
+  // the cold branch only, with the caller's own message argument, so
+  // panic behavior and messages are identical.
+  //
+  // Identity is by type, not by name alone: the receiver class must be
+  // the union instantiated from the stdlib's Utils/option.af or
+  // Utils/result.af, structurally confirmed against its variant names,
+  // and the resolved overload must match the stdlib signature shape.
+  // Sink overloads are excluded -- they move the payload out and
+  // invalidate the union (real ownership effects) and keep the ordinary
+  // call path. Anything that fails a check falls back to the call.
+  // ------------------------------------------------------------------
+  auto tryInlineOptionResultIntrinsic = [&]() -> bool {
+    if (!hasCallableReceiver || returnsLocal || isConstructor ||
+        func->sinksReceiver || func->flex)
+      return false;
+    // Overloaded methods can carry their overload-table key as the
+    // ident ("expect_ovl1"); dispatch on the base name.
+    std::string methodName = func->ident.ident;
+    if (const auto ovl = methodName.rfind("_ovl");
+        ovl != std::string::npos && ovl + 4 < methodName.size() &&
+        std::all_of(methodName.begin() + ovl + 4, methodName.end(), [](char c) {
+          return std::isdigit(static_cast<unsigned char>(c));
+        }))
+      methodName = methodName.substr(0, ovl);
+    const bool isTagTest = methodName == "isSome" || methodName == "isNone" ||
+                           methodName == "isOk" || methodName == "isErr";
+    const bool isExpect = methodName == "expect" || methodName == "unwrap" ||
+                          methodName == "expectErr" ||
+                          methodName == "unwrapErr";
+    if (!isTagTest && !isExpect)
+      return false;
+
+    gen::Class *receiverClass = lazyConcreteClass;
+    if (receiverClass == nullptr && !func->scopeName.empty() &&
+        func->scopeName != "global") {
+      auto **entry = generator.typeList()[func->scopeName];
+      if (entry != nullptr)
+        receiverClass = dynamic_cast<gen::Class *>(*entry);
+    }
+    auto *un = dynamic_cast<gen::Union *>(receiverClass);
+    if (un == nullptr || !un->uniqueType || un->aliases.size() != 2)
+      return false;
+
+    // Stdlib origin: the union template must come from the stdlib's
+    // Utils/option.af or Utils/result.af.
+    bool optionFamily = false;
+    bool resultFamily = false;
+    {
+      const std::string &origin = un->templateModuleFile;
+      const auto slash = origin.find_last_of("/\\");
+      const std::string base =
+          slash == std::string::npos ? origin : origin.substr(slash + 1);
+      const bool inUtils = origin.find("/Utils/") != std::string::npos ||
+                           origin.rfind("Utils/", 0) == 0;
+      if (base == "option.af" && inUtils)
+        optionFamily = true;
+      else if (base == "result.af" && inUtils)
+        resultFamily = true;
+      else if (un->Ident.rfind("Utils$option$option", 0) == 0)
+        optionFamily = true;
+      else if (un->Ident.rfind("Utils$result$result", 0) == 0)
+        resultFamily = true;
+    }
+    if (!optionFamily && !resultFamily)
+      return false;
+
+    auto aliasIndex = [&](const char *name) {
+      for (size_t i = 0; i < un->aliases.size(); i++)
+        if (un->aliases[i].name == name)
+          return static_cast<int>(i);
+      return -1;
+    };
+    const int valueIdx = aliasIndex(optionFamily ? "Some" : "Ok");
+    const int otherIdx = aliasIndex(optionFamily ? "None" : "Err");
+    if (valueIdx < 0 || otherIdx < 0)
+      return false;
+
+    const std::string raxD = generator.registers()["%rax"]->get(asmc::DWord);
+    const std::string rdiQ = generator.registers()["%rdi"]->get(asmc::QWord);
+    auto emitTagLoad = [&]() {
+      auto *load = new asmc::Mov();
+      load->logicalLine = this->logicalLine;
+      load->size = asmc::DWord;
+      load->from = std::to_string(un->largestSize) + "(" + rdiQ + ")";
+      load->to = raxD;
+      file.text << load;
+    };
+    auto emitCmpTag = [&](int idx) {
+      auto *cmp = new asmc::Cmp();
+      cmp->logicalLine = this->logicalLine;
+      cmp->size = asmc::DWord;
+      cmp->from = "$" + std::to_string(idx);
+      cmp->to = raxD;
+      file.text << cmp;
+    };
+
+    if (isTagTest) {
+      if (!savedArgs.empty() || func->type.typeName != "bool")
+        return false;
+      const int trueIdx = (methodName == "isSome" || methodName == "isOk")
+                              ? valueIdx
+                              : otherIdx;
+      emitTagLoad();
+      emitCmpTag(trueIdx);
+      auto *sete = new asmc::Sete();
+      sete->logicalLine = this->logicalLine;
+      sete->op = generator.registers()["%rax"]->get(asmc::Byte);
+      file.text << sete;
+      return true;
+    }
+
+    // expect / unwrap / expectErr / unwrapErr.
+    const bool errSide = methodName == "expectErr" || methodName == "unwrapErr";
+    if (errSide && !resultFamily)
+      return false;
+    const int successIdx = errSide ? otherIdx : valueIdx;
+    const auto &successAlias = un->aliases[successIdx];
+    if (!std::holds_alternative<ast::Type *>(successAlias.value))
+      return false;
+    const ast::Type *payload = std::get<ast::Type *>(successAlias.value);
+    if (payload->arraySize != 1)
+      return false;
+
+    const bool hasMsg = methodName == "expect" || methodName == "expectErr";
+    std::string cstrLabel; // empty when the message is a raw adr
+    if (hasMsg) {
+      if (savedArgs.size() != 1)
+        return false;
+      // The message argument must already sit in intArgs()[1] (%rsi) as
+      // a hard qword; verify against the marshalled-argument record
+      // rather than assuming the layout.
+      bool msgReady = false;
+      for (const auto &saved : savedArgs)
+        if (saved.index == 1 && saved.op == asmc::Hard &&
+            saved.size == asmc::QWord)
+          msgReady = true;
+      if (!msgReady)
+        return false;
+      if (func->argTypes.size() !=
+          static_cast<size_t>(argTypesIncludeReceiver ? 2 : 1))
+        return false;
+      const ast::Type &msgType = func->argTypes.back();
+      if (msgType.typeName != "adr") {
+        // String-class message: the body panics with msg.cstr().
+        gen::Class *msgClass = nullptr;
+        auto **entry = generator.typeList()[msgType.typeName];
+        if (entry != nullptr)
+          msgClass = dynamic_cast<gen::Class *>(*entry);
+        if (msgClass == nullptr) {
+          const std::string wanted = moduleid::bareTypeName(msgType.typeName);
+          int matches = 0;
+          for (auto *candidate : generator.typeList()) {
+            if (candidate != nullptr &&
+                moduleid::bareTypeName(candidate->Ident) == wanted) {
+              auto *asClass = dynamic_cast<gen::Class *>(candidate);
+              if (asClass != nullptr) {
+                msgClass = asClass;
+                matches++;
+              }
+            }
+          }
+          if (matches != 1)
+            msgClass = nullptr;
+        }
+        if (msgClass == nullptr)
+          return false;
+        auto *cstr = msgClass->nameTable["cstr"];
+        if (cstr == nullptr)
+          return false;
+        const std::string scopeName =
+            cstr->scopeName != "global" ? cstr->scopeName : msgType.typeName;
+        cstrLabel = "pub_" + scopeName + "_" + cstr->ident.ident;
+      }
+    } else if (!savedArgs.empty()) {
+      return false;
+    }
+
+    auto *panicFunc = generator.nameTable()["panic"];
+    if (panicFunc == nullptr)
+      return false;
+    const std::string panicLabel = panicFunc->ident.ident;
+
+    // Payload production, mirroring the match binding in the stdlib
+    // body: a loan payload is the pointer stored at offset 0, a
+    // primitive payload is the value stored at offset 0 (floats travel
+    // in %xmm0), and a class payload is the object stored inline at
+    // offset 0, so its address is the union's base pointer.
+    enum class PayloadKind { LoanPointer, Primitive, FloatPrim, BasePointer };
+    PayloadKind kind;
+    if (payload->isLoan) {
+      kind = PayloadKind::LoanPointer;
+    } else if (parse::PRIMITIVE_TYPES.find(payload->typeName) !=
+               parse::PRIMITIVE_TYPES.end()) {
+      if (payload->size == asmc::AUTO)
+        return false;
+      kind = payload->opType == asmc::Float ? PayloadKind::FloatPrim
+                                            : PayloadKind::Primitive;
+    } else {
+      gen::Class *payloadClass = nullptr;
+      auto **entry = generator.typeList()[payload->typeName];
+      if (entry != nullptr)
+        payloadClass = dynamic_cast<gen::Class *>(*entry);
+      if (payloadClass == nullptr || payloadClass->dynamic ||
+          payload->typeName == "any")
+        return false;
+      kind = PayloadKind::BasePointer;
+    }
+
+    const int site = generator.labelCount()++;
+    const std::string hotLabel = ".optres_hot_" + std::to_string(site);
+    const std::string endLabel = ".optres_end_" + std::to_string(site);
+
+    std::string literalLabel;
+    if (!hasMsg) {
+      // unwrap family: materialize the stdlib body's fixed panic
+      // message as a string literal in this module. NOTE: these texts
+      // are the messages written in libraries/std/src/Utils/option.af
+      // and result.af; if the stdlib text changes, this table must
+      // change with it.
+      const char *message = methodName == "unwrap"
+                                ? (optionFamily ? "unwrapped bad value"
+                                                : "Failed to unwrap value")
+                                : "Expected Err";
+      literalLabel = ".stroptres" + std::to_string(site);
+      auto *label = new asmc::Label();
+      label->logicalLine = this->logicalLine;
+      label->label = literalLabel;
+      auto *strLit = new asmc::StringLiteral();
+      strLit->logicalLine = this->logicalLine;
+      strLit->value = message;
+      file.data << label;
+      file.data << strLit;
+    }
+
+    emitTagLoad();
+    emitCmpTag(successIdx);
+    auto *je = new asmc::Je();
+    je->logicalLine = this->logicalLine;
+    je->to = hotLabel;
+    file.text << je;
+
+    // Cold path: set up %rdi and call panic. panic does not return; the
+    // trailing jump mirrors the body structure for the unreachable
+    // fall-through.
+    if (hasMsg) {
+      auto *movMsg = new asmc::Mov();
+      movMsg->logicalLine = this->logicalLine;
+      movMsg->size = asmc::QWord;
+      movMsg->from = generator.registers()["%rsi"]->get(asmc::QWord);
+      movMsg->to = rdiQ;
+      file.text << movMsg;
+      if (!cstrLabel.empty()) {
+        auto *callCstr = new asmc::Call();
+        callCstr->logicalLine = this->logicalLine;
+        callCstr->function = cstrLabel;
+        file.text << callCstr;
+        auto *movRes = new asmc::Mov();
+        movRes->logicalLine = this->logicalLine;
+        movRes->size = asmc::QWord;
+        movRes->from = generator.registers()["%rax"]->get(asmc::QWord);
+        movRes->to = rdiQ;
+        file.text << movRes;
+      }
+    } else {
+      auto *movLit = new asmc::Mov();
+      movLit->logicalLine = this->logicalLine;
+      movLit->size = asmc::QWord;
+      movLit->from = "$" + literalLabel;
+      movLit->to = rdiQ;
+      file.text << movLit;
+    }
+    auto *callPanic = new asmc::Call();
+    callPanic->logicalLine = this->logicalLine;
+    callPanic->function = panicLabel;
+    file.text << callPanic;
+    auto *jmpEnd = new asmc::Jmp();
+    jmpEnd->logicalLine = this->logicalLine;
+    jmpEnd->to = endLabel;
+    file.text << jmpEnd;
+
+    auto *hot = new asmc::Label();
+    hot->logicalLine = this->logicalLine;
+    hot->label = hotLabel;
+    file.text << hot;
+
+    auto emitPayloadLoad = [&](asmc::Size size, asmc::OpType op,
+                               const std::string &to) {
+      auto *load = new asmc::Mov();
+      load->logicalLine = this->logicalLine;
+      load->op = op;
+      load->size = size;
+      load->from = "(" + rdiQ + ")";
+      load->to = to;
+      file.text << load;
+    };
+    switch (kind) {
+    case PayloadKind::LoanPointer:
+      emitPayloadLoad(asmc::QWord, asmc::Hard,
+                      generator.registers()["%rax"]->get(asmc::QWord));
+      break;
+    case PayloadKind::Primitive:
+      emitPayloadLoad(payload->size, asmc::Hard,
+                      generator.registers()["%rax"]->get(payload->size));
+      break;
+    case PayloadKind::FloatPrim:
+      emitPayloadLoad(payload->size, asmc::Float,
+                      generator.registers()["%xmm0"]->get(payload->size));
+      break;
+    case PayloadKind::BasePointer: {
+      auto *mov = new asmc::Mov();
+      mov->logicalLine = this->logicalLine;
+      mov->size = asmc::QWord;
+      mov->from = rdiQ;
+      mov->to = generator.registers()["%rax"]->get(asmc::QWord);
+      file.text << mov;
+      break;
+    }
+    }
+
+    auto *end = new asmc::Label();
+    end->logicalLine = this->logicalLine;
+    end->label = endLabel;
+    file.text << end;
+    return true;
+  };
+
   // this->Args = args;
   this->Args.invert();
-  asmc::Call *calls = new asmc::Call;
-  calls->logicalLine = this->logicalLine;
+  if (!tryInlineOptionResultIntrinsic()) {
+    asmc::Call *calls = new asmc::Call;
+    calls->logicalLine = this->logicalLine;
 
-  calls->function = mod + func->ident.ident;
-  file.text << calls;
+    calls->function = mod + func->ident.ident;
+    file.text << calls;
+  }
   const int outgoingStackBytes =
       outgoingStackArguments * 8 + (needsAlignmentPadding ? 8 : 0);
   if (outgoingStackBytes != 0) {
