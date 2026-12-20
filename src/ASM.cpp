@@ -2047,7 +2047,14 @@ bool copyRewrite(std::string &operand, const ValueState &st,
 }
 
 bool operandIsMem(const std::string &s) {
-  return s.find('(') != std::string::npos;
+  if (s.find('(') != std::string::npos)
+    return true;
+  // A bare symbol (a global such as `drops`) is a memory operand too —
+  // it just carries no parentheses. Missing it lets copyRewrite
+  // substitute a frame slot for the register source of a store to the
+  // global, producing a memory-to-memory movq with no encoding
+  // (GAS: "operand size mismatch for 'movq'").
+  return !s.empty() && s[0] != '%' && s[0] != '$';
 }
 
 // One transfer step. In rewrite mode, eligible read operands are
