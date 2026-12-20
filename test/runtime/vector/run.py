@@ -14,7 +14,8 @@ ROOT = HERE.parents[2]
 def limits():
     # Keep regression builds sequential and bounded on small development hosts.
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-    resource.setrlimit(resource.RLIMIT_AS, (2 * 1024**3, 2 * 1024**3))
+    # Map/heap coverage instantiates both integer and address-keyed maps.
+    resource.setrlimit(resource.RLIMIT_AS, (4 * 1024**3, 4 * 1024**3))
     resource.setrlimit(resource.RLIMIT_CPU, (120, 120))
     os.nice(10)
 
@@ -26,7 +27,7 @@ def main():
         (project / "bin").mkdir()
         (project / "aflat.cfg").write_text("[build]\nmain = main\n")
         for suite in ["allocations.af", "main.af", "owned.af", "copied.af",
-                      "shared.af", "map_heap.af", "failures.af"]:
+                      "shared.af", "map_heap.af", "heapify.af", "failures.af"]:
             shutil.copyfile(HERE / suite, project / "src/main.af")
             subprocess.run([ROOT / "bin/aflat", "--no-cache", "build"],
                            cwd=project, check=True, timeout=180, preexec_fn=limits)

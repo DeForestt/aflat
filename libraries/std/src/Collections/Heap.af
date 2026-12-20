@@ -36,6 +36,23 @@ shared class Heap {
         return my
     };
 
+    fn count() -> usize {
+        return my.store.count();
+    };
+
+    // Adopt the vector allocation, then sift internal nodes from the bottom up.
+    // The sum of their heights is O(n); no element is copied or reinserted.
+    fn init(const vector::<T> &&values, * const adr comp_func) {
+        delete my.store;
+        my.store = $values;
+        mutable usize index = my.store.count() / 2;
+        while index > 0 {
+            index = index - 1;
+            my.bubble_down(index);
+        };
+        return my;
+    };
+
     fn del() -> void {
         delete my.store;
     };
@@ -142,4 +159,9 @@ shared class Heap {
         };
         uni.print("]\n");
     };
+};
+
+types(T)
+export fn heapify(const vector::<T> &&values, * const adr comp_func) -> Heap::<T> {
+    return new Heap::<T>($values, comp_func);
 };
