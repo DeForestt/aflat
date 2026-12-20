@@ -153,6 +153,22 @@ unique class vector {
         return my.count;
     };
 
+    // Compiler-contract internal accessors for stdlib collection
+    // internals (see raw_buffer.__slot_ptr__): the address of slot
+    // `index` and the live count, with no lock, no bounds check, and
+    // no option/result wrapping. Dunder entry points, not user API:
+    // the caller must hold whatever lock serializes this vector (for
+    // an unlocked vector, the owner's external lock) and must know
+    // the index is within the live count. The address is a bare adr
+    // the ownership checker cannot track.
+    fn __slot_ptr__(const usize index) -> adr {
+        return my.storage.__slot_ptr__(index);
+    };
+
+    fn __count_raw__() -> usize {
+        return my.count;
+    };
+
     fn extend(const usize capasity) -> result::<bool> {
         const local LockGuard __guard = my.lockGuard();
         if capasity <= my.size {

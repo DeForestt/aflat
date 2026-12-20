@@ -214,6 +214,23 @@ shared class u_map_bucket {
     // map's mutex (see the audit note on unordered_map), so the
     // vector's own lock -- and its raw_buffer's -- would only
     // serialize an already-serialized section.
+    //
+    // Chain walks scan the vector's slots directly through the
+    // compiler-contract accessors (vector.__count_raw__ /
+    // __slot_ptr__, lowered on raw_buffer.__slot_ptr__): the count
+    // is read once and each entry is bound as a loan of its inline
+    // slot, instead of paying the checked accessor stack (lock
+    // guard + bounds check + result/option) on every step. That is
+    // sound here for the reason the whole bucket is unlocked: the
+    // map mutex serializes every walk, the count cannot change
+    // during a scan (replace keeps it, push_back happens only after
+    // the add scan), and no slot loan escapes its iteration. The
+    // teardown walks (clear/del) are one exception -- they keep
+    // the borrow-based accessor, for the reason given at clear().
+    // The two get variants that return a loan of the value are the
+    // other: a loan bound from a raw slot address has function-local
+    // provenance and cannot be returned, so they keep the checked
+    // path as well (see the note on the adr-key variant).
     vector::<u_map_entry::<K, V>> entries = new vector::<u_map_entry::<K, V>>(0, true);
 
     // Buckets live inline in the map's bucket vector; the map destroys
@@ -286,9 +303,10 @@ shared class u_map_bucket {
     };
 
     fn add(const K key, const V &&value) -> bool {
-        for usize i = 0; i < my.entries.count(); i++ {
-            const u_map_entry::<K, V> entry =
-            my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
+        const usize scanCount = my.entries.__count_raw__();
+        for usize i = 0; i < scanCount; i++ {
+            const generic slot = my.entries.__slot_ptr__(i);
+            const u_map_entry::<K, V> entry = slot;
             if my.matches(entry.key, key) {
                 return my.replace(i, $value);
             };
@@ -305,9 +323,10 @@ shared class u_map_bucket {
 
     when (K is adr and V is primitive)
     fn get(const adr key) -> option::<V> {
-        for usize i = 0; i < my.entries.count(); i++ {
-            const u_map_entry::<K, V> entry =
-            my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
+        const usize scanCount = my.entries.__count_raw__();
+        for usize i = 0; i < scanCount; i++ {
+            const generic slot = my.entries.__slot_ptr__(i);
+            const u_map_entry::<K, V> entry = slot;
             if my.matches(entry.key, key) {
                 return opt.Some::<V>(entry.value);
             };
@@ -318,9 +337,10 @@ shared class u_map_bucket {
 
     when (K is adr and V is not primitive and V has __copy__)
     fn get(const adr key) -> option::<V> {
-        for usize i = 0; i < my.entries.count(); i++ {
-            const u_map_entry::<K, V> entry =
-            my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
+        const usize scanCount = my.entries.__count_raw__();
+        for usize i = 0; i < scanCount; i++ {
+            const generic slot = my.entries.__slot_ptr__(i);
+            const u_map_entry::<K, V> entry = slot;
             if my.matches(entry.key, key) {
                 return opt.Some::<V>(entry.value);
             };
@@ -331,6 +351,12 @@ shared class u_map_bucket {
 
     when (K is adr and V is not primitive and V missing __copy__)
     fn get(const adr key) -> option::<&V> {
+        // This variant returns a loan of the entry's value, and a
+        // loan bound from a raw slot address has function-local
+        // provenance -- returning it is rejected. The borrow-based
+        // accessor's loan is tied to the vector's storage, so this
+        // one variant keeps the checked path. (Same reason entryAt
+        // is not part of the slot scan.)
         for usize i = 0; i < my.entries.count(); i++ {
             const u_map_entry::<K, V> entry =
             my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
@@ -344,9 +370,10 @@ shared class u_map_bucket {
 
     when (K is not adr and V is primitive)
     fn get(const K key) -> option::<V> {
-        for usize i = 0; i < my.entries.count(); i++ {
-            const u_map_entry::<K, V> entry =
-            my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
+        const usize scanCount = my.entries.__count_raw__();
+        for usize i = 0; i < scanCount; i++ {
+            const generic slot = my.entries.__slot_ptr__(i);
+            const u_map_entry::<K, V> entry = slot;
             if my.matches(entry.key, key) {
                 return opt.Some::<V>(entry.value);
             };
@@ -357,9 +384,10 @@ shared class u_map_bucket {
 
     when (K is not adr and V is not primitive and V has __copy__)
     fn get(const K key) -> option::<V> {
-        for usize i = 0; i < my.entries.count(); i++ {
-            const u_map_entry::<K, V> entry =
-            my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
+        const usize scanCount = my.entries.__count_raw__();
+        for usize i = 0; i < scanCount; i++ {
+            const generic slot = my.entries.__slot_ptr__(i);
+            const u_map_entry::<K, V> entry = slot;
             if my.matches(entry.key, key) {
                 return opt.Some::<V>(entry.value);
             };
@@ -370,6 +398,9 @@ shared class u_map_bucket {
 
     when (K is not adr and V is not primitive and V missing __copy__)
     fn get(const K key) -> option::<&V> {
+        // Loan-returning variant: keeps the checked path, like the
+        // adr-key variant above -- a loan bound from a raw slot
+        // address cannot be returned.
         for usize i = 0; i < my.entries.count(); i++ {
             const u_map_entry::<K, V> entry =
             my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
@@ -387,9 +418,10 @@ shared class u_map_bucket {
     // (adr, primitives, shared classes) pushes the stored value directly.
     when (K is not adr and K is unique and K has __copy__)
     fn keysInto(const vector::<K> keys) -> void {
-        for usize i = 0; i < my.entries.count(); i++ {
-            const u_map_entry::<K, V> entry =
-            my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
+        const usize scanCount = my.entries.__count_raw__();
+        for usize i = 0; i < scanCount; i++ {
+            const generic slot = my.entries.__slot_ptr__(i);
+            const u_map_entry::<K, V> entry = slot;
             keys.push_back(entry.key.__copy__());
         };
         return;
@@ -397,9 +429,10 @@ shared class u_map_bucket {
 
     when (K is adr or K is not unique or K missing __copy__)
     fn keysInto(const vector::<K> keys) -> void {
-        for usize i = 0; i < my.entries.count(); i++ {
-            const u_map_entry::<K, V> entry =
-            my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
+        const usize scanCount = my.entries.__count_raw__();
+        for usize i = 0; i < scanCount; i++ {
+            const generic slot = my.entries.__slot_ptr__(i);
+            const u_map_entry::<K, V> entry = slot;
             keys.push_back(entry.key);
         };
         return;
@@ -407,9 +440,10 @@ shared class u_map_bucket {
 
     when (V is not primitive and V is unique and V has __copy__)
     fn valuesInto(const vector::<V> values) -> void {
-        for usize i = 0; i < my.entries.count(); i++ {
-            const u_map_entry::<K, V> entry =
-            my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
+        const usize scanCount = my.entries.__count_raw__();
+        for usize i = 0; i < scanCount; i++ {
+            const generic slot = my.entries.__slot_ptr__(i);
+            const u_map_entry::<K, V> entry = slot;
             values.push_back(entry.value.__copy__());
         };
         return;
@@ -417,29 +451,36 @@ shared class u_map_bucket {
 
     when (V is primitive or V is not unique or V missing __copy__)
     fn valuesInto(const vector::<V> values) -> void {
-        for usize i = 0; i < my.entries.count(); i++ {
-            const u_map_entry::<K, V> entry =
-            my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
+        const usize scanCount = my.entries.__count_raw__();
+        for usize i = 0; i < scanCount; i++ {
+            const generic slot = my.entries.__slot_ptr__(i);
+            const u_map_entry::<K, V> entry = slot;
             values.push_back(entry.value);
         };
         return;
     };
 
     fn entriesInto(const vector::<u_map_pair::<K, V>> out) -> void {
-        for usize i = 0; i < my.entries.count(); i++ {
-            const u_map_entry::<K, V> entry =
-            my.entries.get(i).expect("searched for non-existing unordered_map entry"$adr);
+        const usize scanCount = my.entries.__count_raw__();
+        for usize i = 0; i < scanCount; i++ {
+            const generic slot = my.entries.__slot_ptr__(i);
+            const u_map_entry::<K, V> entry = slot;
             out.push_back(entry.toPair());
         };
         return;
     };
 
     fn entryAt(const usize index) -> local option::<&u_map_entry::<K, V>> {
+        // Not part of the slot-scan rewrite: a loan bound from a raw
+        // slot address has function-local provenance and cannot be
+        // returned inside the option, so this accessor keeps the
+        // borrow-based unlocked path, whose loan is tied to the
+        // vector. It serves the grow/next walks, not the hot scans.
         return my.entries.get_unlocked(index);
     };
 
     fn entryCount() -> usize {
-        return my.entries.count();
+        return my.entries.__count_raw__();
     };
 
     // Rehash transfer, receiving side: push_back copies the entry's
@@ -468,6 +509,14 @@ shared class u_map_bucket {
     };
 
     fn clear() -> void {
+        // Teardown walks (this clear and the del below) keep the
+        // borrow-based accessor instead of the slot scan: binding
+        // a deletable entry from a raw slot address and deleting it
+        // inside these walks leaks blocks under the current compiler
+        // (measured +526 live blocks per clear/regrow/destroy cycle
+        // in the leak probes), while the loan returned by
+        // get_unlocked deletes exactly. The scan is for the hot
+        // read/write paths; teardown is not one.
         for usize i = 0; i < my.entries.count(); i++ {
             const u_map_entry::<K, V> entry =
             my.entries.get_unlocked(i).expect("searched for non-existing unordered_map entry"$adr);
