@@ -283,6 +283,13 @@ public:
   void heapBox(Expr &expr, asmc::File &file);
   asmc::File emitStackCleanupRegistration(const StackCleanup &cleanup,
                                           const std::string &typeName);
+  // True when destroying a value of this type is provably a no-op: the
+  // type has no user-defined destructor and every inline-owned field /
+  // union payload is itself trivially destructible. Cleanup emission
+  // points (deScope, stack-cleanup registration) skip the destructor
+  // call for such types. Memoized per type; recursive types and
+  // anything unresolved resolve to false (conservative).
+  bool isTriviallyDestructible(gen::Class *cls);
   asmc::File emitStackCleanupHeadReset();
   int stackCleanupHeadOffset() const;
   asmc::File emitStackCleanups(bool allFunctionScopes = false);
