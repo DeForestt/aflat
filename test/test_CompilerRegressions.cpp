@@ -908,30 +908,54 @@ fn main() -> int {
 TEST_CASE("heap-constructed unique classes still run del and af_free",
           "[codegen][ownership][heap]") {
   namespace fs = std::filesystem;
+  struct RestoreWorkingDirectory {
+    fs::path previous = fs::current_path();
+    ~RestoreWorkingDirectory() { fs::current_path(previous); }
+  } restoreWorkingDirectory;
+  fs::current_path(fs::path(getExePath()).parent_path().parent_path());
+
   const auto dir = fs::path("tmp/compiler_heap_drop_regression");
   fs::remove_all(dir);
-  fs::create_directories(dir);
-  const auto source = dir / "main.af";
-  const auto assembly = dir / "main.s";
+  fs::create_directories(dir / "std");
+  for (const auto &entry : fs::directory_iterator("libraries/std")) {
+    if (entry.is_regular_file() && entry.path().extension() == ".s")
+      fs::copy_file(entry.path(), dir / "std" / entry.path().filename());
+  }
 
-  std::ofstream(source) << R"(.needs <std>
+  // This case used to grep the emitted asm for the HeapBuffer_del call
+  // and the af_free call. HeapBuffer_del is a leaf, so asm inlining now
+  // splices the call away; the case instead runs the program and
+  // observes the destruction itself: del must fire exactly once (the
+  // drops counter) and the heap shell must come back (af_live_blocks
+  // returns to baseline). A dropped cleanup fails both checks.
+  std::ofstream(dir / "main.af") << R"(.needs <std>
+int af_live_blocks();
+mutable int drops = 0;
 class HeapBuffer {
-  fn del() -> void { return; };
+  fn del() -> void { drops = drops + 1; };
+};
+fn scope() -> void {
+  let buffer = new HeapBuffer();
+  return;
 };
 fn main() -> int {
-  let buffer = new HeapBuffer();
+  const int blocks = af_live_blocks();
+  scope();
+  if drops != 1 { return 1; };
+  if af_live_blocks() != blocks { return 2; };
   return 0;
 };
 )";
 
-  const bool built =
-      build(source.string(), assembly.string(), cfg::Mutability::Strict, false);
-  const auto text = built ? readFile(assembly) : std::string();
+  cfg::Config config;
+  config.entryPoint = "../" + (dir / "main").string();
+  config.outPutFile = (dir / "main").string();
+  const bool built = runConfig(config, (dir / "std").string() + "/", 'e');
+  const int ran = built ? std::system(config.outPutFile.c_str()) : -1;
   fs::remove_all(dir);
 
   REQUIRE(built);
-  CHECK(text.find("call\tpub_main$HeapBuffer_del") != std::string::npos);
-  CHECK(text.find("call\taf_free") != std::string::npos);
+  CHECK(ran == 0);
 }
 
 TEST_CASE("stack-constructed values are cleaned at function exit",
@@ -1777,36 +1801,62 @@ fn main() -> int {
 TEST_CASE("owning union falls back to byte transfer without a transfer hook",
           "[union][ownership][regression]") {
   namespace fs = std::filesystem;
+  struct RestoreWorkingDirectory {
+    fs::path previous = fs::current_path();
+    ~RestoreWorkingDirectory() { fs::current_path(previous); }
+  } restoreWorkingDirectory;
+  fs::current_path(fs::path(getExePath()).parent_path().parent_path());
   const auto dir = fs::path("tmp/compiler_union_raw_transfer_regression");
   fs::remove_all(dir);
   fs::create_directories(dir);
-  const auto source = dir / "main.af";
-  const auto assembly = dir / "main.s";
 
-  std::ofstream(source) << R"(.needs <std>
+  // The Payload_endScope assertion used to grep Value_del's body for
+  // the call; endScope is a leaf, so asm inlining now splices it into
+  // the union destructor and the call text is gone. The case now also
+  // runs the program: endScope increments a counter when the union's
+  // destruction cleans the payload up, so a Value_del that stopped
+  // dispatching to the payload fails the run instead. The structural
+  // assertions inlining cannot disturb — the union destructor exists,
+  // no transfer hook is synthesized (the byte-transfer fallback this
+  // case is named for), and the shell free is emitted — stay as-is.
+  std::ofstream(dir / "main.af") << R"(.needs <std>
+int af_live_blocks();
+mutable int drops = 0;
 shared class Payload {
   int value = value;
   fn init(int value) -> Self { return my; };
-  fn endScope() -> void { return; };
+  fn endScope() -> void { drops = drops + 1; };
 };
 
 unique union Value { Item(Payload) };
 
-fn main() -> int {
+fn make() -> void {
   const Value wrapped = new Value->Item(new Payload(7));
+  return;
+};
+fn main() -> int {
+  const int blocks = af_live_blocks();
+  make();
+  if drops != 1 { return 1; };
+  if af_live_blocks() != blocks { return 2; };
   return 0;
 };
 )";
 
-  const bool built =
-      build(source.string(), assembly.string(), cfg::Mutability::Strict, false);
-  const auto text = built ? readFile(assembly) : std::string();
+  cfg::Config config;
+  config.asm_ = true;
+  config.entryPoint = "../" + (dir / "main").string();
+  config.outPutFile = (dir / "main").string();
+  REQUIRE(runConfig(config, "libraries/std/", 'e'));
+  const auto text = readFile(dir / "main.s");
+  const int ran = std::system(("timeout 10s " + config.outPutFile).c_str());
   fs::remove_all(dir);
 
-  REQUIRE(built);
-  CHECK(text.find("pub_main$Value_del:") != std::string::npos);
-  CHECK(text.find("call\tpub_main$Payload_endScope") != std::string::npos);
-  CHECK(text.find("pub_main$Payload___transfer_to__") == std::string::npos);
+  CHECK(ran == 0);
+  // Symbol suffixes, not full pub_main$ names: this case now builds
+  // through runConfig, whose module prefix is path-derived.
+  CHECK(text.find("$Value_del:") != std::string::npos);
+  CHECK(text.find("$Payload___transfer_to__") == std::string::npos);
   CHECK(text.find("call\taf_free") != std::string::npos);
 }
 
@@ -2262,36 +2312,59 @@ fn main() -> int {
 TEST_CASE("classes and unions own by default with an explicit shared opt-out",
           "[ownership][defaults][regression]") {
   namespace fs = std::filesystem;
+  struct RestoreWorkingDirectory {
+    fs::path previous = fs::current_path();
+    ~RestoreWorkingDirectory() { fs::current_path(previous); }
+  } restoreWorkingDirectory;
+  fs::current_path(fs::path(getExePath()).parent_path().parent_path());
   const auto dir = fs::path("tmp/compiler_ownership_defaults_regression");
   fs::remove_all(dir);
   fs::create_directories(dir);
-  const auto source = dir / "main.af";
-  const auto assembly = dir / "main.s";
 
-  std::ofstream(source) << R"(.needs <std>
-class Resource { fn init() -> Self { return my; }; fn del() -> void { return; }; };
+  // This case used to grep the emitted asm for the Resource_del and
+  // SharedResource_endScope calls. Both are leaves, so asm inlining now
+  // splices them into their callers and the call text is gone. The case
+  // instead runs the program and counts the cleanups: the unique
+  // Resource must be destroyed through del — directly and through the
+  // union's destructor dispatch — while the shared SharedResource must
+  // be cleaned through endScope. The two dispatches are mutually
+  // exclusive, so observing endScope fire is also the proof the shared
+  // value was not descoped as unique (and vice versa).
+  std::ofstream(dir / "main.af") << R"(.needs <std>
+mutable int delDrops = 0;
+mutable int scopeDrops = 0;
+class Resource {
+  fn init() -> Self { return my; };
+  fn del() -> void { delDrops = delDrops + 1; };
+};
 union Choice { Item(Resource), Empty };
 shared class SharedResource {
   fn init() -> Self { return my; };
-  fn endScope() -> void { return; };
+  fn endScope() -> void { scopeDrops = scopeDrops + 1; };
+};
+fn make() -> void {
+  const Resource resource = new Resource();
+  const Choice choice = new Choice->Item(new Resource());
+  const Choice empty = new Choice->Empty();
+  const SharedResource shared = new SharedResource();
+  return;
 };
 fn main() -> int {
-  const Resource resource = new Resource();
-  const Choice choice = new Choice->Empty();
-  const SharedResource shared = new SharedResource();
+  make();
+  if delDrops != 2 { return 1; };
+  if scopeDrops != 1 { return 2; };
   return 0;
 };
 )";
 
-  const bool built =
-      build(source.string(), assembly.string(), cfg::Mutability::Strict, false);
-  const auto text = built ? readFile(assembly) : std::string();
+  cfg::Config config;
+  config.entryPoint = "../" + (dir / "main").string();
+  config.outPutFile = (dir / "main").string();
+  REQUIRE(runConfig(config, "libraries/std/", 'e'));
+  const int ran = std::system(("timeout 10s " + config.outPutFile).c_str());
   fs::remove_all(dir);
 
-  REQUIRE(built);
-  CHECK(text.find("call\tpub_main$Resource_del") != std::string::npos);
-  CHECK(text.find("pub_main$Choice_del:") != std::string::npos);
-  CHECK(text.find("call\tpub_main$SharedResource_endScope") != std::string::npos);
+  CHECK(ran == 0);
 }
 
 TEST_CASE("union lifecycle dispatch covers scope delete and nested payloads",
@@ -2400,16 +2473,31 @@ int checkCleanup(void) {
 TEST_CASE("explicit delete releases an owned class-valued field shell",
           "[class][ownership][delete][regression]") {
   namespace fs = std::filesystem;
+  struct RestoreWorkingDirectory {
+    fs::path previous = fs::current_path();
+    ~RestoreWorkingDirectory() { fs::current_path(previous); }
+  } restoreWorkingDirectory;
+  fs::current_path(fs::path(getExePath()).parent_path().parent_path());
   const auto dir = fs::path("tmp/compiler_class_field_delete_regression");
   fs::remove_all(dir);
   fs::create_directories(dir);
-  const auto source = dir / "main.af";
-  const auto assembly = dir / "main.s";
 
-  std::ofstream(source) << R"(.needs <std>
+  // The field-delete assertions used to grep Owner_del's body for the
+  // Resource_del call and an af_free within 500 bytes of it.
+  // Resource_del is a leaf, so asm inlining now splices it into
+  // Owner_del and the call text (and the byte-distance check built on
+  // it) is gone. The case now also runs the program: Resource_del
+  // increments a counter, so if Owner_del's `delete my.resource` stops
+  // destroying the field the run fails, and af_live_blocks returning to
+  // baseline proves both shells — the field's and the owner's — were
+  // released. The Owner_del definition check stays: the destructor
+  // itself is not a leaf call site and inlining cannot disturb it.
+  std::ofstream(dir / "main.af") << R"(.needs <std>
+int af_live_blocks();
+mutable int drops = 0;
 shared safe class Resource {
   fn init() -> Self { return my; };
-  fn del() -> void { return; };
+  fn del() -> void { drops = drops + 1; };
 };
 
 unique class Owner {
@@ -2420,26 +2508,33 @@ unique class Owner {
   };
 };
 
-fn main() -> int {
+fn make() -> void {
   const Owner owner = new Owner();
   delete owner;
+  return;
+};
+fn main() -> int {
+  const int blocks = af_live_blocks();
+  make();
+  if drops != 1 { return 1; };
+  if af_live_blocks() != blocks { return 2; };
   return 0;
 };
 )";
 
-  const bool built =
-      build(source.string(), assembly.string(), cfg::Mutability::Strict, false);
-  const auto text = built ? readFile(assembly) : std::string();
+  cfg::Config config;
+  config.asm_ = true;
+  config.entryPoint = "../" + (dir / "main").string();
+  config.outPutFile = (dir / "main").string();
+  REQUIRE(runConfig(config, "libraries/std/", 'e'));
+  const auto text = readFile(dir / "main.s");
+  const int ran = std::system(("timeout 10s " + config.outPutFile).c_str());
   fs::remove_all(dir);
 
-  REQUIRE(built);
-  const auto destructor = text.find("pub_main$Owner_del:");
-  REQUIRE(destructor != std::string::npos);
-  const auto resourceDelete = text.find("call\tpub_main$Resource_del", destructor);
-  REQUIRE(resourceDelete != std::string::npos);
-  const auto freeShell = text.find("call\taf_free", resourceDelete);
-  REQUIRE(freeShell != std::string::npos);
-  CHECK(freeShell - resourceDelete < 500);
+  CHECK(ran == 0);
+  // Symbol suffix, not the full pub_main$ name: this case now builds
+  // through runConfig, whose module prefix is path-derived.
+  CHECK(text.find("$Owner_del:") != std::string::npos);
 }
 
 TEST_CASE("owned chained union receivers are cleaned after primitive results",

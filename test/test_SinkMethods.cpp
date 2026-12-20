@@ -624,9 +624,26 @@ fn main() -> int {
 
   INFO(diagnosticsText(result));
   CHECK(result.success);
-  const auto inspectCall = result.assembly.find("call\tinspect");
-  REQUIRE(inspectCall != std::string::npos);
-  CHECK(result.assembly.find("call\taf_free", inspectCall) !=
+  // The temporary must be cleaned after the borrowed call consumes it.
+  // This used to anchor on the `call inspect` text, but inspect is a
+  // leaf and asm inlining now splices its body into main, so the call
+  // may not exist. (This harness only inspects emitted asm — it cannot
+  // run the program — so the ordering is asserted on the code: either
+  // the inspect call or the inliner's end marker for the spliced body
+  // marks where inspect's work is done, and the temporary's af_free
+  // must come after it, and after make materializes the temporary. A
+  // temporary that is never cleaned, or cleaned before the call, fails
+  // in both shapes.)
+  const auto makeCall = result.assembly.find("call\tmake");
+  REQUIRE(makeCall != std::string::npos);
+  const auto inspectCall = result.assembly.find("call\tinspect", makeCall);
+  const auto inspectInlined = result.assembly.find(".L__inl_end_", makeCall);
+  auto inspectDone = inspectCall;
+  if (inspectInlined != std::string::npos &&
+      (inspectDone == std::string::npos || inspectInlined > inspectDone))
+    inspectDone = inspectInlined;
+  REQUIRE(inspectDone != std::string::npos);
+  CHECK(result.assembly.find("call\taf_free", inspectDone) !=
         std::string::npos);
 }
 
