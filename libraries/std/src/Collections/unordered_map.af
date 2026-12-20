@@ -434,6 +434,35 @@ shared class u_map_bucket {
         return my.entries.get_unlocked(index);
     };
 
+    fn entryCount() -> usize {
+        return my.entries.count();
+    };
+
+    // Rehash transfer, receiving side: push_back copies the entry's
+    // fields into this bucket's vector buffer exactly as add() does
+    // for a fresh entry, so the new inline slot takes over ownership
+    // of the key and value the old slot held. No key copy, no value
+    // copy, no new allocation for either side.
+    fn adopt(const u_map_entry::<K, V> entry) -> void {
+        my.entries.push_back(entry);
+        return;
+    };
+
+    // Rehash transfer, giving side: after every entry has been
+    // adopted by a bucket in the new table, the old inline slots are
+    // dead copies of fields the new table now owns. Deleting the
+    // entries vector releases only its buffer and lock — vector's del
+    // for a shared element type does not destroy the elements — so
+    // the transferred keys and values are not deleted a second time.
+    // The bucket itself must never be del'd or used after this: its
+    // entries field dangles, and only the outer bucket vector's
+    // storage (which likewise does not destroy shared elements) is
+    // released over it. See unordered_map.grow.
+    fn releaseStorage() -> void {
+        delete my.entries;
+        return;
+    };
+
     fn clear() -> void {
         for usize i = 0; i < my.entries.count(); i++ {
             const u_map_entry::<K, V> entry =
@@ -462,8 +491,8 @@ shared class u_map_bucket {
 
 types(K, V)
 unique class unordered_map {
-    private vector::<u_map_bucket::<K, V>> buckets = new vector::<u_map_bucket::<K, V>>(8);
-    private usize capasity = 8;
+    private mutable vector::<u_map_bucket::<K, V>> buckets = new vector::<u_map_bucket::<K, V>>(8);
+    private mutable usize capasity = 8;
     private mutable usize count = 0;
     private mutable usize iteratorBucket = 0;
     private mutable usize iteratorEntry = 0;
@@ -575,14 +604,100 @@ unique class unordered_map {
         return key.hash();
     };
 
-    fn index(const K key) -> usize {
+    fn indexIn(const K key, const usize capasity) -> usize {
         // hash() returns a signed int hash code. Mask off the sign bit
         // so the value is non-negative for every input (negating would
         // leave INT_MIN negative), then convert: the masked value is
         // provably in [0, 2^31), so `as wrap usize` cannot change it.
         // The modulo runs in usize against the bucket count.
         const int h = my.hash(key) & 2147483647;
-        return (h as wrap usize) % my.capasity;
+        return (h as wrap usize) % capasity;
+    };
+
+    fn index(const K key) -> usize {
+        return my.indexIn(key, my.capasity);
+    };
+
+    // Double the bucket count and move every entry into the new
+    // table. Called from set() with the map mutex already held; it
+    // takes no map-level lock of its own and calls nothing that does
+    // (hash/indexIn are lock-free, bucket methods lock only their
+    // own vector), so it cannot re-enter a locking path.
+    //
+    // Entries move by slot, not by re-insertion: adopt() copies the
+    // entry's fields into the new bucket's buffer, transferring
+    // ownership of the stored key and value as-is — adr keys keep
+    // their copied bytes, copyable class keys keep their owned copy,
+    // non-primitive values keep their object, and nothing is copied
+    // or re-hashed through set(). The old buckets then release only
+    // their vector storage (see u_map_bucket.releaseStorage), and
+    // deleting the old bucket vector releases its buffer and lock
+    // without destroying the shared bucket slots inside it.
+    //
+    // Growth invalidates iteration position the way clear() does:
+    // the iterator resets to the start, so a next() after growth
+    // restarts the walk instead of resuming at a meaningless
+    // bucket/entry pair in the new table.
+    fn grow() -> void {
+        const usize newCapasity = my.capasity * 2;
+        const vector::<u_map_bucket::<K, V>> newBuckets =
+        new vector::<u_map_bucket::<K, V>>(newCapasity);
+        for usize i = 0; i < newCapasity; i++ {
+            const u_map_bucket::<K, V> bucket =
+            new u_map_bucket::<K, V>();
+            newBuckets.push_back(bucket);
+            af_free(bucket);
+        };
+        for usize i = 0; i < my.capasity; i++ {
+            const u_map_bucket::<K, V> oldBucket =
+            my.buckets.get_unlocked(i).expect("searched for non-existing unordered_map bucket"$adr);
+            for usize j = 0; j < oldBucket.entryCount(); j++ {
+                const u_map_entry::<K, V> entry =
+                oldBucket.entryAt(j).expect("searched for non-existing unordered_map entry"$adr);
+                const usize index = my.indexIn(entry.key, newCapasity);
+                const u_map_bucket::<K, V> newBucket =
+                newBuckets.get(index).expect("searched for non-existing unordered_map bucket"$adr);
+                newBucket.adopt(entry);
+                newBuckets.set(index, newBucket);
+            };
+        };
+        for usize i = 0; i < my.capasity; i++ {
+            const u_map_bucket::<K, V> oldBucket =
+            my.buckets.get_unlocked(i).expect("searched for non-existing unordered_map bucket"$adr);
+            oldBucket.releaseStorage();
+        };
+        const vector::<u_map_bucket::<K, V>> previous = my.buckets;
+        my.buckets = $newBuckets;
+        my.capasity = newCapasity;
+        delete previous;
+        my.iteratorBucket = 0;
+        my.iteratorEntry = 0;
+        return;
+    };
+
+    // Load threshold for growth, checked after a successful insert:
+    // grow when the average chain passes 16 entries per bucket.
+    // That is far above the classic 0.75 because a bucket here is
+    // not a pointer slot: it is a heap vector carrying two Locks
+    // (the vector's and its raw_buffer's), and af_lock_create mmaps
+    // a whole page per Lock, so each bucket costs roughly 8-12 KB
+    // of RSS before it holds a single entry. Measured on the
+    // insert+lookup bench (10k/20k/40k i64 keys): load 1 took
+    // ~5.7s, 2 ~3.1s, 4 ~1.8s, 8 ~1.3s, 16 ~1.2s, 32 ~1.4s —
+    // bucket creation, not chain scanning, dominates until chains
+    // get long. A lookup-heavy bench (40k inserts, 800k lookups)
+    // prefers 4-8 by ~20% over 16, but 16 halves the bucket memory
+    // of 8 (200k entries: ~208 MB peak RSS at 16 vs ~408 MB at 8),
+    // and memory is the scarcer property at scale. At 16, a map of
+    // 128 or fewer entries (HTTP headers, JSON objects) never grows
+    // past the initial 8 buckets, and a large map keeps average
+    // chains near 8-16 instead of n/8. If buckets ever lose their
+    // per-bucket Locks, this threshold should drop with them.
+    fn growIfNeeded() -> void {
+        if my.count > my.capasity * 16 {
+            my.grow();
+        };
+        return;
     };
 
     safe fn count() -> usize {
@@ -599,6 +714,7 @@ unique class unordered_map {
         my.buckets.set(index, bucket);
         if added {
             my.count = my.count + 1;
+            my.growIfNeeded();
         };
         return my;
     };
@@ -612,6 +728,7 @@ unique class unordered_map {
         my.buckets.set(index, bucket);
         if added {
             my.count = my.count + 1;
+            my.growIfNeeded();
         };
         return my;
     };

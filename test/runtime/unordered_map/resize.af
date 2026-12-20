@@ -1,0 +1,76 @@
+.needs <std>
+import unordered_map from "Collections/unordered_map";
+import {print} from "uni_string" under uni;
+
+// Bucket growth: the map doubles its bucket count when the average
+// chain passes 16, transferring entries by slot. Every case here
+// crosses at least two growths (8 -> 16 buckets past 128 entries,
+// 16 -> 32 past 256) and then verifies lookups, overwrite,
+// entries(), iteration, clone, clear/reuse, and clean deletion.
+// The slot transfer is the subtle part: it moves owned keys and
+// values into the new table without copying or re-allocating them.
+
+
+fn i64Keys() -> void {
+    let map = new unordered_map::<i64, i64>();
+    for mutable i64 i = 0; i < 5000; i = i + 1 {
+        map.set(i * 2654435761, i);
+    };
+    assert(map.count() == 5000, "i64 count after growth");
+    for mutable i64 i = 0; i < 5000; i = i + 1 {
+        assert(map.get(i * 2654435761).expect("i64 get") == i, "i64 roundtrip after growth");
+    };
+    assert(map.get(123456789 as i64).isNone(), "i64 absent key is None");
+    // Overwrite after growth: count holds, new value wins.
+    for mutable i64 i = 0; i < 5000; i = i + 1 {
+        map.set(i * 2654435761, i + 100000);
+    };
+    assert(map.count() == 5000, "i64 count after overwrite");
+    for mutable i64 i = 0; i < 5000; i = i + 1 {
+        assert(map.get(i * 2654435761).expect("i64 get2") == i + 100000, "i64 overwrite value");
+    };
+    // entries(): exact count, every pair agrees with get().
+    const let es = map.entries();
+    assert(es.count() == 5000, "i64 entries count");
+    mutable i64 pairSum = 0;
+    for mutable usize i = 0; i < es.count(); i = i + 1 {
+        const let pair = es.get(i).expect("pair");
+        assert(map.get(pair.getFirst()).expect("pair resolves") == pair.getSecond(), "i64 pair agrees with get");
+        pairSum = pairSum + pair.getSecond();
+    };
+    assert(pairSum == 512497500 as i64, "i64 entries value sum");
+    delete es;
+    // Iterator walk after growth visits every entry exactly once.
+    mutable usize walked = 0;
+    mutable bool walking = true;
+    while walking {
+        const let step = map.next();
+        match step {
+            Some(entry) => { walked = walked + 1; },
+            None => { walking = false; }
+        };
+    };
+    assert(walked == 5000, "i64 iterator walk count");
+    // clone() of a grown map, then clear() and reuse of the original.
+    const let copy = map.clone();
+    assert(copy.count() == 5000, "clone count");
+    assert(copy.get((4999 as i64) * 2654435761).expect("clone get") == 104999, "clone value");
+    delete copy;
+    map.clear();
+    assert(map.count() == 0, "count after clear");
+    assert(map.get(0 as i64).isNone(), "cleared key is None");
+    for mutable i64 i = 0; i < 200; i = i + 1 {
+        map.set(i, i * 7);
+    };
+    assert(map.count() == 200, "count after clear and refill");
+    assert(map.get(199 as i64).expect("refill get") == 1393, "refill value");
+    delete map;
+    uni.print(`i64Keys ok\n`);
+    return;
+};
+
+fn main() -> int {
+    i64Keys();
+    uni.print(`resize test (i64): all ok\n`);
+    return 0;
+};

@@ -1,0 +1,106 @@
+.needs <std>
+import uni_string from "uni_string";
+import unordered_map from "Collections/unordered_map";
+import {print} from "uni_string" under uni;
+import {str_at} from "strings" under st;
+
+// Bucket growth, class-key cases: a copyable class key with a
+// non-primitive value, and adr keys whose entry-owned bytes must
+// move exactly once across growth. Split from resize.af for the
+// same reason numeric_keys is split: the compiler's address-space
+// appetite per map instantiation is large under this suite's cap.
+
+fn uniStringKeys() -> void {
+    // Copyable class key AND non-primitive value: the transfer must
+    // move both owned objects without copying or double-deleting.
+    let map = new unordered_map::<uni_string, uni_string>();
+    for mutable i64 i = 0; i < 500; i = i + 1 {
+        const uni_string key = new uni_string(`key-{i}-suffix`);
+        map.set(key, new uni_string(`value-{i}`));
+        delete key;
+    };
+    assert(map.count() == 500, "uni_string count after growth");
+    for mutable i64 i = 0; i < 500; i = i + 1 {
+        const uni_string key = new uni_string(`key-{i}-suffix`);
+        const uni_string want = new uni_string(`value-{i}`);
+        assert(map.get(key).expect("uni get") == want, "uni_string roundtrip after growth");
+        delete key;
+        delete want;
+    };
+    // Overwrite after growth.
+    const uni_string k7 = new uni_string(`key-7-suffix`);
+    map.set(k7, new uni_string(`replaced`));
+    assert(map.count() == 500, "uni_string count after overwrite");
+    const uni_string replaced = new uni_string(`replaced`);
+    assert(map.get(k7).expect("uni get2") == replaced, "uni_string overwrite value");
+    delete k7;
+    delete replaced;
+    const let es = map.entries();
+    assert(es.count() == 500, "uni_string entries count");
+    delete es;
+    delete map;
+    uni.print(`uniStringKeys ok\n`);
+    return;
+};
+
+fn keyInto(const adr buf, const int i) -> void {
+    mutable adr p = buf;
+    p =: 'k'; p = p + 1;
+    p =: 'e'; p = p + 1;
+    p =: 'y'; p = p + 1;
+    mutable int n = i;
+    const adr digits = af_malloc(12 as wrap usize);
+    mutable int d = 0;
+    if n == 0 {
+        const adr at0 = digits;
+        at0 =: '0';
+        d = 1;
+    };
+    while n > 0 {
+        const adr at = digits + d;
+        at =: st.str_at("0123456789", n % 10);
+        d = d + 1;
+        n = n / 10;
+    };
+    for mutable int j = d - 1; j >= 0; j = j - 1 {
+        p =: st.str_at(digits, j);
+        p = p + 1;
+    };
+    p =: '\0';
+    af_free(digits);
+    return;
+};
+
+fn adrKeys() -> void {
+    // adr keys: the entry owns copied key bytes; transfer must move
+    // that pointer exactly once.
+    const adr buf = af_malloc(24 as wrap usize);
+    let map = new unordered_map::<adr, i64>();
+    for int i = 0; i < 500; i++ {
+        keyInto(buf, i);
+        map.set(buf, i as i64);
+    };
+    assert(map.count() == 500, "adr count after growth");
+    for int i = 0; i < 500; i++ {
+        keyInto(buf, i);
+        assert(map.get(buf).expect("adr get") == i as i64, "adr roundtrip after growth");
+    };
+    keyInto(buf, 7);
+    map.set(buf, 777 as i64);
+    assert(map.count() == 500, "adr count after overwrite");
+    assert(map.get(buf).expect("adr get2") == 777, "adr overwrite value");
+    const let es = map.entries();
+    assert(es.count() == 500, "adr entries count");
+    delete es;
+    delete map;
+    af_free(buf);
+    uni.print(`adrKeys ok\n`);
+    return;
+};
+
+fn main() -> int {
+    uniStringKeys();
+    adrKeys();
+    uni.print(`resize test (class keys): all ok\n`);
+    return 0;
+};
