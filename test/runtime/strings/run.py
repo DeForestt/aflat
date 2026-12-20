@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and run string trim regressions against the local stdlib."""
+"""Build and run string regressions against the local stdlib."""
 from pathlib import Path
 import os
 import resource
@@ -25,7 +25,7 @@ def main():
         (project / "src").mkdir()
         (project / "bin").mkdir()
         (project / "aflat.cfg").write_text("[build]\nmain = main\n")
-        for suite in ["trim.af"]:
+        for suite in ["trim.af", "str_at.af"]:
             shutil.copyfile(HERE / suite, project / "src/main.af")
             subprocess.run([ROOT / "bin/aflat", "--no-cache", "build"],
                            cwd=project, check=True, timeout=180, preexec_fn=limits)
