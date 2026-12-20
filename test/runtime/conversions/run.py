@@ -40,6 +40,7 @@ PASS_PROGRAMS = [
     "cast_checked2",
     "cast_wrap",
     "cast_extra",
+    "cast_extra_call_result",
 ]
 
 FAIL_PROGRAMS = {
@@ -215,6 +216,72 @@ FULL_FAIL_PROGRAMS = {
         "    return 0;\n"
         "};\n",
         ["checked conversion of constant", "always fails"],
+    ),
+    # A checked cast (or any union value) used directly as an
+    # arithmetic/comparison operand was once staged as its object
+    # address -- silently wrong values, different on every run.
+    # Compound expressions now reject union operands outright.
+    "cast_checked_call_result_in_arithmetic": (
+        ".needs <std>\n"
+        "import result from \"Utils/result\";\n"
+        "import {accept, reject, resultWrapper} from \"Utils/result\" under res;\n"
+        "fn getN() -> usize { return 7; };\n"
+        "fn main() -> int {\n"
+        "    mutable i64 digest = 0;\n"
+        "    digest = digest + (getN() as i64);\n"
+        "    return 0;\n"
+        "};\n",
+        ["cannot use a value of type result<i64> as an operand",
+         "checked `as` conversion produces a result"],
+    ),
+    "cast_checked_call_result_in_comparison": (
+        ".needs <std>\n"
+        "import result from \"Utils/result\";\n"
+        "import {accept, reject, resultWrapper} from \"Utils/result\" under res;\n"
+        "fn getN() -> usize { return 7; };\n"
+        "fn main() -> int {\n"
+        "    if (getN() as i64) == 7 { return 1; };\n"
+        "    return 0;\n"
+        "};\n",
+        ["cannot use a value of type result<i64> as an operand"],
+    ),
+    "cast_checked_bound_result_in_arithmetic": (
+        ".needs <std>\n"
+        "import result from \"Utils/result\";\n"
+        "import {accept, reject, resultWrapper} from \"Utils/result\" under res;\n"
+        "fn getN() -> usize { return 7; };\n"
+        "fn main() -> int {\n"
+        "    let r = getN() as i64;\n"
+        "    mutable i64 digest = 0;\n"
+        "    digest = digest + r;\n"
+        "    return 0;\n"
+        "};\n",
+        ["cannot use a value of type result<i64> as an operand"],
+    ),
+    "cast_checked_narrowing_in_arithmetic": (
+        ".needs <std>\n"
+        "import result from \"Utils/result\";\n"
+        "import {accept, reject, resultWrapper} from \"Utils/result\" under res;\n"
+        "fn getI64() -> i64 { return #7; };\n"
+        "fn main() -> int {\n"
+        "    mutable i32 digest = 0;\n"
+        "    digest = digest + (getI64() as i32);\n"
+        "    return 0;\n"
+        "};\n",
+        ["cannot use a value of type result<i32> as an operand"],
+    ),
+    "option_value_in_arithmetic": (
+        ".needs <std>\n"
+        "import unordered_map from \"Collections/unordered_map\";\n"
+        "fn main() -> int {\n"
+        "    let map = new unordered_map::<i64, i64>();\n"
+        "    map.set(1, 10);\n"
+        "    mutable i64 digest = 0;\n"
+        "    digest = digest + map.get(1);\n"
+        "    return 0;\n"
+        "};\n",
+        ["cannot use a value of type", "option<i64>",
+         "as an operand in an arithmetic or comparison expression"],
     ),
 }
 

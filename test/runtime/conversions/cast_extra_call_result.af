@@ -1,0 +1,54 @@
+.needs <std>
+import result from "Utils/result";
+import {accept, reject, resultWrapper} from "Utils/result" under res;
+import Error from "Utils/Error";
+import unordered_map from "Collections/unordered_map";
+
+fn check(const bool cond, const adr label) -> void {
+    assert(cond, label);
+};
+
+fn getN() -> usize { return 7; };
+fn getU64() -> u64 { const u64 v = 9; return v; };
+fn getI64() -> i64 { return #3; };
+
+fn main() -> int {
+    // A checked `as` conversion produces a result; the sanctioned
+    // inline use in arithmetic unwraps it. These are the fixed forms
+    // of the shapes that once read the result object's address as
+    // the value (silently, and differently on every run): a cast of
+    // a call result used directly as an arithmetic operand is now a
+    // compile error (see the cast_checked_* full-fail programs), so
+    // what remains here must be exact across every repetition.
+    mutable i64 digest = 0;
+    for mutable i64 i = 0; i < 1000; i = i + 1 {
+        digest = digest + (getN() as i64).expect("usize fits i64");
+    };
+    check(digest == 7000, "cast call result expect in arithmetic loop");
+
+    // The original sighting: map.count() (usize) cast inline.
+    let map = new unordered_map::<i64, i64>();
+    for mutable i64 i = 0; i < 50; i = i + 1 {
+        map.set(i, i);
+    };
+    mutable i64 fromMap = 0;
+    for mutable i64 i = 0; i < 200; i = i + 1 {
+        fromMap = fromMap + (map.count() as i64).expect("count fits i64");
+    };
+    check(fromMap == 10000, "cast map count expect in arithmetic loop");
+
+    // Other checked width pairs, unwrapped inline.
+    mutable i64 wide = 0;
+    for mutable i64 i = 0; i < 100; i = i + 1 {
+        wide = wide + (getU64() as i64).expect("u64 fits i64");
+    };
+    check(wide == 900, "cast u64 call result expect in arithmetic loop");
+
+    mutable i32 narrow = 0;
+    for mutable i64 i = 0; i < 100; i = i + 1 {
+        narrow = narrow + (getI64() as i32).expect("i64 fits i32");
+    };
+    check(narrow == 300, "cast i64 call result expect in arithmetic loop");
+
+    return 0;
+};
