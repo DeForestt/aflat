@@ -25,7 +25,11 @@ def main():
         (project / "src").mkdir()
         (project / "bin").mkdir()
         (project / "aflat.cfg").write_text("[build]\nmain = main\n")
-        for suite in ["class_keys.af"]:
+        for suite in ["class_keys.af", "numeric_keys.af", "numeric_keys2.af", "numeric_keys3.af",
+                      "numeric_keys4.af",
+                      "float_keys.af",
+                      "entries.af", "entries2.af", "string_keys.af",
+                      "resize.af", "resize2.af"]:
             shutil.copyfile(HERE / suite, project / "src/main.af")
             subprocess.run([ROOT / "bin/aflat", "--no-cache", "build"],
                            cwd=project, check=True, timeout=180, preexec_fn=limits)

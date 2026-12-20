@@ -1,0 +1,59 @@
+.needs <std>
+import unordered_map from "Collections/unordered_map";
+
+// Float keys hash their IEEE bit pattern (with every zero
+// normalized to the +0.0 pattern) and match with the language's
+// numeric ==, so +0.0 and -0.0 are one key. NaN is unequal to
+// itself, so a NaN key can never be found again — that is the
+// equality contract, and this suite does not pretend otherwise.
+
+fn zeroUnification() -> void {
+    let map = new unordered_map::<float, i64>();
+    map.set(0.0, 7);
+    assert(map.get(-0.0).expect("negzero lookup") == 7, "+0.0 insert found by -0.0");
+    map.set(-0.0, 8);
+    assert(map.count() == 1, "zero overwrite keeps count at 1");
+    assert(map.get(0.0).expect("poszero lookup") == 8, "-0.0 insert found by +0.0");
+    delete map;
+};
+
+fn roundtrips() -> void {
+    let map = new unordered_map::<float, i64>();
+    map.set(1.5, 9);
+    map.set(-2.25, 10);
+    map.set(100.25, 11);
+    map.set(0.1, 12);
+    assert(map.count() == 4, "float count");
+    assert(map.get(1.5).expect("1.5") == 9, "1.5 roundtrip");
+    assert(map.get(-2.25).expect("-2.25") == 10, "-2.25 roundtrip");
+    assert(map.get(100.25).expect("100.25") == 11, "100.25 roundtrip");
+    assert(map.get(0.1).expect("0.1") == 12, "0.1 roundtrip");
+    assert(map.get(3.5).isNone(), "missing float is None");
+    map.set(1.5, 19);
+    assert(map.count() == 4, "float overwrite keeps count");
+    assert(map.get(1.5).expect("1.5 again") == 19, "float overwrite value");
+    delete map;
+};
+
+fn manyFloats() -> void {
+    let map = new unordered_map::<float, i64>();
+    mutable float f = 0.0;
+    for int i = 0; i < 256; i++ {
+        map.set(f, i as i64);
+        f = f + 0.5;
+    };
+    assert(map.count() == 256, "many floats count");
+    mutable float g = 0.0;
+    for int i = 0; i < 256; i++ {
+        assert(map.get(g).expect("many get") == i as i64, "many floats roundtrip");
+        g = g + 0.5;
+    };
+    delete map;
+};
+
+fn main() -> int {
+    zeroUnification();
+    roundtrips();
+    manyFloats();
+    return 0;
+};

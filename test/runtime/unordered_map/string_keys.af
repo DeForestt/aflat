@@ -1,0 +1,59 @@
+.needs <std>
+import {str_at} from "strings" under st;
+import unordered_map from "Collections/unordered_map";
+
+// String-key distribution sanity for the adr path (st.hash, a
+// 32-bit xxHash-style mix with a full final avalanche): the classic
+// weak-hash killer is a family of keys sharing a long prefix and
+// differing only in a numeric suffix — "key0".."key4095" — under a
+// bucket index that consumes the hash's low bits. All 4096 must
+// land at full count and come back. Keys are built into one scratch
+// buffer; the map copies adr keys on insert, and lookups compare by
+// content, so the buffer can be reused for every key.
+
+fn keyInto(const adr buf, const int i) -> void {
+    mutable adr p = buf;
+    p =: 'k'; p = p + 1;
+    p =: 'e'; p = p + 1;
+    p =: 'y'; p = p + 1;
+    mutable int n = i;
+    const adr digits = af_malloc(12 as wrap usize);
+    mutable int d = 0;
+    if n == 0 {
+        const adr at0 = digits;
+        at0 =: '0';
+        d = 1;
+    };
+    while n > 0 {
+        const adr at = digits + d;
+        at =: st.str_at("0123456789", n % 10);
+        d = d + 1;
+        n = n / 10;
+    };
+    for mutable int j = d - 1; j >= 0; j = j - 1 {
+        p =: st.str_at(digits, j);
+        p = p + 1;
+    };
+    p =: '\0';
+    af_free(digits);
+    return;
+};
+
+fn main() -> int {
+    const adr buf = af_malloc(24 as wrap usize);
+    let map = new unordered_map::<adr, i64>();
+    for int i = 0; i < 4096; i++ {
+        keyInto(buf, i);
+        map.set(buf, i as i64);
+    };
+    assert(map.count() == 4096, "string-key count");
+    for int i = 0; i < 4096; i++ {
+        keyInto(buf, i);
+        assert(map.get(buf).expect("string-key get") == i as i64, "string-key roundtrip");
+    };
+    keyInto(buf, 4096);
+    assert(map.get(buf).isNone(), "absent string key is None");
+    delete map;
+    af_free(buf);
+    return 0;
+};

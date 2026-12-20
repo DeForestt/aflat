@@ -1,0 +1,38 @@
+.needs <std>
+import unordered_map from "Collections/unordered_map";
+
+fn u64Keys() -> void {
+    let map = new unordered_map::<u64, i64>();
+    const u64 maxu = (-1 as i64) as wrap u64;
+    map.set(maxu, 1);
+    map.set(0 as u64, 2);
+    assert(map.get(maxu).expect("u64 get") == 1, "u64 max roundtrip");
+    assert(map.get(0 as u64).expect("u64 get 2") == 2, "u64 zero roundtrip");
+    delete map;
+};
+
+fn isizeKeys() -> void {
+    let map = new unordered_map::<isize, i64>();
+    map.set(-9 as isize, 1);
+    map.set(123456789 as isize, 2);
+    assert(map.get(-9 as isize).expect("isize get") == 1, "isize negative roundtrip");
+    assert(map.get(123456789 as isize).expect("isize get 2") == 2, "isize roundtrip");
+    delete map;
+};
+
+fn charKeys() -> void {
+    let map = new unordered_map::<char, i64>();
+    map.set('a', 1);
+    map.set('Z', 2);
+    assert(map.get('a').expect("char get") == 1, "char roundtrip");
+    assert(map.get('Z').expect("char get 2") == 2, "char roundtrip 2");
+    assert(map.get('q').isNone(), "char missing is None");
+    delete map;
+};
+
+fn main() -> int {
+    u64Keys();
+    isizeKeys();
+    charKeys();
+    return 0;
+};

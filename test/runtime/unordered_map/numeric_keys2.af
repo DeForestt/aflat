@@ -1,0 +1,35 @@
+.needs <std>
+import unordered_map from "Collections/unordered_map";
+
+fn u8Keys() -> void {
+    let map = new unordered_map::<u8, i64>();
+    map.set(0 as u8, 1);
+    map.set(255 as u8, 2);
+    assert(map.get(255 as u8).expect("u8 get") == 2, "u8 max roundtrip");
+    assert(map.get(0 as u8).expect("u8 get 2") == 1, "u8 zero roundtrip");
+    delete map;
+};
+
+fn u16Keys() -> void {
+    let map = new unordered_map::<u16, i64>();
+    map.set(60000 as u16, 1);
+    assert(map.get(60000 as u16).expect("u16 get") == 1, "u16 roundtrip");
+    assert(map.get(1 as u16).isNone(), "u16 missing is None");
+    delete map;
+};
+
+fn u32Keys() -> void {
+    let map = new unordered_map::<u32, i64>();
+    map.set(4000000000 as u32, 1);
+    assert(map.get(4000000000 as u32).expect("u32 get") == 1, "u32 large roundtrip");
+    map.set(4000000000 as u32, 2);
+    assert(map.count() == 1, "u32 overwrite keeps count");
+    delete map;
+};
+
+fn main() -> int {
+    u8Keys();
+    u16Keys();
+    u32Keys();
+    return 0;
+};
