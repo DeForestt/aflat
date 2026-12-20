@@ -590,12 +590,12 @@ export adr str_reverse(const adr in, mutable adr buff){
 };
 
 // Return the character at index i or '\0' when out of bounds.
-export char str_at(mutable adr str_, const int i){
-    for mutable int j = 0; j < i; j = j + 1; {
-        str_ = str_ + #1;
-    };
-    const char ch = str_ as char;
-    return ch;
+export char str_at(const adr str_, const int i){
+    const usize index = i as wrap usize;
+    const usize length = len(str_) as wrap usize;
+    if index >= length { return '\0'; };
+    const adr cursor = str_ + index;
+    return cursor as char;
 };
 
 private fn toU32(const int value) -> int {
