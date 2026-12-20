@@ -57,6 +57,59 @@ gen::Expr gen::CodeGenerator::prepareCompound(ast::Compound compound,
   }
 
   gen::Expr expr1 = this->GenExpr(compound.expr1, OutputFile);
+
+  // A union value (a result<T> from a checked `as` conversion, an
+  // option<T>, or a user union) is a tagged heap object: its access
+  // is the object pointer, and staging it as a number reads the
+  // address as the value -- silently wrong results, varying run to
+  // run with the allocator. Union operands must be unwrapped or
+  // matched before they can take part in an arithmetic, bitwise, or
+  // comparison expression. Every other consumer of a checked cast
+  // (declaration, assignment, argument, return) already rejects it
+  // through the conversion machinery; compound expressions were the
+  // one path that never looked at the operand type. Class operands
+  // keep their legacy behavior here (an operator overload, when one
+  // exists, is dispatched before this point; a class without one
+  // compares by identity), as do enums, whose values are
+  // integer-backed. The one union comparison that stays legal is
+  // the NULL test (== / != against NULL): it reads no payload, it
+  // asks whether the slot itself is empty, and the stdlib's own
+  // union-typed fields are checked exactly that way.
+  auto isNullLiteral = [](ast::Expr *expr) {
+    while (auto *paren = dynamic_cast<ast::ParenExpr *>(expr))
+      expr = paren->expr;
+    auto *var = dynamic_cast<ast::Var *>(expr);
+    return var != nullptr && var->Ident == "NULL";
+  };
+  auto rejectUnionOperand = [&](const gen::Expr &operand, ast::Expr *other) {
+    if (operand.type.empty())
+      return;
+    if ((compound.op == ast::CompEqu || compound.op == ast::NotEqu) &&
+        isNullLiteral(other))
+      return;
+    gen::Type **resolved = typeList()[operand.type];
+    if (resolved == nullptr && operand.type.find('<') != std::string::npos)
+      resolved = findType(operand.type, OutputFile);
+    if (resolved == nullptr || dynamic_cast<gen::Union *>(*resolved) == nullptr)
+      return;
+    std::string guidance =
+        "union values must be unwrapped or matched before use";
+    if (operand.type.find("result<") != std::string::npos)
+      guidance = "a checked `as` conversion produces a result, which must be "
+                 "unwrapped (with expect or unwrap) or matched before its "
+                 "value can be used as a number";
+    else if (operand.type.find("option<") != std::string::npos)
+      guidance = "an option must be unwrapped (with expect) or matched "
+                 "before its value can be used as a number";
+    alert("cannot use a value of type " + operand.type +
+              " as an operand in an arithmetic or comparison "
+              "expression: " +
+              guidance,
+          true, __FILE__, __LINE__);
+  };
+  rejectUnionOperand(expr1, compound.expr2);
+  rejectUnionOperand(expr2, compound.expr1);
+
   // Immediate integer literals can be widened directly. In particular, a
   // negative int compared with a long must be moved as a signed 64-bit
   // immediate; writing it through %edx would zero-extend -1 to 0xffffffff.
