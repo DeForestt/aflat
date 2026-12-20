@@ -2237,9 +2237,127 @@ gen::GenerationResult Call::generateAttempt(
     return true;
   };
 
+  // ------------------------------------------------------------------
+  // SLOTPTR -- compiler-known unchecked slot access for raw_buffer.
+  //
+  // raw_buffer.__slot_ptr__(index) is a compiler contract in the same
+  // family as __adopt__ / __transfer_to__: its stdlib body is the bare
+  // address computation `head + index * type_size` -- no bounds check,
+  // no lock, no result wrapping -- and it exists so stdlib collection
+  // internals can scan a buffer's slots without paying the checked
+  // accessor stack (lock guard + result + option) on every step. When
+  // the finally-resolved callee is that method on the stdlib's own
+  // raw_buffer (template instantiated from Collections/raw_buffer.af,
+  // structurally confirmed), lower it inline to exactly that
+  // computation and skip the call. The lowering is semantically
+  // identical to the source body, which remains the fallback for any
+  // call shape that fails a check, so this changes no behavior -- it
+  // only removes the call from the stdlib's hottest internal scans.
+  // ------------------------------------------------------------------
+  auto tryInlineSlotPtrIntrinsic = [&]() -> bool {
+    if (!hasCallableReceiver || returnsLocal || isConstructor ||
+        func->sinksReceiver || func->flex)
+      return false;
+    // Overloaded methods can carry their overload-table key as the
+    // ident ("__slot_ptr___ovl1"); dispatch on the base name.
+    std::string methodName = func->ident.ident;
+    if (const auto ovl = methodName.rfind("_ovl");
+        ovl != std::string::npos && ovl + 4 < methodName.size() &&
+        std::all_of(methodName.begin() + ovl + 4, methodName.end(), [](char c) {
+          return std::isdigit(static_cast<unsigned char>(c));
+        }))
+      methodName = methodName.substr(0, ovl);
+    if (methodName != "__slot_ptr__")
+      return false;
+    // The result is an adr and the single index argument must already
+    // sit in intArgs()[1] (%rsi) as a hard qword; verify against the
+    // marshalled-argument record rather than assuming the layout.
+    if (func->type.typeName != "adr")
+      return false;
+    if (func->argTypes.empty() || func->argTypes.back().typeName != "usize")
+      return false;
+    if (savedArgs.size() != 1 || savedArgs[0].index != 1 ||
+        savedArgs[0].op != asmc::Hard || savedArgs[0].size != asmc::QWord)
+      return false;
+
+    gen::Class *receiverClass = lazyConcreteClass;
+    if (receiverClass == nullptr && !func->scopeName.empty() &&
+        func->scopeName != "global") {
+      auto **entry = generator.typeList()[func->scopeName];
+      if (entry != nullptr)
+        receiverClass = dynamic_cast<gen::Class *>(*entry);
+    }
+    if (receiverClass == nullptr || receiverClass->dynamic)
+      return false;
+    // Stdlib origin: the class template must come from the stdlib's
+    // Collections/raw_buffer.af. A user class that happens to share
+    // the name keeps the ordinary call path (to its own body).
+    {
+      const std::string &origin = receiverClass->templateModuleFile;
+      const auto slash = origin.find_last_of("/\\");
+      const std::string base =
+          slash == std::string::npos ? origin : origin.substr(slash + 1);
+      const bool inCollections =
+          origin.find("/Collections/") != std::string::npos ||
+          origin.rfind("Collections/", 0) == 0;
+      if (!(base == "raw_buffer.af" && inCollections) &&
+          receiverClass->Ident.rfind("Collections$raw_buffer$raw_buffer",
+                                     0) != 0)
+        return false;
+    }
+    // bareClassName keeps a generic class's <...> suffix; compare the
+    // head segment only.
+    const std::string bareName = moduleid::bareClassName(receiverClass->Ident);
+    if (bareName.substr(0, bareName.find('<')) != "raw_buffer")
+      return false;
+
+    // Field offsets come from the class layout itself, never assumed:
+    // head (adr) and type_size (usize) must exist with those types.
+    auto fieldOffset = [&](const std::string &name,
+                           const std::string &typeName) -> int {
+      auto *sym = receiverClass->SymbolTable.search<std::string>(
+          gen::utils::searchSymbol, name);
+      if (sym == nullptr || sym->type.typeName != typeName || sym->local)
+        return -1;
+      return sym->byteMod -
+             gen::utils::sizeToInt(sym->type.size) * sym->type.arraySize;
+    };
+    const int headOffset = fieldOffset("head", "adr");
+    const int typeSizeOffset = fieldOffset("type_size", "usize");
+    if (headOffset < 0 || typeSizeOffset < 0)
+      return false;
+
+    const std::string rdiQ = generator.registers()["%rdi"]->get(asmc::QWord);
+    const std::string rsiQ =
+        generator.intArgs()[1].get(asmc::QWord);
+    const std::string raxQ = generator.registers()["%rax"]->get(asmc::QWord);
+
+    auto *load = new asmc::Mov();
+    load->logicalLine = this->logicalLine;
+    load->size = asmc::QWord;
+    load->from = std::to_string(typeSizeOffset) + "(" + rdiQ + ")";
+    load->to = raxQ;
+    file.text << load;
+
+    auto *mul = new asmc::Mul();
+    mul->logicalLine = this->logicalLine;
+    mul->size = asmc::QWord;
+    mul->op1 = rsiQ;
+    mul->op2 = raxQ;
+    file.text << mul;
+
+    auto *add = new asmc::Add();
+    add->logicalLine = this->logicalLine;
+    add->size = asmc::QWord;
+    add->op1 = std::to_string(headOffset) + "(" + rdiQ + ")";
+    add->op2 = raxQ;
+    file.text << add;
+    return true;
+  };
+
   // this->Args = args;
   this->Args.invert();
-  if (!tryInlineOptionResultIntrinsic()) {
+  if (!tryInlineSlotPtrIntrinsic() && !tryInlineOptionResultIntrinsic()) {
     asmc::Call *calls = new asmc::Call;
     calls->logicalLine = this->logicalLine;
 

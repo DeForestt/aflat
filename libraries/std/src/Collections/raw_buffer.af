@@ -103,6 +103,24 @@ unique class raw_buffer {
         return res.accept(my.head + (index * my.type_size));
     };
 
+    /**
+     * Compiler contract: the address of slot `index`, computed as
+     * head + index * type_size with NO bounds check, NO lock, and no
+     * result wrapping. This is a dunder entry point for stdlib
+     * collection internals, not user API -- in the same family as
+     * __adopt__ and __transfer_to__. The caller must already know the
+     * index is within capacity and must hold whatever lock serializes
+     * the buffer (for an unlocked buffer, the owner's external lock);
+     * the value is a bare address the ownership checker cannot track.
+     * The compiler recognizes calls to this method on the stdlib's own
+     * raw_buffer and lowers them inline to the address computation
+     * below; this body is the definition of that computation and the
+     * fallback for any call the compiler does not lower.
+     */
+    fn __slot_ptr__(const usize index) -> adr {
+        return my.head + (index * my.type_size);
+    };
+
     /** Number of allocated slots, not the number of live elements. */
     safe fn capacity() -> usize {
         const local LockGuard __guard = my.lockGuard();
