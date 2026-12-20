@@ -2301,8 +2301,8 @@ gen::GenerationResult Call::generateAttempt(
           origin.find("/Collections/") != std::string::npos ||
           origin.rfind("Collections/", 0) == 0;
       if (!(base == "raw_buffer.af" && inCollections) &&
-          receiverClass->Ident.rfind("Collections$raw_buffer$raw_buffer",
-                                     0) != 0)
+          receiverClass->Ident.rfind("Collections$raw_buffer$raw_buffer", 0) !=
+              0)
         return false;
     }
     // bareClassName keeps a generic class's <...> suffix; compare the
@@ -2328,8 +2328,7 @@ gen::GenerationResult Call::generateAttempt(
       return false;
 
     const std::string rdiQ = generator.registers()["%rdi"]->get(asmc::QWord);
-    const std::string rsiQ =
-        generator.intArgs()[1].get(asmc::QWord);
+    const std::string rsiQ = generator.intArgs()[1].get(asmc::QWord);
     const std::string raxQ = generator.registers()["%rax"]->get(asmc::QWord);
 
     auto *load = new asmc::Mov();
