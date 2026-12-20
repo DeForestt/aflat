@@ -24,6 +24,12 @@ bool parseCommandLine(int argc, char **argv, CommandLineOptions &opts) {
                                  {"coverage", no_argument, nullptr, 1000},
                                  {"all", no_argument, nullptr, 1002},
                                  {"src", no_argument, nullptr, 1003},
+                                 {"opt-asm", no_argument, nullptr, 1004},
+                                 {"no-opt-asm", no_argument, nullptr, 1005},
+                                 {"opt-inline", no_argument, nullptr, 1006},
+                                 {"no-opt-inline", no_argument, nullptr, 1007},
+                                 {"opt-func", no_argument, nullptr, 1008},
+                                 {"no-opt-func", no_argument, nullptr, 1009},
                                  {nullptr, 0, nullptr, 0}};
 
   int opt;
@@ -80,6 +86,24 @@ bool parseCommandLine(int argc, char **argv, CommandLineOptions &opts) {
       break;
     case 1003:
       opts.installSource = true;
+      break;
+    case 1004:
+      opts.optAsm = true;
+      break;
+    case 1005:
+      opts.optAsm = false;
+      break;
+    case 1006:
+      opts.optInline = true;
+      break;
+    case 1007:
+      opts.optInline = false;
+      break;
+    case 1008:
+      opts.optFunc = true;
+      break;
+    case 1009:
+      opts.optFunc = false;
       break;
     case 'h':
     case '?':
@@ -143,6 +167,12 @@ void printUsage(const char *prog) {
       << "      --no-jobs      Disable concurrent module builds\n"
       << "  -L, --lib           Create a library project with make\n"
       << "      --coverage      Collect source line coverage when testing\n"
+      << "      --opt-asm       Enable asm peephole optimization (default)\n"
+      << "      --no-opt-asm    Disable asm peephole optimization\n"
+      << "      --opt-inline    Enable asm-level function inlining\n"
+      << "      --no-opt-inline Disable asm-level function inlining (default)\n"
+      << "      --opt-func      Enable function-level asm passes (default)\n"
+      << "      --no-opt-func   Disable function-level asm passes\n"
       << "  -V, --version       Display the compiler version\n"
       << "  -h, --help          Display this help message\n";
 }
