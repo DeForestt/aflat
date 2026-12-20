@@ -338,6 +338,19 @@ public:
   std::string toString();
 };
 
+// Enables/disables the peephole rules in File::optimize() beyond the
+// original nop/self-move cleanup. Defaults to enabled; the driver can
+// turn it off with --no-opt-asm.
+void setPeepholeEnabled(bool enabled);
+bool peepholeEnabled();
+
+// Enables/disables the asm-level function inliner in File::optimize().
+// Layered on the peephole pass: it only runs when peephole optimization
+// is also enabled. Defaults to enabled; the driver can turn it off with
+// --no-opt-inline.
+void setInlineEnabled(bool enabled);
+bool inlineEnabled();
+
 class File {
 public:
   links::LinkedList<Instruction *> text = links::LinkedList<Instruction *>();

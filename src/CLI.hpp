@@ -16,6 +16,8 @@ struct CommandLineOptions {
   bool noCache = false;
   std::optional<bool> concurrent;
   bool coverage = false;
+  bool optAsm = true;
+  bool optInline = false;
   bool docsAll = false;
   bool installSource = false;
   std::string installName;
