@@ -1503,7 +1503,7 @@ fn main() -> int {
   CHECK(assembled == 0);
 }
 
-TEST_CASE("classes with no owning fields emit a no-op destructor",
+TEST_CASE("classes with no owning fields have their no-op destructor elided",
           "[class][ownership][destructor][regression]") {
   namespace fs = std::filesystem;
   const auto dir = fs::path("tmp/compiler_noop_destructor_regression");
@@ -1531,8 +1531,10 @@ fn main() -> int {
 
   fs::remove_all(dir);
   REQUIRE(built);
-  CHECK(text.find("pub_main$Vec3_del:") != std::string::npos);
-  CHECK(text.find("call\tpub_main$Vec3_del") != std::string::npos);
+  // Vec3's destructor is provably empty (no user del, no owned fields):
+  // dead-del elimination emits no call to it. (The definition may still
+  // be generated with the class; nothing invokes it.)
+  CHECK(text.find("call\tpub_main$Vec3_del") == std::string::npos);
   CHECK(assembled == 0);
 }
 
@@ -2248,9 +2250,12 @@ fn main() -> int {
   REQUIRE(built);
   CHECK(assembled == 0);
   CHECK(text.find("option.Some") != std::string::npos);
+  // Value is an empty unique class, so option<Value>'s synthesized
+  // destructor only writes the invalid tag: dead-del elimination removes
+  // it, and with no references the definition is not emitted either.
   CHECK(
       text.find(
-          "pub_Utils$option$option__std__generic__start__main$Value__std__generic__end___del:") !=
+          "pub_Utils$option$option__std__generic__start__main$Value__std__generic__end___del:") ==
       std::string::npos);
 }
 
@@ -2478,9 +2483,11 @@ fn main() -> int {
   REQUIRE(mainStart != std::string::npos);
   const auto readCall = text.find("call\tpub_main$Mixed_read", mainStart);
   REQUIRE(readCall != std::string::npos);
+  // Both Mixed variants are trivially destructible (int; empty Payload),
+  // so the temp's del is elided; the heap shell is still released.
   const auto delCall = text.find("call\tpub_main$Mixed_del", readCall);
-  REQUIRE(delCall != std::string::npos);
-  const auto freeCall = text.find("call\taf_free", delCall);
+  CHECK(delCall == std::string::npos);
+  const auto freeCall = text.find("call\taf_free", readCall);
   CHECK(freeCall != std::string::npos);
 }
 
