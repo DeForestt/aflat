@@ -224,11 +224,6 @@ struct gen::CodeGenerator::Impl {
   };
   std::vector<StackCleanupFrame> stackCleanupFrames;
   std::vector<std::size_t> loopCleanupFrames;
-  // Dead-destructor analysis state (isTriviallyDestructible): memoized
-  // verdicts per type, plus the set of types currently being evaluated
-  // so recursive types terminate (and resolve conservatively).
-  std::unordered_map<const gen::Type *, bool> trivialDestructCache;
-  std::set<const gen::Type *> trivialDestructActive;
 };
 
 bool gen::CodeGenerator::traceAlert = false;
@@ -784,143 +779,6 @@ void gen::CodeGenerator::heapBox(Expr &expr, asmc::File &file) {
   expr.owned = true;
 }
 
-// ---------------------------------------------------------------------------
-// Dead-destructor analysis (OPTRES Part B).
-//
-// isTriviallyDestructible(cls) answers: is destroying a value of this type
-// provably a no-op? The ground truth is the destructor the compiler itself
-// synthesizes for the type (Class.cpp / Union.cpp buildAutomaticDestructor):
-//
-//  - Unique class: the synthesized `del` deletes each non-primitive,
-//    non-loan field. A pointer (non-local) field's delete FREES the field's
-//    separate heap allocation, so any class with such a field is NOT
-//    trivial, even when the field type's own `del` is empty. A `local`
-//    (inline) field is destroyed in place, so it is del-free exactly when
-//    its own type is trivially destructible. Primitive, loan and enum
-//    fields are skipped by the synthesized body entirely.
-//  - Union: the synthesized `del` runs the payload destructor for each
-//    variant whose payload is an inline class/union, then writes tag := -1.
-//    The tag write targets storage whose lifetime ends at the `del` site;
-//    no ownership rule permits reading a value after its destructor runs,
-//    and elision is applied uniformly at every emission site, so the write
-//    is unobservable. A union is trivial iff it has no user `del` and every
-//    payload type is del-free by the same rules.
-//  - Shared class: no lifecycle is synthesized; destruction is whatever
-//    `endScope` does, so the type is trivial iff it has no `endScope` at
-//    all (deScope already emits nothing in that case).
-//
-// A user-defined `del` anywhere in the parent chain, a `dynamic` class, an
-// array field of non-primitive type, or any type that cannot be resolved
-// makes the verdict false. Verdicts are memoized; a type encountered again
-// while it is still being evaluated (recursive type) resolves to false.
-// ---------------------------------------------------------------------------
-namespace {
-
-// Resolve a spelled type name to its registered gen::Type, falling back to
-// a unique bare-name match the way deScope does. Pure lookup: never
-// instantiates. Returns nullptr when unresolved or ambiguous.
-gen::Type *resolveTypeForTriviality(gen::CodeGenerator &generator,
-                                    const std::string &typeName) {
-  auto **entry = generator.typeList()[typeName];
-  if (entry != nullptr)
-    return *entry;
-  const std::string wanted = moduleid::bareTypeName(typeName);
-  gen::Type *found = nullptr;
-  int matches = 0;
-  for (auto *candidate : generator.typeList()) {
-    if (candidate != nullptr &&
-        moduleid::bareTypeName(candidate->Ident) == wanted) {
-      found = candidate;
-      matches++;
-    }
-  }
-  return matches == 1 ? found : nullptr;
-}
-
-bool isPrimitiveTypeName(const std::string &typeName) {
-  return parse::PRIMITIVE_TYPES.find(typeName) != parse::PRIMITIVE_TYPES.end();
-}
-
-} // namespace
-
-bool gen::CodeGenerator::isTriviallyDestructible(gen::Class *cls) {
-  if (cls == nullptr)
-    return false;
-  const auto cached = impl->trivialDestructCache.find(cls);
-  if (cached != impl->trivialDestructCache.end())
-    return cached->second;
-  if (!impl->trivialDestructActive.insert(cls).second)
-    return false; // recursive type: conservative, and not memoized
-
-  // A field/payload type is del-free when the synthesized destructor skips
-  // it (primitive, loan, enum) or destroys it in place with a destructor
-  // that is itself trivial.
-  auto delFreeType = [&](const ast::Type &type) {
-    if (type.isLoan || isPrimitiveTypeName(type.typeName))
-      return true;
-    if (type.arraySize != 1)
-      return false;
-    auto *resolved = resolveTypeForTriviality(*this, type.typeName);
-    if (resolved == nullptr)
-      return false;
-    if (dynamic_cast<gen::Enum *>(resolved) != nullptr)
-      return true;
-    auto *fieldClass = dynamic_cast<gen::Class *>(resolved);
-    return fieldClass != nullptr && isTriviallyDestructible(fieldClass);
-  };
-
-  bool result = false;
-  if (cls->dynamic) {
-    result = false;
-  } else if (!cls->layoutFinalized) {
-    // Mid-generation: the field table may still be incomplete and
-    // hasExplicitDestructor is only recorded after the class body has
-    // been generated, so a verdict now could be based on a partial
-    // record. Conservative.
-    result = false;
-  } else if (cls->parent != nullptr && !isTriviallyDestructible(cls->parent)) {
-    result = false;
-  } else if (auto *unionType = dynamic_cast<gen::Union *>(cls)) {
-    result = !unionType->hasExplicitDestructor;
-    for (const auto &alias : unionType->aliases) {
-      if (!result)
-        break;
-      if (!std::holds_alternative<ast::Type *>(alias.value))
-        continue; // unit / const-expr variant: nothing to destroy
-      result = delFreeType(*std::get<ast::Type *>(alias.value));
-    }
-  } else if (!cls->uniqueType) {
-    // Shared: trivial iff no user lifecycle exists to run.
-    result = cls->nameTable["endScope"] == nullptr;
-  } else if (cls->hasExplicitDestructor) {
-    result = false;
-  } else {
-    result = true;
-    for (const auto &field : cls->SymbolTable) {
-      if (isPrimitiveTypeName(field.type.typeName) || field.type.isLoan)
-        continue;
-      auto *resolved = resolveTypeForTriviality(*this, field.type.typeName);
-      if (resolved != nullptr && dynamic_cast<gen::Enum *>(resolved) != nullptr)
-        continue; // enum fields are inline values, skipped on destroy
-      if (!field.local) {
-        // Pointer field: the synthesized destructor deletes it, and the
-        // delete frees the field's own heap allocation -- a real effect
-        // even when the pointee's destructor is empty.
-        result = false;
-        break;
-      }
-      if (!delFreeType(field.type)) {
-        result = false;
-        break;
-      }
-    }
-  }
-
-  impl->trivialDestructActive.erase(cls);
-  impl->trivialDestructCache[cls] = result;
-  return result;
-}
-
 asmc::File
 gen::CodeGenerator::emitStackCleanupRegistration(const StackCleanup &cleanup,
                                                  const std::string &typeName) {
@@ -930,15 +788,6 @@ gen::CodeGenerator::emitStackCleanupRegistration(const StackCleanup &cleanup,
   auto **entry = findType(typeName, file);
   auto *cls = entry == nullptr ? nullptr : dynamic_cast<gen::Class *>(*entry);
   if (cls == nullptr || cls->nameTable["del"] == nullptr)
-    return file;
-  // Dead-destructor elision: when the type's destruction is provably a
-  // no-op, never link the node into the runtime cleanup list -- scope
-  // exit then neither walks to it nor calls through it. The compile-time
-  // record (registerStackCleanup, needsDrop, frame layout) is unchanged,
-  // so ownership bookkeeping behaves exactly as before; a later
-  // emitStackCleanupTransfer on the value still emits its harmless
-  // zeroing store to the unlinked node's slot.
-  if (isTriviallyDestructible(cls))
     return file;
   ensureGenericLifecycleMethod(cls, file);
   auto *destructor = cls->nameTable["del"];

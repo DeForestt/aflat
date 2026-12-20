@@ -155,11 +155,6 @@ asmc::File *CodeGenerator::deScope(gen::Symbol &sym) {
     auto *classType = dynamic_cast<Class *>(*type);
     if (classType == nullptr || !sym.owned)
       return nullptr;
-    // Dead-destructor elision: destruction of a trivially destructible
-    // type is a no-op, so emit no call (and do not materialize the
-    // destructor body just to not call it).
-    if (isTriviallyDestructible(classType))
-      return nullptr;
     auto *file = new asmc::File();
     ensureGenericLifecycleMethod(classType, *file);
     if (auto *destructor = classType->nameTable["del"]) {
@@ -188,16 +183,10 @@ asmc::File *CodeGenerator::deScope(gen::Symbol &sym) {
   auto file = new asmc::File();
 
   if (auto classType = dynamic_cast<Class *>(*type)) {
-    // Dead-destructor elision: skip the `del` call for a trivially
-    // destructible type. The af_free below still runs -- the heap shell
-    // itself is a real allocation regardless of how empty its
-    // destruction is (mirrors the transferred-value path above).
-    if (!isTriviallyDestructible(classType)) {
-      ensureGenericLifecycleMethod(classType, *file);
-      if (auto destructor = classType->nameTable["del"]) {
-        delete file;
-        file = emitObjectCleanup(methodLabel(destructor));
-      }
+    ensureGenericLifecycleMethod(classType, *file);
+    if (auto destructor = classType->nameTable["del"]) {
+      delete file;
+      file = emitObjectCleanup(methodLabel(destructor));
     }
   }
 
