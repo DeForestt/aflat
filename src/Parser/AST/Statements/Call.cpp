@@ -277,6 +277,26 @@ gen::GenerationResult const Call::generate(gen::CodeGenerator &generator) {
   std::optional<PendingFallback> discardWarningFallback;
   bool allowDiscardWarningForNextAttempt = false;
   bool allowBorrowingReceiverForNextAttempt = false;
+  // Fallback permissions accumulate across every retry of this one call
+  // resolution. Two independent checks can block the same attempt -- an
+  // owned receiver that prefers a sink overload (borrowing permission)
+  // and an owned temporary passed to a non-consuming parameter (discard
+  // permission) -- and each registers a fallback granting only its own
+  // permission. Granting one permission at a time ping-pongs forever
+  // when the overload family has no sink overload for a fallback attempt
+  // to land on (option/result `expect` with a primitive T, whose sink
+  // variants are `when (T is not primitive)`): the attempt made with the
+  // borrowing permission is blocked by the argument check, which
+  // registers a discard fallback, and the attempt made with the discard
+  // permission is blocked by the receiver check, which registers a
+  // borrowing fallback, and so on without progress. The permission
+  // space is two booleans, so accumulation saturates: an attempt
+  // holding both permissions cannot register another fallback (both
+  // registering checks are gated on their permission being absent),
+  // and every other retry is fatal or strictly advances the overload
+  // index, so this loop always terminates.
+  bool accumulatedAllowDiscardWarning = false;
+  bool accumulatedAllowBorrowingReceiver = false;
   std::optional<size_t> nextOverloadReasonIndex;
 
   while (true) {
@@ -292,10 +312,9 @@ gen::GenerationResult const Call::generate(gen::CodeGenerator &generator) {
           forcedOverloadIndex = discardWarningFallback->index;
           forcedTable = discardWarningFallback->table;
           forcedIdent = discardWarningFallback->ident;
-          allowDiscardWarningForNextAttempt =
-              discardWarningFallback->allowDiscardWarning;
+          allowDiscardWarningForNextAttempt = accumulatedAllowDiscardWarning;
           allowBorrowingReceiverForNextAttempt =
-              discardWarningFallback->allowBorrowingReceiver;
+              accumulatedAllowBorrowingReceiver;
           if (discardWarningFallback->retryLogIndex < pendingRetryLogs.size()) {
             pendingRetryLogs[discardWarningFallback->retryLogIndex]
                 .clearOnSuccess = false;
@@ -332,15 +351,21 @@ gen::GenerationResult const Call::generate(gen::CodeGenerator &generator) {
           ownershipBeforeAttempt);
       pendingRetryLogs.push_back(PendingRetryLog{retry.message, true});
       size_t retryLogIndex = pendingRetryLogs.size() - 1;
-      if (!retry.fatal && retry.fallbackIndex.has_value() &&
-          !discardWarningFallback.has_value()) {
-        discardWarningFallback =
-            PendingFallback{retry.fallbackIndex.value(),
-                            retry.table,
-                            retry.ident,
-                            retry.allowDiscardWarningFallback,
-                            retry.allowBorrowingReceiverFallback,
-                            retryLogIndex};
+      if (!retry.fatal && retry.fallbackIndex.has_value()) {
+        accumulatedAllowDiscardWarning =
+            accumulatedAllowDiscardWarning || retry.allowDiscardWarningFallback;
+        accumulatedAllowBorrowingReceiver =
+            accumulatedAllowBorrowingReceiver ||
+            retry.allowBorrowingReceiverFallback;
+        if (!discardWarningFallback.has_value()) {
+          discardWarningFallback =
+              PendingFallback{retry.fallbackIndex.value(),
+                              retry.table,
+                              retry.ident,
+                              retry.allowDiscardWarningFallback,
+                              retry.allowBorrowingReceiverFallback,
+                              retryLogIndex};
+        }
       } else if (retry.fatal) {
         lastError = retry.message;
       }

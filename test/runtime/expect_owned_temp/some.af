@@ -1,0 +1,17 @@
+.needs <std>
+import vector from "Collections/Vector";
+import string from "String";
+
+// Regression: a heap-constructed expect message on a chained (transferred)
+// receiver used to spin Call::generate's overload-retry loop forever --
+// the receiver check demanded a borrowing fallback while the argument
+// ownership check demanded a discard fallback, and only one permission
+// could be granted per fallback attempt. The call must resolve to the
+// string overload with the temporary materialized, and the payload must
+// flow through.
+fn main() -> i32 {
+    const let v = new vector::<i64>();
+    v.push_back(11);
+    const let x = v.get(0 as wrap usize).expect(new string("present"));
+    return if x == 11 0 else 1;
+}

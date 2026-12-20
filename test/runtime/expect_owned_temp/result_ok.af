@@ -1,0 +1,14 @@
+.needs <std>
+import result from "Utils/result";
+import string from "String";
+
+// Same hang shape on result::expect: for a primitive T its sink overloads
+// are `when (T is not primitive)`, so the family has no sink for the
+// prefer-sink retry to land on and the retry loop ping-ponged the same
+// way it did for option.
+fn make() -> local result::<i32> { return result::<i32>->Ok(7); }
+
+fn main() -> i32 {
+    const let x = make().expect(new string("boom"));
+    return if x == 7 0 else 1;
+}

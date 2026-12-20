@@ -1,0 +1,14 @@
+.needs <std>
+import result from "Utils/result";
+import string from "String";
+
+// The designed rejection must survive the fix: expectErr returns the
+// Error by loan, so an owned temporary message could escape through the
+// return value. This must stay a clean compile error carrying the
+// ownership diagnostic -- the retry permissions may only materialize a
+// temporary when the overload's return is scalar.
+fn main() -> i32 {
+    const let r = result::<i32>->Ok(7);
+    const let e = r.expectErr(new string("boom"));
+    return 0;
+}
