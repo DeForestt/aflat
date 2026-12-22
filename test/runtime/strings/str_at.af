@@ -1,0 +1,41 @@
+.needs <std>
+import {str_at} from "strings" under st;
+
+// Regression suite for the str_at rewrite (#728): str_at now indexes
+// the buffer directly behind a bounds check instead of walking it, and
+// must return '\0' for every out-of-bounds index — the contract the old
+// walking implementation stated but never enforced. Negative indices
+// wrap to huge usize values, so they take the same '\0' path.
+
+fn inBounds() -> void {
+    assert(st.str_at("hello", 0) == 'h', "str_at first char");
+    assert(st.str_at("hello", 1) == 'e', "str_at second char");
+    assert(st.str_at("hello", 2) == 'l', "str_at middle char");
+    assert(st.str_at("hello", 3) == 'l', "str_at fourth char");
+    assert(st.str_at("hello", 4) == 'o', "str_at last char");
+    assert(st.str_at("a", 0) == 'a', "str_at single char");
+    assert(st.str_at("hello world", 5) == ' ', "str_at space");
+    assert(st.str_at("hello world", 10) == 'd', "str_at last of longer");
+};
+
+fn outOfBounds() -> void {
+    assert(st.str_at("hello", 5) == '\0', "str_at index at length");
+    assert(st.str_at("hello", 6) == '\0', "str_at index past length");
+    assert(st.str_at("hello", 100) == '\0', "str_at index far past length");
+    assert(st.str_at("a", 1) == '\0', "str_at single char past end");
+    assert(st.str_at("", 0) == '\0', "str_at empty string");
+    assert(st.str_at("", 1) == '\0', "str_at empty string past end");
+};
+
+fn negativeIndices() -> void {
+    assert(st.str_at("hello", -1) == '\0', "str_at minus one");
+    assert(st.str_at("hello", -5) == '\0', "str_at minus length");
+    assert(st.str_at("hello", -100) == '\0', "str_at large negative");
+};
+
+fn main() -> int {
+    inBounds();
+    outOfBounds();
+    negativeIndices();
+    return 0;
+};

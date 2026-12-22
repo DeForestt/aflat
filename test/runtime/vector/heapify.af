@@ -1,0 +1,111 @@
+.needs <std>
+import vector from "Collections/Vector";
+import Heap from "Collections/Heap";
+import {heapify} from "Collections/Heap" under hp;
+
+// Regression suite for the heapify work (#726/#727): Heap gained an
+// adopting init that takes over a vector's allocation and sifts the
+// internal nodes bottom-up, plus a count() accessor and a heapify free
+// function wrapping that init. The heap built by adoption must behave
+// exactly like one built by repeated insert: same pop order, same
+// count tracking, same empty behavior.
+
+fn lessThan(const int a, const int b) -> bool {
+    return a < b;
+};
+
+fn fill(vector::<int> v) -> void {
+    v.push_back(4); v.push_back(1); v.push_back(7); v.push_back(3);
+    v.push_back(9); v.push_back(2); v.push_back(7);
+};
+
+fn adoptedInit() -> void {
+    let values = new vector::<int>();
+    fill(values);
+    let heap = new Heap::<int>($values);
+    assert(heap.count() == 7, "heapify count adopts all elements");
+    assert(heap.peek().unwrap() == 9, "heapify peek is the maximum");
+    assert(heap.pop().unwrap() == 9, "heapify pop 9");
+    assert(heap.pop().unwrap() == 7, "heapify pop first 7");
+    assert(heap.pop().unwrap() == 7, "heapify pop second 7");
+    assert(heap.count() == 4, "heapify count after pops");
+    assert(heap.pop().unwrap() == 4, "heapify pop 4");
+    assert(heap.pop().unwrap() == 3, "heapify pop 3");
+    assert(heap.pop().unwrap() == 2, "heapify pop 2");
+    assert(heap.pop().unwrap() == 1, "heapify pop 1");
+    assert(heap.count() == 0, "heapify count drained");
+    assert(heap.pop().isNone(), "heapify pop on empty");
+    assert(heap.peek().isNone(), "heapify peek on empty");
+};
+
+fn freeFunction() -> void {
+    let values = new vector::<int>();
+    fill(values);
+    let heap = hp.heapify::<int>($values);
+    assert(heap.count() == 7, "heapify fn count");
+    assert(heap.pop().unwrap() == 9, "heapify fn maximum");
+    heap.insert(12);
+    assert(heap.peek().unwrap() == 12, "heapify fn insert after adopt");
+    assert(heap.count() == 7, "heapify fn count after insert");
+};
+
+fn matchesInsertOrder() -> void {
+    let values = new vector::<int>();
+    fill(values);
+    let adopted = new Heap::<int>($values);
+    let built = new Heap::<int>();
+    built.insert(4); built.insert(1); built.insert(7); built.insert(3);
+    built.insert(9); built.insert(2); built.insert(7);
+    while adopted.count() > 0 {
+        assert(adopted.pop().unwrap() == built.pop().unwrap(), "heapify order matches insert order");
+    };
+    assert(built.count() == 0, "insert-built heap drained together");
+};
+
+fn customComparator() -> void {
+    let values = new vector::<int>();
+    fill(values);
+    let heap = new Heap::<int>($values, lessThan);
+    assert(heap.peek().unwrap() == 1, "heapify min-heap peek");
+    assert(heap.pop().unwrap() == 1, "heapify min-heap pop 1");
+    assert(heap.pop().unwrap() == 2, "heapify min-heap pop 2");
+    assert(heap.pop().unwrap() == 3, "heapify min-heap pop 3");
+    assert(heap.pop().unwrap() == 4, "heapify min-heap pop 4");
+    assert(heap.pop().unwrap() == 7, "heapify min-heap pop first 7");
+    assert(heap.pop().unwrap() == 7, "heapify min-heap pop second 7");
+    assert(heap.pop().unwrap() == 9, "heapify min-heap pop 9");
+    assert(heap.pop().isNone(), "heapify min-heap drained");
+};
+
+fn edgeCases() -> void {
+    let empty = new vector::<int>();
+    let emptyHeap = new Heap::<int>($empty);
+    assert(emptyHeap.count() == 0, "heapify empty count");
+    assert(emptyHeap.pop().isNone(), "heapify empty pop");
+
+    let single = new vector::<int>();
+    single.push_back(42);
+    let singleHeap = new Heap::<int>($single);
+    assert(singleHeap.count() == 1, "heapify single count");
+    assert(singleHeap.pop().unwrap() == 42, "heapify single pop");
+    assert(singleHeap.pop().isNone(), "heapify single drained");
+
+    let sorted = new vector::<int>();
+    sorted.push_back(5); sorted.push_back(4); sorted.push_back(3);
+    sorted.push_back(2); sorted.push_back(1);
+    let sortedHeap = new Heap::<int>($sorted);
+    assert(sortedHeap.pop().unwrap() == 5, "heapify reverse-sorted pop 5");
+    assert(sortedHeap.pop().unwrap() == 4, "heapify reverse-sorted pop 4");
+    assert(sortedHeap.pop().unwrap() == 3, "heapify reverse-sorted pop 3");
+    assert(sortedHeap.pop().unwrap() == 2, "heapify reverse-sorted pop 2");
+    assert(sortedHeap.pop().unwrap() == 1, "heapify reverse-sorted pop 1");
+};
+
+fn main() -> int {
+    adoptedInit();
+    freeFunction();
+    matchesInsertOrder();
+    customComparator();
+    edgeCases();
+    return 0;
+};
