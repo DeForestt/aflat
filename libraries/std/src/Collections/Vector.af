@@ -92,9 +92,9 @@ unique class vector {
     fn push_back(const T value) -> loan Self {
         const local LockGuard __guard = my.lockGuard();
         my.make_room().expect("Failed to grow vector"$adr);
-        when(T is adr)
+        when(T is adr and T is not usize)
         my.storage.write(my.count, ?value).unwrap();
-        when(T is not adr)
+        when(T is not adr or T is usize)
         my.storage.write(my.count, value).unwrap();
         my.count = my.count + 1;
         return my;
@@ -104,9 +104,9 @@ unique class vector {
     sink fn push_back(const T value) -> Self {
         const local LockGuard __guard = my.lockGuard();
         my.make_room().expect("Failed to grow vector"$adr);
-        when(T is adr)
+        when(T is adr and T is not usize)
         my.storage.write(my.count, ?value).unwrap();
-        when(T is not adr)
+        when(T is not adr or T is usize)
         my.storage.write(my.count, value).unwrap();
         my.count = my.count + 1;
         return my;
@@ -594,7 +594,7 @@ unique class vector {
         return my.storage.swap(left, right);
     };
 
-    when (T is not primitive and T is not unique or T is adr)
+    when (T is not primitive and T is not unique or T is adr and T is not usize)
     fn set(const usize index, const any value) -> result::<bool> {
         const local LockGuard __guard = my.lockGuard();
         if index >= my.count {
@@ -614,7 +614,7 @@ unique class vector {
         return res.accept(true);
     };
 
-    when (T is primitive and T is not adr)
+    when (T is primitive and T is not adr or T is usize)
     fn set(const usize index, const T value) -> result::<bool> {
         const local LockGuard __guard = my.lockGuard();
         if index >= my.count {
@@ -636,9 +636,9 @@ unique class vector {
             Ok(_) => {}
         };
         my.storage.relocate(index, index + 1, my.count - index).unwrap();
-        when(T is adr)
+        when(T is adr and T is not usize)
         my.storage.write(index, ?value).unwrap();
-        when(T is not adr)
+        when(T is not adr or T is usize)
         my.storage.write(index, value).unwrap();
         my.count = my.count + 1;
         return res.accept(true);
@@ -870,7 +870,7 @@ unique class vector {
         };
     };
 
-    when (T is adr)
+    when (T is adr and T is not usize)
     fn sort(const adr comparator) -> void {
         const local LockGuard __guard = my.lockGuard();
         for mutable usize i = 0; i + 1 < my.count; i = i + 1 {
@@ -884,7 +884,7 @@ unique class vector {
         };
     };
 
-    when (T is primitive and T is not adr)
+    when (T is primitive and T is not adr or T is usize)
     fn sort(const adr comparator) -> void {
         const local LockGuard __guard = my.lockGuard();
         for mutable usize i = 0; i + 1 < my.count; i = i + 1 {
