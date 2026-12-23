@@ -85,12 +85,12 @@ class deque {
         return grown;
     };
 
-    when (T is adr)
+    when (T is adr and T is not usize)
     private fn write_value(const usize index, const T value) -> local bool! {
         return my.storage.write(index, ?value);
     };
 
-    when (T is primitive and T is not adr or T is not primitive and T is not unique)
+    when (T is primitive and T is not adr or T is not primitive and T is not unique or T is usize)
     private fn write_value(const usize index, const T value) -> local bool! {
         return my.storage.write(index, value);
     };

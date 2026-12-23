@@ -1865,8 +1865,7 @@ bool gen::CodeGenerator::whenSatisfied(const ast::When &when) {
       auto equal = pred.typeName == pred.ident ||
                    moduleid::bareTypeName(pred.typeName) ==
                        moduleid::bareTypeName(pred.ident) ||
-                   (pred.ident == "adr" && pred.typeName == "usize") ||
-                   (pred.ident == "usize" && pred.typeName == "adr");
+                   (pred.ident == "adr" && pred.typeName == "usize");
       if (!pred.negated && !equal)
         return false;
       if (pred.negated && equal)

@@ -208,7 +208,7 @@ unique class raw_buffer {
         return res.accept::<&T>(val);
     };
 
-    when (T is not primitive and T is not unique or T is adr)
+    when (T is not primitive and T is not unique or T is adr and T is not usize)
     /**
      * Initialize a slot. Does not destroy previous contents or record initialization.
      * Non-unique classes and adr copy T bytes from value; adr callers pass ?pointer.
@@ -244,7 +244,7 @@ unique class raw_buffer {
         return res.accept(true);
     };
 
-    when (T is primitive and T is not adr)
+    when (T is primitive and T is not adr or T is usize)
     fn write(const usize index, const T value) -> local result::<bool> {
         const local LockGuard __guard = my.lockGuard();
         mutable adr destination = NULL;
@@ -259,7 +259,7 @@ unique class raw_buffer {
         return res.accept(true);
     };
 
-    when (T is not primitive and T is not unique or T is adr)
+    when (T is not primitive and T is not unique or T is adr and T is not usize)
     /** Replace a live slot; only unique elements have their old destructor called. */
     fn replace(const usize index, const any value) -> local result::<bool> {
         return my.write(index, value);
@@ -285,7 +285,7 @@ unique class raw_buffer {
         return res.accept(true);
     };
 
-    when (T is primitive and T is not adr)
+    when (T is primitive and T is not adr or T is usize)
     fn replace(const usize index, const T value) -> local result::<bool> {
         return my.write(index, value);
     };
