@@ -2929,6 +2929,7 @@ bool runConfig(cfg::Config &config, const std::string &libPath, char pmode) {
       "uni_string.s",
       "Heap.s",
       "Crypto.s",
+      "X509.s",
   };
 
   for (const auto &lib : libs) {

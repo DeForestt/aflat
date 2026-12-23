@@ -1727,7 +1727,8 @@ fn mont_r2(const vector::<u64> m) -> local vector::<u64> {
 fn mont_mul(const vector::<u64> m, const u64 minv, const vector::<u64> a, const vector::<u64> b) -> local vector::<u64> {
   const let n = m.count();
   const let t = bn_mul(a, b);
-  const let target = 2 * n + 2;
+  const let twice_n = 2 * n;
+  const let target = twice_n + 2;
   mutable usize have = t.count();
   while have < target {
     t.push_back(0 as wrap u64);
@@ -1993,7 +1994,8 @@ export fn rsa_pss_verify(const vector::<byte> modulus, const vector::<byte> expo
   for mutable usize i = 0; i < h_len; i = i + 1 {
     h.push_back(em.get(db_len + i).unwrap());
   };
-  const let leftover = 8 * em_len - em_bits;
+  const let total_bits = 8 * em_len;
+  const let leftover = total_bits - em_bits;
   const let top_mask = (255 >> leftover) as wrap byte;
   if (masked_db.get(0).unwrap() & (255 as wrap byte - top_mask)) != 0 {
     // Bits above emBits must be zero in the encoded message.
@@ -2112,7 +2114,8 @@ fn p256_scale2(const vector::<u64> a, const vector::<u64> p) -> local vector::<u
 fn pt_coord(const vector::<u64> pt, const usize which) -> local vector::<u64> {
   const let out = vector::<u64>();
   for mutable usize i = 0; i < 8; i = i + 1 {
-    out.push_back(pt.get(which * 8 + i).unwrap());
+    const let pt_index = which * 8 + i;
+    out.push_back(pt.get(pt_index).unwrap());
   };
   bn_trim(out);
   return out;
@@ -2120,7 +2123,8 @@ fn pt_coord(const vector::<u64> pt, const usize which) -> local vector::<u64> {
 
 fn pt_set_coord(const vector::<u64> pt, const usize which, const vector::<u64> value) {
   for mutable usize i = 0; i < 8; i = i + 1 {
-    pt.set(which * 8 + i, bn_limb(value, i)).unwrap();
+    const let pt_index = which * 8 + i;
+    pt.set(pt_index, bn_limb(value, i)).unwrap();
   };
 };
 
