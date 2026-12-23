@@ -1,0 +1,76 @@
+.needs <std>
+.needs <asm>
+.needs <Async.gs>
+import vector from "Collections/Vector";
+import uni_string from "uni_string";
+import {print} from "io" under io;
+
+// Regression: vector and uni_string locals living across suspensions.
+//
+// Before the typed-frame fix, an async task's locals were a raw
+// snapshot of the native stack, memcpy'd out at every suspension and
+// back at resume. A vector local's inline lock state and a uni_string
+// local's inline buffer are not byte-copyable: the vector came back
+// corrupted when passed into another async call, and reassigning a
+// uni_string local corrupted the locals next to it. This program keeps
+// both in one frame across pauses and awaits, mutates them between
+// suspensions, and checks the neighbors after every resume.
+
+async fn appendAll(const vector::<i32> v, const i32 base) -> i32 {
+    pause beginTimer(5);
+    mutable i32 total = 0;
+    for mutable usize i = 0; i < v.count(); i = i + 1 {
+        total = total + v.get(i).unwrap();
+    };
+    return total + base;
+};
+
+async fn drive() -> i32 {
+    const let v = vector::<i32>();
+    v.push_back(10);
+    v.push_back(20);
+    mutable uni_string s = new uni_string("abc");
+    mutable i32 sentinelA = 111;
+    mutable i32 sentinelB = 222;
+
+    pause beginTimer(5);
+    v.push_back(30);
+    if v.count() != 3 {
+        io.print(`locals BAD count after pause {v.count()}\n`);
+        return 1;
+    };
+
+    const i32 total = await appendAll(v, 0);
+    if total != 60 {
+        io.print(`locals BAD total {total}\n`);
+        return 1;
+    };
+
+    // Reassign the string across a suspension; the locals beside it
+    // must not move or change.
+    const let replacement = new uni_string("wxyz");
+    s = replacement;
+    pause beginTimer(5);
+    if s.len() != 4 {
+        io.print(`locals BAD slen {s.len()}\n`);
+        return 1;
+    };
+    if (sentinelA != 111) | (sentinelB != 222) {
+        io.print(`locals BAD sentinels {sentinelA} {sentinelB}\n`);
+        return 1;
+    };
+
+    // The vector is still the same live object after all of it.
+    v.push_back(40);
+    const i32 total2 = await appendAll(v, 100);
+    if total2 != 200 {
+        io.print(`locals BAD total2 {total2}\n`);
+        return 1;
+    };
+    io.print("async frame locals ok\n");
+    return 0;
+};
+
+fn main() -> i32 {
+    return run drive();
+};
