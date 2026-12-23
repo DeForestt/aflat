@@ -21,8 +21,6 @@ void appendSuspension(asmc::File &file, Function *function,
                       const std::string &runtimeFunction, int line) {
   const int state = function->nextAsyncState();
   appendMove(file, "$" + std::to_string(state), "%edi", asmc::DWord, line);
-  appendMove(file, "%rbp", "%rsi", asmc::QWord, line);
-  appendMove(file, "$__AF_ASYNC_FRAME_SIZE__", "%rdx", asmc::QWord, line);
   auto *call = new asmc::Call();
   call->function = runtimeFunction;
   call->logicalLine = line;

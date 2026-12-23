@@ -351,8 +351,6 @@ gen::Expr gen::CodeGenerator::GenExpr(ast::Expr *expr, asmc::File &OutputFile,
         OutputFile.text << move;
       };
       appendMove("$" + std::to_string(state), "%esi", asmc::DWord);
-      appendMove("%rbp", "%rdx", asmc::QWord);
-      appendMove("$__AF_ASYNC_FRAME_SIZE__", "%rcx", asmc::QWord);
       call->function = "af_task_await_suspend";
       OutputFile.text << call;
       auto *suspendReturn = new asmc::Return();

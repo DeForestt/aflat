@@ -586,8 +586,10 @@ async fn parent() -> int {
 };
 ```
 
-The current task's locals are saved while the child runs and restored when it
-completes. Awaiting a previously spawned task is also valid:
+The current task's locals live in a per-task frame that is allocated when the
+task starts and never moves, so locals keep their values -- and their
+addresses -- while the child runs and after it completes. Awaiting a
+previously spawned task is also valid:
 
 ```aflat
 async fn parent() -> int {
