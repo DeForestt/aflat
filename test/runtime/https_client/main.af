@@ -1,0 +1,140 @@
+.needs <std>
+.needs <asm>
+.needs <Async.gs>
+import {https_request} from "HTTPS" under https;
+import HttpsRequest, HttpsResponse from "HTTPS";
+import uni_string from "uni_string";
+import {print} from "io" under io;
+
+// End-to-end checks for the HTTPS client (libraries/std/src/
+// HTTPS.af over TLS.af) against local OpenSSL s_server
+// instances started by run.py: a plain verified GET, two
+// concurrent requests to two servers in flight at once, and the
+// failure shapes (untrusted root, connection refused) followed
+// by a good request in the same process. run.py generates a
+// test CA and a localhost leaf, and passes the ports via files
+// this program reads (ports.txt: "<port_a> <port_b>").
+
+export shared class Conc {
+    mutable i32 done = 0;
+    mutable i32 ok_a = 0;
+    mutable i32 ok_b = 0;
+    fn endScope() -> void { };
+};
+
+fn read_ports() -> i32 {
+    const let fd = sys_open("ports.txt", 0, 0);
+    if fd < 0 {
+        return -1;
+    };
+    const let buf = af_malloc(64);
+    const let got = sys_read(fd, buf, 63);
+    sys_close(fd);
+    if got <= 0 {
+        af_free(buf);
+        return -1;
+    };
+    mutable i32 value = 0;
+    mutable i32 i = 0;
+    while i < got {
+        const let at = buf + i;
+        const let c = (at as char) as i32;
+        if (c < 48) | (c > 57) {
+            break;
+        };
+        const let digit = c - 48;
+        const let shifted = value * 10;
+        value = shifted + digit;
+        i = i + 1;
+    };
+    af_free(buf);
+    return value;
+};
+
+// bundle_kind: 0 = the test CA bundle, 1 = the evil bundle.
+// (The bundle path is chosen inside this function rather than
+// passed as a string argument: string arguments handed between
+// async functions are a fragile shape in the current runtime,
+// so this suite passes only scalars across its own awaits.)
+async fn fetch_status(const i32 port, const i32 bundle_kind) -> i32 {
+    const let request = new HttpsRequest();
+    request.port = port;
+    request.timeout_ms = 15000;
+    if bundle_kind == 1 {
+        request.set_bundle_path(uni_string("evil-bundle.pem"));
+    } else {
+        request.set_bundle_path(uni_string("bundle.pem"));
+    };
+    request.set_host(uni_string("localhost"));
+    const let r = await https.https_request(request);
+    if r.isErr() {
+        return -1;
+    };
+    const let resp = r.unwrap();
+    return resp.status;
+};
+
+async fn fetch_into(const Conc conc, const i32 port, const i32 slot) -> void {
+    const let status = await fetch_status(port, 0);
+    if status == 200 {
+        if slot == 0 {
+            conc.ok_a = 1;
+        } else {
+            conc.ok_b = 1;
+        };
+    };
+    conc.done = conc.done + 1;
+};
+
+async fn go() -> i32 {
+    const let port_a = read_ports();
+    if port_a < 0 {
+        io.print("cannot read ports.txt\n");
+        return 1;
+    };
+    const let port_b = port_a + 1;
+    // 1. Plain verified GET.
+    const let first = await fetch_status(port_a, 0);
+    if first != 200 {
+        io.print(`plain GET failed: {first}\n`);
+        return 1;
+    };
+    // 2. Two concurrent requests to two servers.
+    const let conc = new Conc();
+    detach fetch_into(conc, port_a, 0);
+    detach fetch_into(conc, port_b, 1);
+    mutable i32 spins = 0;
+    while (conc.done < 2) & (spins < 30000) {
+        pause beginTimer(1);
+        spins = spins + 1;
+    };
+    if (conc.done != 2) | (conc.ok_a != 1) | (conc.ok_b != 1) {
+        io.print(`concurrent failed: done {conc.done} a {conc.ok_a} b {conc.ok_b}\n`);
+        return 1;
+    };
+    // 3. Untrusted root must fail.
+    const let untrusted = await fetch_status(port_a, 1);
+    if untrusted != -1 {
+        io.print(`untrusted unexpectedly returned {untrusted}\n`);
+        return 1;
+    };
+    // 4. Connection refused must fail.
+    const let refused = await fetch_status(port_b + 100, 0);
+    if refused != -1 {
+        io.print(`refused unexpectedly returned {refused}\n`);
+        return 1;
+    };
+    // 5. A good request still succeeds after the failures.
+    const let last = await fetch_status(port_a, 0);
+    if last != 200 {
+        io.print(`final GET failed: {last}\n`);
+        return 1;
+    };
+    io.print("https client checks ok\n");
+    return 0;
+};
+
+fn main() -> int {
+    const let code = run go();
+    return code;
+};

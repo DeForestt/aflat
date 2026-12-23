@@ -96,6 +96,9 @@ function compile_single {
         "System") aflat ./libraries/std/src/System.af -o ./libraries/std/System.s ;;
         "Memory") aflat ./libraries/std/src/Memory.af -o ./libraries/std/Memory.s ;;
         "Crypto") aflat ./libraries/std/src/Crypto.af -o ./libraries/std/Crypto.s ;;
+        "X509") aflat ./libraries/std/src/X509.af -o ./libraries/std/X509.s ;;
+        "TLS") aflat ./libraries/std/src/TLS.af -o ./libraries/std/TLS.s ;;
+        "HTTPS") aflat ./libraries/std/src/HTTPS.af -o ./libraries/std/HTTPS.s ;;
         "Result") 
             aflat ./libraries/std/src/Utils/Result.af -o ./libraries/std/Result.s
             mv ./libraries/std/Result.s ./libraries/std/Utils_Result.s ;;
@@ -157,7 +160,7 @@ function compile_single {
             echo "Unknown library: $1"
             echo "Available libraries:"
             echo "  concurrency, DateTime, files, io, math, std-cmp, std, Allocator"
-            echo "  strings, String, uni_string, ATest, HTTP, CLArgs, System, Memory, Crypto"
+            echo "  strings, String, uni_string, ATest, HTTP, CLArgs, System, Memory, Crypto, X509, TLS, HTTPS"
             echo "  Result, result, Functions, Observable, Map, Option, option"
             echo "  Properties, Object, Error, Defer, unordered_map, Error_Render"
             echo "  Socket, HTTP_Transport, HTTP_Endpoint, HTTP_Middleware, HTTP_Server, HTTP_Endpoints"
@@ -181,7 +184,7 @@ echo "Compiling standard libraries with up to $MAX_JOBS parallel jobs"
 # Compile core libraries in parallel
 for library in \
     concurrency DateTime files io math std-cmp std strings String uni_string \
-    ATest HTTP CLArgs System Memory Crypto; do
+    ATest HTTP CLArgs System Memory Crypto X509 TLS HTTPS; do
     queue_library "$library"
 done
 

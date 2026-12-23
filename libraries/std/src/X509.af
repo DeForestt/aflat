@@ -1,0 +1,1391 @@
+.needs <std>
+.needs <asm>
+import {accept, reject} from "Utils/result" under res;
+import Error from "Utils/Error";
+import vector from "Collections/Vector";
+import uni_string from "uni_string";
+import {rsa_pkcs1_verify, rsa_pss_verify, ecdsa_p256_verify, sha_256_digest, sha_384_digest, sha_512_digest} from "Crypto" under crypto;
+import {len, str_at} from "strings" under str;
+
+// ---------------------------------------------------------------------------
+// ASN.1 DER parsing and X.509 certificate verification.
+//
+// The DER layer is deliberately small: single-byte tags (everything in
+// a certificate fits that form), short and long form lengths, and
+// bounds-checked reads throughout — a malformed certificate is an
+// error, never a crash. On top of it, the certificate layer parses
+// the fields chain verification needs (names, validity, SPKI,
+// extensions), builds a path from a presented chain to a trusted
+// root from the system bundle, verifies every signature with the
+// Crypto module, and checks the leaf's DNS names against the target
+// hostname.
+//
+// Hash algorithm ids match Crypto's signature section: 1 = SHA-256,
+// 2 = SHA-384, 3 = SHA-512. Signature families: 1 = RSA PKCS#1 v1.5,
+// 2 = RSA-PSS, 3 = ECDSA. Key algorithms: 1 = RSA, 2 = EC P-256.
+// ---------------------------------------------------------------------------
+
+// One parsed TLV: offsets into the source buffer. All scalar fields,
+// so elements are cheap to create and copy.
+export shared class DerElement {
+    public i32 tag = 0;
+    public usize start = 0;
+    public usize content = 0;
+    public usize len = 0;
+
+    DerElement init() {
+        return my;
+    };
+
+    fn del() -> void {
+    };
+
+    fn endScope() -> void {
+        af_free(my);
+    };
+
+    fn total() -> usize {
+        return (my.content - my.start) + my.len;
+    };
+
+    fn end() -> usize {
+        return my.content + my.len;
+    };
+};
+
+fn der_fail(const adr message) -> result::<DerElement> {
+    return res.reject::<DerElement>(new Error(message));
+};
+
+// Parse the TLV starting at off. The whole element must fit in buf.
+export fn der_read(const vector::<byte> buf, const usize off) -> DerElement! {
+    if off + 2 > buf.count() {
+        return der_fail("DER element runs past the buffer");
+    };
+    const let el = DerElement();
+    el.tag = buf.get(off).unwrap() as wrap i32;
+    if (el.tag & 31) == 31 {
+        return der_fail("DER multi-byte tags are not supported");
+    };
+    const let first_len = buf.get(off + 1).unwrap() as wrap usize;
+    mutable usize header = 2;
+    mutable usize length = first_len;
+    if first_len >= 128 {
+        const let nbytes = first_len - 128;
+        if (nbytes == 0) | (nbytes > 4) {
+            return der_fail("DER length form is not supported");
+        };
+        if off + 2 + nbytes > buf.count() {
+            return der_fail("DER length runs past the buffer");
+        };
+        length = 0;
+        for mutable usize i = 0; i < nbytes; i = i + 1 {
+            const let b = buf.get(off + 2 + i).unwrap() as wrap usize;
+            length = length * 256;
+            length = length + b;
+        };
+        header = 2 + nbytes;
+    };
+    el.start = off;
+    el.content = off + header;
+    el.len = length;
+    if el.content + el.len > buf.count() {
+        return der_fail("DER content runs past the buffer");
+    };
+    return res.accept($el);
+};
+
+// Parse all children of a constructed element, in order.
+export fn der_children(const vector::<byte> buf, const DerElement el) -> vector::<DerElement>! {
+    const let out = vector::<DerElement>();
+    mutable usize pos = el.content;
+    const let limit = el.end();
+    while pos < limit {
+        const let child = der_read(buf, pos)!;
+        pos = pos + child.total();
+        out.push_back($child);
+    };
+    if pos != limit {
+        return res.reject::<vector::<DerElement>>(new Error("DER children overrun their parent"));
+    };
+    return res.accept($out);
+};
+
+// Copy of an element's content bytes.
+export fn der_bytes(const vector::<byte> buf, const DerElement el) -> local vector::<byte> {
+    const let out = vector::<byte>();
+    for mutable usize i = 0; i < el.len; i = i + 1 {
+        out.push_back(buf.get(el.content + i).unwrap());
+    };
+    return out;
+};
+
+// Copy of an element's full encoding (tag, length, content).
+export fn der_full_bytes(const vector::<byte> buf, const DerElement el) -> local vector::<byte> {
+    const let out = vector::<byte>();
+    const let total = el.total();
+    for mutable usize i = 0; i < total; i = i + 1 {
+        out.push_back(buf.get(el.start + i).unwrap());
+    };
+    return out;
+};
+
+// Content of an INTEGER as unsigned big-endian bytes: a single
+// leading zero byte (the sign guard) is stripped.
+export fn der_int_bytes(const vector::<byte> buf, const DerElement el) -> local vector::<byte> {
+    const let out = vector::<byte>();
+    mutable usize start = el.content;
+    mutable usize len = el.len;
+    if (len > 1) & (buf.get(start).unwrap() == 0) {
+        start = start + 1;
+        len = len - 1;
+    };
+    for mutable usize i = 0; i < len; i = i + 1 {
+        out.push_back(buf.get(start + i).unwrap());
+    };
+    return out;
+};
+
+// Content of a BIT STRING without its unused-bits count byte. The
+// count must be zero (true for signatures and public keys).
+export fn der_bit_string(const vector::<byte> buf, const DerElement el) -> vector::<byte>! {
+    if el.len < 1 {
+        return res.reject::<vector::<byte>>(new Error("DER bit string is empty"));
+    };
+    if buf.get(el.content).unwrap() != 0 {
+        return res.reject::<vector::<byte>>(new Error("DER bit string has unused bits set"));
+    };
+    const let out = vector::<byte>();
+    for mutable usize i = 1; i < el.len; i = i + 1 {
+        out.push_back(buf.get(el.content + i).unwrap());
+    };
+    return res.accept($out);
+};
+
+fn append_number(const uni_string out, const usize value) {
+    const let digits = uni_string("0123456789");
+    if value == 0 {
+        out.push_in_place('0');
+        return;
+    };
+    const let rev = uni_string("");
+    mutable usize v = value;
+    while v > 0 {
+        const let d = (v % 10) as wrap i32;
+        rev.push_in_place(digits.at(d));
+        v = v / 10;
+    };
+    mutable i32 j = rev.len() - 1;
+    while j >= 0 {
+        out.push_in_place(rev.at(j));
+        j = j - 1;
+    };
+};
+
+// Decode an OID's content bytes to dotted-string form.
+export fn der_oid(const vector::<byte> buf, const DerElement el) -> local uni_string {
+    const let out = uni_string("");
+    if el.len == 0 {
+        return out;
+    };
+    const let first = buf.get(el.content).unwrap() as wrap usize;
+    append_number(out, first / 40);
+    out.push_in_place('.');
+    append_number(out, first % 40);
+    mutable usize value = 0;
+    for mutable usize i = 1; i < el.len; i = i + 1 {
+        const let b = buf.get(el.content + i).unwrap() as wrap usize;
+        value = value * 128 + (b & 127);
+        if (b & 128) == 0 {
+            out.push_in_place('.');
+            append_number(out, value);
+            value = 0;
+        };
+    };
+    return out;
+};
+
+// Days from civil date (Howard Hinnant's algorithm), proleptic
+// Gregorian calendar.
+fn days_from_civil(mutable i64 y, const i64 m, const i64 d) -> i64 {
+    if m <= 2 {
+        y = y - 1;
+    };
+    mutable i64 era = y / 400;
+    if y < 0 {
+        era = (y - 399) / 400;
+    };
+    const let yoe = y - era * 400;
+    mutable i64 mp = m - 3;
+    if m <= 2 {
+        mp = m + 9;
+    };
+    const let mp_scaled = 153 * mp;
+    const let mp_shifted = mp_scaled + 2;
+    const let doy_part = mp_shifted / 5;
+    mutable let doy = doy_part + d;
+    doy = doy - 1;
+    const let yoe_days = yoe * 365;
+    const let leap4 = yoe / 4;
+    const let leap100 = yoe / 100;
+    mutable let doe = yoe_days + leap4;
+    doe = doe - leap100;
+    doe = doe + doy;
+    const let era_days = era * 146097;
+    mutable let total = era_days + doe;
+    total = total - 719468;
+    return total;
+};
+
+fn time_digits(const vector::<byte> buf, const usize start, const i32 count) -> i64 {
+    mutable i64 value = 0;
+    for mutable i32 i = 0; i < count; i = i + 1 {
+        const let b = buf.get(start + i as wrap usize).unwrap() as wrap i64;
+        value = value * 10 + (b - 48);
+    };
+    return value;
+};
+
+// Parse a UTCTime (tag 0x17) or GeneralizedTime (tag 0x18) element to
+// seconds since the Unix epoch. Only the Zulu form is accepted, as
+// DER requires for certificates.
+export fn der_time(const vector::<byte> buf, const DerElement el) -> i64! {
+    const let len = el.len;
+    if len < 11 {
+        return res.reject::<i64>(new Error("DER time is too short"));
+    };
+    if buf.get(el.content + len - 1).unwrap() != 90 {
+        return res.reject::<i64>(new Error("DER time is not in Zulu form"));
+    };
+    mutable usize pos = el.content;
+    mutable i64 year = 0;
+    if el.tag == 23 {
+        const let yy = time_digits(buf, pos, 2);
+        if yy >= 50 {
+            year = 1900 + yy;
+        } else {
+            year = 2000 + yy;
+        };
+        pos = pos + 2;
+    } else if el.tag == 24 {
+        year = time_digits(buf, pos, 4);
+        pos = pos + 4;
+    } else {
+        return res.reject::<i64>(new Error("DER element is not a time"));
+    };
+    const let month = time_digits(buf, pos, 2);
+    const let day = time_digits(buf, pos + 2, 2);
+    const let hour = time_digits(buf, pos + 4, 2);
+    const let minute = time_digits(buf, pos + 6, 2);
+    mutable i64 second = 0;
+    const let used = (pos - el.content) + 8;
+    if len - 1 > used {
+        second = time_digits(buf, pos + 8, 2);
+    };
+    const let days = days_from_civil(year, month, day);
+    // One product per statement: additive expressions carrying
+    // several products are a known mis-staging hazard in this
+    // compiler (observed in the Dec 2026 TLS work).
+    const let day_seconds = days * 86400;
+    const let hour_seconds = hour * 3600;
+    const let minute_seconds = minute * 60;
+    mutable let total = day_seconds + hour_seconds;
+    total = total + minute_seconds;
+    total = total + second;
+    return res.accept(total);
+};
+
+// Wall-clock seconds since the Unix epoch (CLOCK_REALTIME).
+export fn x509_now() -> i64 {
+    long[2] value;
+    if sys_clock_gettime(0, value) < 0 {
+        return -1;
+    };
+    const long secs = value[0];
+    return secs as wrap i64;
+};
+
+fn hash_bytes_for_id(const i32 id, const vector::<byte> input) -> local vector::<byte> {
+    if id == 2 {
+        return crypto.sha_384_digest(input);
+    };
+    if id == 3 {
+        return crypto.sha_512_digest(input);
+    };
+    return crypto.sha_256_digest(input);
+};
+
+fn oid_is(const vector::<byte> buf, const DerElement el, const adr dotted) -> bool {
+    const let oid = der_oid(buf, el);
+    const let want = uni_string(dotted);
+    return oid.equals(want);
+};
+
+// Signature family for an AlgorithmIdentifier OID: 1 = RSA
+// PKCS#1 v1.5, 2 = RSA-PSS, 3 = ECDSA, 0 = unsupported (MD5/SHA-1
+// era algorithms, or curves other than P-256).
+fn sig_family_for_oid(const uni_string oid) -> i32 {
+    if oid.equals(uni_string("1.2.840.113549.1.1.11")) {
+        return 1;
+    };
+    if oid.equals(uni_string("1.2.840.113549.1.1.12")) {
+        return 1;
+    };
+    if oid.equals(uni_string("1.2.840.113549.1.1.13")) {
+        return 1;
+    };
+    if oid.equals(uni_string("1.2.840.113549.1.1.10")) {
+        return 2;
+    };
+    if oid.equals(uni_string("1.2.840.10045.4.3.2")) {
+        return 3;
+    };
+    if oid.equals(uni_string("1.2.840.10045.4.3.3")) {
+        return 3;
+    };
+    if oid.equals(uni_string("1.2.840.10045.4.3.4")) {
+        return 3;
+    };
+    return 0;
+};
+
+// Hash id for a signature OID whose family is 1 or 3 (PSS carries
+// its hash in its parameters instead). 0 when not applicable.
+fn sig_hash_for_oid(const uni_string oid) -> i32 {
+    if oid.equals(uni_string("1.2.840.113549.1.1.11")) {
+        return 1;
+    };
+    if oid.equals(uni_string("1.2.840.113549.1.1.12")) {
+        return 2;
+    };
+    if oid.equals(uni_string("1.2.840.113549.1.1.13")) {
+        return 3;
+    };
+    if oid.equals(uni_string("1.2.840.10045.4.3.2")) {
+        return 1;
+    };
+    if oid.equals(uni_string("1.2.840.10045.4.3.3")) {
+        return 2;
+    };
+    if oid.equals(uni_string("1.2.840.10045.4.3.4")) {
+        return 3;
+    };
+    return 0;
+};
+
+// Hash OID used inside RSA-PSS parameters -> Crypto hash id, 0 if
+// unsupported.
+fn pss_hash_for_oid(const uni_string oid) -> i32 {
+    if oid.equals(uni_string("2.16.840.1.101.3.4.2.1")) {
+        return 1;
+    };
+    if oid.equals(uni_string("2.16.840.1.101.3.4.2.2")) {
+        return 2;
+    };
+    if oid.equals(uni_string("2.16.840.1.101.3.4.2.3")) {
+        return 3;
+    };
+    return 0;
+};
+
+// ---------------------------------------------------------------------------
+// Certificates.
+// ---------------------------------------------------------------------------
+
+// Key usage bit positions, in DER order (bit 0 is the first/most
+// significant bit of the first content byte).
+fn ku_digital_signature() -> i32 { return 1; };
+fn ku_key_cert_sign() -> i32 { return 32; };
+
+export shared class Certificate {
+    public vector::<byte> raw = new vector::<byte>();
+    public vector::<byte> tbs = new vector::<byte>();
+    public vector::<byte> issuer = new vector::<byte>();
+    public vector::<byte> subject = new vector::<byte>();
+    public i64 not_before = 0;
+    public i64 not_after = 0;
+    public i32 sig_family = 0;
+    public i32 sig_hash = 0;
+    public i32 pss_salt_len = -1;
+    public i32 pss_mgf_hash = 0;
+    public vector::<byte> sig = new vector::<byte>();
+    public i32 spki_alg = 0;
+    public vector::<byte> spki_mod = new vector::<byte>();
+    public vector::<byte> spki_exp = new vector::<byte>();
+    public vector::<byte> spki_point = new vector::<byte>();
+    public vector::<uni_string> san_dns = new vector::<uni_string>();
+    public bool has_bc = false;
+    public bool is_ca = false;
+    public i32 path_len = -1;
+    public bool has_ku = false;
+    public i32 key_usage = 0;
+    public bool has_eku = false;
+    public bool eku_server_auth = false;
+
+    Certificate init() {
+        return my;
+    };
+
+    fn add_san(const uni_string name) -> void {
+        const let owned = name.copy();
+        my.san_dns.push_back($owned);
+    };
+
+    fn del() -> void {
+        if my.raw != NULL { delete my.raw; };
+        if my.tbs != NULL { delete my.tbs; };
+        if my.issuer != NULL { delete my.issuer; };
+        if my.subject != NULL { delete my.subject; };
+        if my.sig != NULL { delete my.sig; };
+        if my.spki_mod != NULL { delete my.spki_mod; };
+        if my.spki_exp != NULL { delete my.spki_exp; };
+        if my.spki_point != NULL { delete my.spki_point; };
+        if my.san_dns != NULL { delete my.san_dns; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
+};
+
+// Fill an existing vector with a copy of src's bytes. Used to
+// populate Certificate fields in place: selling a `local` return
+// value into a class field leaves the field corrupted (observed
+// Dec 2026: fields read back as garbage, intermittent crashes), so
+// fields are only ever mutated, never assigned.
+fn bytes_fill(const vector::<byte> dst, const vector::<byte> src) {
+    const let n = src.count();
+    for mutable usize i = 0; i < n; i = i + 1 {
+        dst.push_back(src.get(i).unwrap());
+    };
+};
+
+fn der_full_bytes_into(const vector::<byte> buf, const DerElement el, const vector::<byte> out) {
+    const let total = el.total();
+    for mutable usize i = 0; i < total; i = i + 1 {
+        out.push_back(buf.get(el.start + i).unwrap());
+    };
+};
+
+fn der_int_bytes_into(const vector::<byte> buf, const DerElement el, const vector::<byte> out) {
+    const let content = der_bytes(buf, el);
+    mutable usize skip = 0;
+    const let n = content.count();
+    while (skip + 1 < n) & (content.get(skip).unwrap() == 0) {
+        skip = skip + 1;
+    };
+    for mutable usize i = skip; i < n; i = i + 1 {
+        out.push_back(content.get(i).unwrap());
+    };
+};
+
+fn bytes_equal(const vector::<byte> a, const vector::<byte> b) -> bool {
+    if a.count() != b.count() {
+        return false;
+    };
+    for mutable usize i = 0; i < a.count(); i = i + 1 {
+        if a.get(i).unwrap() != b.get(i).unwrap() {
+            return false;
+        };
+    };
+    return true;
+};
+
+fn bytes_to_string(const vector::<byte> bytes) -> local uni_string {
+    const let out = uni_string("");
+    for mutable usize i = 0; i < bytes.count(); i = i + 1 {
+        const let b = bytes.get(i).unwrap() as wrap char;
+        out.push_in_place(b);
+    };
+    return out;
+};
+
+// Parse the parameters of an RSA-PSS AlgorithmIdentifier into the
+// certificate's sig_hash / pss_mgf_hash / pss_salt_len. Defaults per
+// RFC 8017 (SHA-1, MGF1-SHA-1, salt 20) apply to absent fields; a
+// SHA-1 result leaves sig_hash at 0, which verification rejects.
+fn parse_pss_params(const vector::<byte> der, const DerElement params, const Certificate cert) {
+    cert.pss_salt_len = 20;
+    cert.pss_mgf_hash = 0;
+    if params.tag != 48 {
+        return;
+    };
+    const let fields = der_children(der, params);
+    if fields.isErr() {
+        return;
+    };
+    const let list = fields.unwrap();
+    for mutable usize i = 0; i < list.count(); i = i + 1 {
+        const let field = list.get(i).unwrap();
+        const let inner = der_children(der, field);
+        if inner.isErr() {
+            continue;
+        };
+        const let parts = inner.unwrap();
+        if parts.count() == 0 {
+            continue;
+        };
+        if field.tag == 160 {
+            // [0] hash algorithm: SEQ { OID, ... }
+            const let alg = parts.get(0).unwrap();
+            if alg.tag == 48 {
+                const let alg_parts = der_children(der, alg).unwrap();
+                if alg_parts.count() > 0 {
+                    const let oid = der_oid(der, alg_parts.get(0).unwrap());
+                    cert.sig_hash = pss_hash_for_oid(oid);
+                };
+            };
+        } else if field.tag == 161 {
+            // [1] mask generation: SEQ { OID mgf1, SEQ { OID hash } }
+            const let alg = parts.get(0).unwrap();
+            if alg.tag == 48 {
+                const let alg_parts = der_children(der, alg).unwrap();
+                if alg_parts.count() > 1 {
+                    const let mgf_params = alg_parts.get(1).unwrap();
+                    if mgf_params.tag == 48 {
+                        const let hash_parts = der_children(der, mgf_params).unwrap();
+                        if hash_parts.count() > 0 {
+                            const let oid = der_oid(der, hash_parts.get(0).unwrap());
+                            cert.pss_mgf_hash = pss_hash_for_oid(oid);
+                        };
+                    };
+                };
+            };
+        } else if field.tag == 162 {
+            // [2] salt length: INTEGER
+            const let value = parts.get(0).unwrap();
+            if value.tag == 2 {
+                const let bytes = der_int_bytes(der, value);
+                mutable i32 salt = 0;
+                for mutable usize j = 0; j < bytes.count(); j = j + 1 {
+                    const let b = bytes.get(j).unwrap() as wrap i32;
+                    salt = salt * 256;
+        salt = salt + b;
+                };
+                cert.pss_salt_len = salt;
+            };
+        };
+    };
+    if cert.pss_mgf_hash == 0 {
+        cert.pss_mgf_hash = cert.sig_hash;
+    };
+};
+
+// Parse one extension's value (the OCTET STRING's content bytes).
+fn parse_extension(const vector::<byte> der, const DerElement value_el, const uni_string oid, const Certificate cert) {
+    const let value = der_bytes(der, value_el);
+    if oid.equals(uni_string("2.5.29.17")) {
+        // SubjectAltName: SEQ of GeneralName; dNSName is [2] IA5String.
+        const let top = der_read(value, 0);
+        if top.isErr() {
+            return;
+        };
+        const let names = der_children(value, top.unwrap());
+        if names.isErr() {
+            return;
+        };
+        const let list = names.unwrap();
+        for mutable usize i = 0; i < list.count(); i = i + 1 {
+            const let name = list.get(i).unwrap();
+            if name.tag == 130 {
+                const let bytes = der_bytes(value, name);
+                const let text = bytes_to_string(bytes);
+                cert.add_san(text);
+            };
+        };
+        return;
+    };
+    if oid.equals(uni_string("2.5.29.19")) {
+        // BasicConstraints: SEQ { BOOLEAN cA DEFAULT FALSE, INT pathLen OPTIONAL }
+        cert.has_bc = true;
+        const let top = der_read(value, 0);
+        if top.isErr() {
+            return;
+        };
+        const let parts = der_children(value, top.unwrap());
+        if parts.isErr() {
+            return;
+        };
+        const let list = parts.unwrap();
+        for mutable usize i = 0; i < list.count(); i = i + 1 {
+            const let part = list.get(i).unwrap();
+            if part.tag == 1 {
+                const let bytes = der_bytes(value, part);
+                if bytes.count() > 0 {
+                    cert.is_ca = bytes.get(0).unwrap() != 0;
+                };
+            } else if part.tag == 2 {
+                const let bytes = der_int_bytes(value, part);
+                mutable i32 v = 0;
+                for mutable usize j = 0; j < bytes.count(); j = j + 1 {
+                    const let b = bytes.get(j).unwrap() as wrap i32;
+                    v = v * 256;
+        v = v + b;
+                };
+                cert.path_len = v;
+            };
+        };
+        return;
+    };
+    if oid.equals(uni_string("2.5.29.15")) {
+        // KeyUsage: BIT STRING, bits numbered MSB-first.
+        cert.has_ku = true;
+        if value.count() < 2 {
+            return;
+        };
+        const let top = der_read(value, 0);
+        if top.isErr() {
+            return;
+        };
+        const let el = top.unwrap();
+        const let content = der_bytes(value, el);
+        if content.count() < 2 {
+            return;
+        };
+        mutable i32 mask = 0;
+        mutable i32 bit_value = 1;
+        for mutable usize bit = 0; bit < 8; bit = bit + 1 {
+            const let bit_byte = bit / 8;
+            const let byte_index = 1 + bit_byte;
+            if byte_index < content.count() {
+                const let b = content.get(byte_index).unwrap() as wrap i32;
+                const let shift = 7 - (bit % 8) as wrap i32;
+                if ((b >> shift) & 1) == 1 {
+                    mask = mask | bit_value;
+                };
+            };
+            bit_value = bit_value * 2;
+        };
+        cert.key_usage = mask;
+        return;
+    };
+    if oid.equals(uni_string("2.5.29.37")) {
+        // ExtKeyUsage: SEQ of OIDs.
+        cert.has_eku = true;
+        const let top = der_read(value, 0);
+        if top.isErr() {
+            return;
+        };
+        const let uses = der_children(value, top.unwrap());
+        if uses.isErr() {
+            return;
+        };
+        const let list = uses.unwrap();
+        for mutable usize i = 0; i < list.count(); i = i + 1 {
+            const let part = list.get(i).unwrap();
+            if part.tag == 6 {
+                if oid_is(value, part, "1.3.6.1.5.5.7.3.1") {
+                    cert.eku_server_auth = true;
+                };
+            };
+        };
+        return;
+    };
+};
+
+// Parse a DER-encoded certificate.
+export fn x509_parse(const vector::<byte> der) -> Certificate! {
+    const let cert = new Certificate();
+    const let top = der_read(der, 0);
+    if top.isErr() {
+        return res.reject::<Certificate>(new Error("certificate is not a DER sequence"));
+    };
+    const let top_el = top.unwrap();
+    der_full_bytes_into(der, top_el, cert.raw);
+    if top_el.tag != 48 {
+        return res.reject::<Certificate>(new Error("certificate is not a DER sequence"));
+    };
+    const let parts = der_children(der, top_el);
+    if parts.isErr() {
+        return res.reject::<Certificate>(new Error("certificate parts do not parse"));
+    };
+    const let list = parts.unwrap();
+    if list.count() != 3 {
+        return res.reject::<Certificate>(new Error("certificate does not have three parts"));
+    };
+    const let tbs_el = list.get(0).unwrap();
+    der_full_bytes_into(der, tbs_el, cert.tbs);
+    // Outer signature algorithm.
+    const let alg_el = list.get(1).unwrap();
+    const let alg_parts = der_children(der, alg_el);
+    if alg_parts.isErr() {
+        return res.reject::<Certificate>(new Error("signature algorithm does not parse"));
+    };
+    const let alg_list = alg_parts.unwrap();
+    if alg_list.count() == 0 {
+        return res.reject::<Certificate>(new Error("signature algorithm is missing"));
+    };
+    const let sig_oid = der_oid(der, alg_list.get(0).unwrap());
+    cert.sig_family = sig_family_for_oid(sig_oid);
+    cert.sig_hash = sig_hash_for_oid(sig_oid);
+    if cert.sig_family == 2 {
+        if alg_list.count() > 1 {
+            parse_pss_params(der, alg_list.get(1).unwrap(), cert);
+        } else {
+            cert.sig_hash = 0;
+        };
+    };
+    const let sig_bits = der_bit_string(der, list.get(2).unwrap());
+    if sig_bits.isErr() {
+        return res.reject::<Certificate>(new Error("signature bit string does not parse"));
+    };
+    const let sig_loan = sig_bits.unwrap();
+    bytes_fill(cert.sig, sig_loan);
+    // TBSCertificate fields.
+    const let tbs_parts = der_children(der, tbs_el);
+    if tbs_parts.isErr() {
+        return res.reject::<Certificate>(new Error("TBSCertificate does not parse"));
+    };
+    const let tbs = tbs_parts.unwrap();
+    mutable usize idx = 0;
+    if tbs.count() == 0 {
+        return res.reject::<Certificate>(new Error("TBSCertificate is empty"));
+    };
+    if tbs.get(0).unwrap().tag == 160 {
+        idx = 1; // [0] version
+    };
+    // serial (idx), signature (idx+1): skipped positions.
+    if idx + 5 >= tbs.count() {
+        return res.reject::<Certificate>(new Error("TBSCertificate is truncated"));
+    };
+    der_full_bytes_into(der, tbs.get(idx + 2).unwrap(), cert.issuer);
+    const let validity = der_children(der, tbs.get(idx + 3).unwrap());
+    if validity.isErr() {
+        return res.reject::<Certificate>(new Error("validity does not parse"));
+    };
+    const let times = validity.unwrap();
+    if times.count() != 2 {
+        return res.reject::<Certificate>(new Error("validity does not hold two times"));
+    };
+    const let nb = der_time(der, times.get(0).unwrap());
+    if nb.isErr() {
+        return res.reject::<Certificate>(new Error("notBefore does not parse"));
+    };
+    cert.not_before = nb.unwrap();
+    const let na = der_time(der, times.get(1).unwrap());
+    if na.isErr() {
+        return res.reject::<Certificate>(new Error("notAfter does not parse"));
+    };
+    cert.not_after = na.unwrap();
+    der_full_bytes_into(der, tbs.get(idx + 4).unwrap(), cert.subject);
+    // SubjectPublicKeyInfo at idx + 5.
+    const let spki_el = tbs.get(idx + 5).unwrap();
+    const let spki_parts = der_children(der, spki_el);
+    if spki_parts.isErr() {
+        return res.reject::<Certificate>(new Error("SubjectPublicKeyInfo does not parse"));
+    };
+    const let spki = spki_parts.unwrap();
+    if spki.count() != 2 {
+        return res.reject::<Certificate>(new Error("SubjectPublicKeyInfo is malformed"));
+    };
+    const let key_alg = der_children(der, spki.get(0).unwrap());
+    if key_alg.isErr() {
+        return res.reject::<Certificate>(new Error("key algorithm does not parse"));
+    };
+    const let key_alg_list = key_alg.unwrap();
+    if key_alg_list.count() == 0 {
+        return res.reject::<Certificate>(new Error("key algorithm is missing"));
+    };
+    const let key_oid = der_oid(der, key_alg_list.get(0).unwrap());
+    const let key_bits = der_bit_string(der, spki.get(1).unwrap());
+    if key_bits.isErr() {
+        return res.reject::<Certificate>(new Error("key bit string does not parse"));
+    };
+    const let key_bytes = key_bits.unwrap();
+    if key_oid.equals(uni_string("1.2.840.113549.1.1.1")) {
+        cert.spki_alg = 1;
+        const let rsa_seq = der_read(key_bytes, 0);
+        if rsa_seq.isErr() {
+            return res.reject::<Certificate>(new Error("RSA public key does not parse"));
+        };
+        const let rsa_parts = der_children(key_bytes, rsa_seq.unwrap());
+        if rsa_parts.isErr() {
+            return res.reject::<Certificate>(new Error("RSA public key does not parse"));
+        };
+        const let rsa = rsa_parts.unwrap();
+        if rsa.count() != 2 {
+            return res.reject::<Certificate>(new Error("RSA public key is malformed"));
+        };
+        der_int_bytes_into(key_bytes, rsa.get(0).unwrap(), cert.spki_mod);
+        der_int_bytes_into(key_bytes, rsa.get(1).unwrap(), cert.spki_exp);
+    } else if key_oid.equals(uni_string("1.2.840.10045.2.1")) {
+        if key_alg_list.count() > 1 {
+            const let curve_oid = der_oid(der, key_alg_list.get(1).unwrap());
+            if curve_oid.equals(uni_string("1.2.840.10045.3.1.7")) {
+                cert.spki_alg = 2;
+                bytes_fill(cert.spki_point, key_bytes);
+            };
+        };
+    };
+    // Remaining fields: optional unique ids, then [3] extensions.
+    mutable usize rest = idx + 6;
+    while rest < tbs.count() {
+        const let el = tbs.get(rest).unwrap();
+        if el.tag == 163 {
+            const let wrapped = der_children(der, el);
+            if wrapped.isErr() {
+                return res.reject::<Certificate>(new Error("extensions do not parse"));
+            };
+            const let wrapped_list = wrapped.unwrap();
+            if wrapped_list.count() > 0 {
+                const let exts = der_children(der, wrapped_list.get(0).unwrap());
+                if exts.isErr() {
+                    return res.reject::<Certificate>(new Error("extensions do not parse"));
+                };
+                const let ext_list = exts.unwrap();
+                for mutable usize i = 0; i < ext_list.count(); i = i + 1 {
+                    const let ext_parts = der_children(der, ext_list.get(i).unwrap());
+                    if ext_parts.isErr() {
+                        continue;
+                    };
+                    const let ext = ext_parts.unwrap();
+                    if ext.count() < 2 {
+                        continue;
+                    };
+                    const let ext_oid = der_oid(der, ext.get(0).unwrap());
+                    const let value_el = ext.get(ext.count() - 1).unwrap();
+                    if value_el.tag == 4 {
+                        parse_extension(der, value_el, ext_oid, cert);
+                    };
+                };
+            };
+        };
+        rest = rest + 1;
+    };
+    return res.accept($cert);
+};
+
+// Verify cert's signature using issuer's public key.
+fn sig_verify_key(const i32 spki_alg, const vector::<byte> spki_mod, const vector::<byte> spki_exp, const vector::<byte> spki_point, const i32 family, const i32 hash_id, const i32 pss_salt_len, const i32 pss_mgf_hash, const vector::<byte> digest, const vector::<byte> sig) -> bool {
+    if family == 1 {
+        if spki_alg != 1 {
+            return false;
+        };
+        return crypto.rsa_pkcs1_verify(spki_mod, spki_exp, hash_id, digest, sig);
+    };
+    if family == 2 {
+        if spki_alg != 1 {
+            return false;
+        };
+        return crypto.rsa_pss_verify(spki_mod, spki_exp, hash_id, pss_mgf_hash, pss_salt_len, digest, sig);
+    };
+    if family == 3 {
+        if spki_alg != 2 {
+            return false;
+        };
+        // ECDSA signature value is a DER SEQUENCE of two INTEGERs.
+        const let top = der_read(sig, 0);
+        if top.isErr() {
+            return false;
+        };
+        const let parts = der_children(sig, top.unwrap());
+        if parts.isErr() {
+            return false;
+        };
+        const let list = parts.unwrap();
+        if list.count() != 2 {
+            return false;
+        };
+        const let r = der_int_bytes(sig, list.get(0).unwrap());
+        const let s = der_int_bytes(sig, list.get(1).unwrap());
+        return crypto.ecdsa_p256_verify(spki_point, digest, r, s);
+    };
+    return false;
+};
+
+fn sig_verify(const Certificate key, const i32 family, const i32 hash_id, const i32 pss_salt_len, const i32 pss_mgf_hash, const vector::<byte> digest, const vector::<byte> sig) -> bool {
+    return sig_verify_key(key.spki_alg, key.spki_mod, key.spki_exp, key.spki_point, family, hash_id, pss_salt_len, pss_mgf_hash, digest, sig);
+};
+
+fn verify_signed_by(const Certificate cert, const Certificate issuer) -> bool {
+    if cert.sig_hash == 0 {
+        return false;
+    };
+    const let digest = hash_bytes_for_id(cert.sig_hash, cert.tbs);
+    return sig_verify(issuer, cert.sig_family, cert.sig_hash, cert.pss_salt_len, cert.pss_mgf_hash, digest, cert.sig);
+};
+
+// Verify a signature over an arbitrary message with a certificate's
+// public key. family/hash_id use the module's ids (1 = RSA PKCS#1
+// v1.5, 2 = RSA-PSS, 3 = ECDSA; 1/2/3 = SHA-256/384/512). The
+// message is hashed here. Exported for the TLS module, which needs
+// exactly this for CertificateVerify.
+export fn x509_verify_signature(const Certificate key, const vector::<byte> message, const vector::<byte> sig, const i32 family, const i32 hash_id, const i32 pss_salt_len, const i32 pss_mgf_hash) -> bool {
+    if hash_id == 0 {
+        return false;
+    };
+    const let digest = hash_bytes_for_id(hash_id, message);
+    return sig_verify(key, family, hash_id, pss_salt_len, pss_mgf_hash, digest, sig);
+};
+
+// The same verification with the public key given as raw SPKI
+// material instead of a Certificate, for callers that hold only
+// copied key bytes (the TLS handshake, which must not hold
+// Certificate objects across its async frame — see TLS.af).
+export fn x509_verify_signature_raw(const i32 spki_alg, const vector::<byte> spki_mod, const vector::<byte> spki_exp, const vector::<byte> spki_point, const vector::<byte> message, const vector::<byte> sig, const i32 family, const i32 hash_id, const i32 pss_salt_len, const i32 pss_mgf_hash) -> bool {
+    if hash_id == 0 {
+        return false;
+    };
+    const let digest = hash_bytes_for_id(hash_id, message);
+    return sig_verify_key(spki_alg, spki_mod, spki_exp, spki_point, family, hash_id, pss_salt_len, pss_mgf_hash, digest, sig);
+};
+
+fn lower_copy(const uni_string s) -> local uni_string {
+    const let out = uni_string("");
+    for mutable i32 i = 0; i < s.len(); i = i + 1 {
+        mutable i32 code = 0 + s.at(i);
+        if (code >= 65) & (code <= 90) {
+            code = code + 32;
+        };
+        out.push_in_place(code as wrap char);
+    };
+    return out;
+};
+
+// RFC 6125 DNS name matching: exact, or a single left-most wildcard
+// label ("*.example.com" matches "www.example.com" only).
+fn dns_name_matches(const uni_string pattern, const uni_string host) -> bool {
+    const let p = lower_copy(pattern);
+    const let h = lower_copy(host);
+    if p.len() >= 2 {
+        if (p.at(0) == '*') & (p.at(1) == '.') {
+            const let suffix = p.subString(1, p.len());
+            if h.len() <= suffix.len() {
+                return false;
+            };
+            const let tail = h.subString(h.len() - suffix.len(), h.len());
+            if !tail.equals(suffix) {
+                return false;
+            };
+            const let head = h.subString(0, h.len() - suffix.len());
+            if head.len() == 0 {
+                return false;
+            };
+            return head.indexOf('.') == -1;
+        };
+    };
+    return p.equals(h);
+};
+
+fn chain_fail(const adr message) -> result::<bool> {
+    return res.reject::<bool>(new Error(message));
+};
+
+fn check_validity(const Certificate cert, const i64 now) -> bool {
+    if now < cert.not_before {
+        return false;
+    };
+    if now > cert.not_after {
+        return false;
+    };
+    return true;
+};
+
+// Build and verify a path from chain (leaf first, as TLS presents
+// it) to a root in roots, checking signatures, CA constraints, key
+// usages, validity windows at `now`, and the leaf's DNS names
+// against hostname. Success is accept(true); every failure rejects
+// with the reason.
+fn verify_chain_impl(const vector::<Certificate> chain, const vector::<Certificate> roots, const uni_string hostname, const i64 now, const bool check_host) -> bool! {
+    if chain.count() == 0 {
+        return chain_fail("the presented chain is empty");
+    };
+    const let leaf = chain.get(0).unwrap();
+    if leaf.has_eku & !leaf.eku_server_auth {
+        return chain_fail("the leaf certificate is not issued for server authentication");
+    };
+    if leaf.has_ku & ((leaf.key_usage & ku_digital_signature()) == 0) {
+        return chain_fail("the leaf certificate cannot sign (key usage)");
+    };
+    if check_host {
+        mutable bool named = false;
+        for mutable usize i = 0; i < leaf.san_dns.count(); i = i + 1 {
+            const let name = leaf.san_dns.get(i).unwrap();
+            if dns_name_matches(name, hostname) {
+                named = true;
+            };
+        };
+        if !named {
+            return chain_fail("the leaf certificate does not name this host");
+        };
+    };
+    mutable let current = leaf;
+    mutable usize current_pos = 0;
+    mutable i32 ca_below = 0;
+    mutable i32 hops = 0;
+    while true {
+        if !check_validity(current, now) {
+            return chain_fail("a certificate in the chain is expired or not yet valid");
+        };
+        // Find the issuer: the rest of the presented chain first,
+        // then the trust store.
+        mutable let issuer = current;
+        mutable bool found = false;
+        mutable bool from_roots = false;
+        mutable usize issuer_pos = current_pos;
+        mutable usize scan = current_pos + 1;
+        while scan < chain.count() {
+            const let cand = chain.get(scan).unwrap();
+            if bytes_equal(cand.subject, current.issuer) {
+                issuer = cand;
+                issuer_pos = scan;
+                found = true;
+                break;
+            };
+            scan = scan + 1;
+        };
+        if !found {
+            for mutable usize i = 0; i < roots.count(); i = i + 1 {
+                const let cand = roots.get(i).unwrap();
+                if bytes_equal(cand.subject, current.issuer) {
+                    issuer = cand;
+                    found = true;
+                    from_roots = true;
+                    break;
+                };
+            };
+        };
+        if !found {
+            return chain_fail("no path from the presented chain to a trusted root");
+        };
+        if !issuer.has_bc | !issuer.is_ca {
+            return chain_fail("an issuer in the chain is not a certificate authority");
+        };
+        if issuer.has_ku & ((issuer.key_usage & ku_key_cert_sign()) == 0) {
+            return chain_fail("an issuer in the chain cannot sign certificates (key usage)");
+        };
+        if issuer.path_len >= 0 {
+            if ca_below > issuer.path_len {
+                return chain_fail("the chain exceeds an issuer's path length constraint");
+            };
+        };
+        if !check_validity(issuer, now) {
+            return chain_fail("an issuer in the chain is expired or not yet valid");
+        };
+        if !verify_signed_by(current, issuer) {
+            return chain_fail("a signature in the chain does not verify");
+        };
+        if from_roots {
+            return res.accept(true);
+        };
+        current = issuer;
+        current_pos = issuer_pos;
+        ca_below = ca_below + 1;
+        hops = hops + 1;
+        if hops > 10 {
+            return chain_fail("the chain is too long");
+        };
+    };
+};
+
+// ---------------------------------------------------------------------------
+// PEM bundles.
+// ---------------------------------------------------------------------------
+
+fn b64_value(const i32 code) -> i32 {
+    if (code >= 65) & (code <= 90) {
+        return code - 65;
+    };
+    if (code >= 97) & (code <= 122) {
+        return code - 97 + 26;
+    };
+    if (code >= 48) & (code <= 57) {
+        return code - 48 + 52;
+    };
+    if code == 43 {
+        return 62;
+    };
+    if code == 47 {
+        return 63;
+    };
+    if code == 61 {
+        return -2;
+    };
+    return -1;
+};
+
+// Decode base64, ignoring whitespace and other non-alphabet bytes.
+export fn base64_decode(const vector::<byte> input) -> local vector::<byte> {
+    const let out = vector::<byte>();
+    mutable i32 acc = 0;
+    mutable i32 nbits = 0;
+    for mutable usize i = 0; i < input.count(); i = i + 1 {
+        const let code = input.get(i).unwrap() as wrap i32;
+        const let v = b64_value(code);
+        if v == -2 {
+            break;
+        };
+        if v < 0 {
+            continue;
+        };
+        acc = (acc << 6) | v;
+        nbits = nbits + 6;
+        if nbits >= 8 {
+            nbits = nbits - 8;
+            const let byte_out = (acc >> nbits) & 255;
+            out.push_back(byte_out as wrap byte);
+        };
+    };
+    return out;
+};
+
+fn find_marker(const vector::<byte> data, const adr marker, const usize from) -> usize {
+    const let mlen = str.len(marker) as wrap usize;
+    const let n = data.count();
+    if (mlen == 0) | (n < mlen) {
+        return -1 as wrap usize;
+    };
+    mutable usize i = from;
+    while i + mlen <= n {
+        mutable bool matched = true;
+        for mutable usize j = 0; j < mlen; j = j + 1 {
+            const let dc = data.get(i + j).unwrap() as wrap i32;
+            const let mc = 0 + str.str_at(marker, j as wrap i32);
+            if dc != mc {
+                matched = false;
+                break;
+            };
+        };
+        if matched {
+            return i;
+        };
+        i = i + 1;
+    };
+    return -1 as wrap usize;
+};
+
+fn read_file_bytes(const adr path) -> vector::<byte>! {
+    const let fd = sys_open(path, 0, 0);
+    if fd < 0 {
+        return res.reject::<vector::<byte>>(new Error("cannot open the CA bundle"));
+    };
+    const let out = vector::<byte>();
+    const let buffer = af_malloc(65536);
+    if buffer == NULL {
+        sys_close(fd);
+        return res.reject::<vector::<byte>>(new Error("cannot allocate a bundle read buffer"));
+    };
+    mutable bool failed = false;
+    while true {
+        const let got = sys_read(fd, buffer, 65536);
+        if got == -4 {
+            continue;
+        };
+        if got < 0 {
+            failed = true;
+            break;
+        };
+        if got == 0 {
+            break;
+        };
+        for mutable i32 i = 0; i < got; i = i + 1 {
+            const let cursor = buffer + i;
+            const let value = cursor as byte;
+            out.push_back(value);
+        };
+    };
+    af_free(buffer);
+    sys_close(fd);
+    if failed {
+        return res.reject::<vector::<byte>>(new Error("cannot read the CA bundle"));
+    };
+    return res.accept($out);
+};
+
+// Load a PEM CA bundle (the system bundle by default) into parsed
+// certificates. Individual unparseable entries are skipped; loading
+// fails only when the file cannot be read or yields no certificates.
+export fn x509_load_bundle(const adr path) -> vector::<Certificate>! {
+    const let data = read_file_bytes(path)!;
+    const let roots = vector::<Certificate>();
+    const let begin_marker = "-----BEGIN CERTIFICATE-----";
+    const let end_marker = "-----END CERTIFICATE-----";
+    mutable usize pos = 0;
+    while true {
+        const let begin = find_marker(data, begin_marker, pos);
+        if begin == -1 as wrap usize {
+            break;
+        };
+        const let body_start = begin + 27;
+        const let end = find_marker(data, end_marker, body_start);
+        if end == -1 as wrap usize {
+            break;
+        };
+        const let encoded = vector::<byte>();
+        for mutable usize i = body_start; i < end; i = i + 1 {
+            encoded.push_back(data.get(i).unwrap());
+        };
+        const let der = base64_decode(encoded);
+        const let parsed = x509_parse(der);
+        if parsed.isOk() {
+            const let cert = parsed.unwrap();
+            roots.push_back(cert);
+        };
+        pos = end + 25;
+    };
+    if roots.count() == 0 {
+        return res.reject::<vector::<Certificate>>(new Error("the CA bundle held no usable certificates"));
+    };
+    return res.accept($roots);
+};
+
+// Full chain verification including the leaf hostname check.
+export fn x509_verify_chain(const vector::<Certificate> chain, const vector::<Certificate> roots, const uni_string hostname, const i64 now) -> bool! {
+    return verify_chain_impl(chain, roots, hostname, now, true);
+};
+
+// Chain verification without the hostname check, for callers
+// that check the name separately (the TLS handshake checks it in
+// its own frame; see TLS.af's verify_presented_chain).
+export fn x509_verify_chain_nohost(const vector::<Certificate> chain, const vector::<Certificate> roots, const i64 now) -> bool! {
+    return verify_chain_impl(chain, roots, uni_string(""), now, false);
+};
+
+// Does the certificate's SAN list name this host (RFC 6125)?
+export fn x509_hostname_matches(const Certificate cert, const uni_string hostname) -> bool {
+    for mutable usize i = 0; i < cert.san_dns.count(); i = i + 1 {
+        const let name = cert.san_dns.get(i).unwrap();
+        if dns_name_matches(name, hostname) {
+            return true;
+        };
+    };
+    return false;
+};
+
+// ----- byte-domain SAN matching --------------------------------------
+// The TLS handshake verifies hostnames against SAN names read
+// straight from the certificate's DER bytes, never through the
+// parsed uni_string fields: in an async task, a Certificate
+// parsed inside a nested synchronous frame loses its string
+// fields (observed Dec 2026), while byte vectors stay exact.
+// These helpers work on bytes end to end.
+
+fn lower_byte(const byte b) -> i32 {
+    mutable i32 code = b as wrap i32;
+    if (code >= 65) & (code <= 90) {
+        code = code + 32;
+    };
+    return code;
+};
+
+// RFC 6125 matching on raw bytes: exact (case-insensitive), or a
+// single left-most wildcard label.
+fn san_name_matches_bytes(const vector::<byte> name, const vector::<byte> host) -> bool {
+    if name.count() >= 2 {
+        const let star = name.get(0).unwrap();
+        const let dot = name.get(1).unwrap();
+        if (star == (42 as wrap byte)) & (dot == (46 as wrap byte)) {
+            // "*." + suffix: host must be <one label> + "." + suffix.
+            const let suffix_len = name.count() - 2;
+            if host.count() <= suffix_len + 1 {
+                return false;
+            };
+            const let label_len = host.count() - suffix_len - 1;
+            for mutable usize i = 0; i < label_len; i = i + 1 {
+                const let hb = host.get(i).unwrap();
+                if hb == (46 as wrap byte) {
+                    return false;
+                };
+            };
+            const let dotb = host.get(label_len).unwrap();
+            if dotb != (46 as wrap byte) {
+                return false;
+            };
+            for mutable usize i = 0; i < suffix_len; i = i + 1 {
+                const let nb = name.get(2 + i).unwrap();
+                const let hb = host.get(label_len + 1 + i).unwrap();
+                if lower_byte(nb) != lower_byte(hb) {
+                    return false;
+                };
+            };
+            return true;
+        };
+    };
+    if name.count() != host.count() {
+        return false;
+    };
+    const let n = name.count();
+    for mutable usize i = 0; i < n; i = i + 1 {
+        const let nb = name.get(i).unwrap();
+        const let hb = host.get(i).unwrap();
+        if lower_byte(nb) != lower_byte(hb) {
+            return false;
+        };
+    };
+    return true;
+};
+
+// Does the certificate in `der` carry a dNSName that matches the
+// host given as bytes? Finds the SAN extension by its encoded
+// OID (06 03 55 1D 11) and walks the extension value.
+export fn x509_san_matches_bytes(const vector::<byte> der, const vector::<byte> host) -> bool {
+    const let total = der.count();
+    if total < 5 {
+        return false;
+    };
+    mutable usize i = 0;
+    while i + 5 <= total {
+        const let b0 = der.get(i).unwrap();
+        const let b1 = der.get(i + 1).unwrap();
+        const let b2 = der.get(i + 2).unwrap();
+        const let b3 = der.get(i + 3).unwrap();
+        const let b4 = der.get(i + 4).unwrap();
+        if (b0 == (6 as wrap byte)) & (b1 == (3 as wrap byte)) & (b2 == (85 as wrap byte)) & (b3 == (29 as wrap byte)) & (b4 == (17 as wrap byte)) {
+            const let oid_el_r = der_read(der, i);
+            if oid_el_r.isErr() {
+                return false;
+            };
+            const let oid_el = oid_el_r.unwrap();
+            mutable usize pos = oid_el.end();
+            mutable usize value_off = total;
+            // Skip an optional critical BOOLEAN, then expect the
+            // OCTET STRING value.
+            for mutable i32 step = 0; step < 2; step = step + 1 {
+                if pos >= total {
+                    return false;
+                };
+                const let el_r = der_read(der, pos);
+                if el_r.isErr() {
+                    return false;
+                };
+                const let el = el_r.unwrap();
+                if el.tag == 4 {
+                    value_off = pos;
+                    break;
+                };
+                pos = el.end();
+            };
+            if value_off >= total {
+                return false;
+            };
+            const let value_el_r = der_read(der, value_off);
+            if value_el_r.isErr() {
+                return false;
+            };
+            const let value = der_bytes(der, value_el_r.unwrap());
+            const let top_r = der_read(value, 0);
+            if top_r.isErr() {
+                return false;
+            };
+            const let names_r = der_children(value, top_r.unwrap());
+            if names_r.isErr() {
+                return false;
+            };
+            const let names = names_r.unwrap();
+            const let nn = names.count();
+            for mutable usize k = 0; k < nn; k = k + 1 {
+                const let name_el = names.get(k).unwrap();
+                if name_el.tag == 130 {
+                    const let name_bytes = der_bytes(value, name_el);
+                    if san_name_matches_bytes(name_bytes, host) {
+                        return true;
+                    };
+                };
+            };
+            return false;
+        };
+        i = i + 1;
+    };
+    return false;
+};

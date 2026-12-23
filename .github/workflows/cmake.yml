@@ -84,6 +84,14 @@ jobs:
         run: python3 test/runtime/http_async/run.py
       - name: Test crypto module
         run: python3 test/runtime/crypto/run.py
+      - name: Test bignum arithmetic
+        run: python3 test/runtime/bignum/run.py
+      - name: Test signature verification
+        run: python3 test/runtime/sigverify/run.py
+      - name: Test X.509 verification
+        run: python3 test/runtime/x509/run.py
+      - name: Test HTTPS client
+        run: python3 test/runtime/https_client/run.py
       - name: Test vector storage
         run: python3 test/runtime/vector/run.py
       - name: Test unordered_map class keys
