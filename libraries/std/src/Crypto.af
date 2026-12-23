@@ -1328,3 +1328,1037 @@ export fn chacha20_poly1305_decrypt(const vector::<byte> key, const vector::<byt
   const let plaintext = chacha_stream(key, nonce, 1 as wrap u32, ciphertext);
   return res.accept($plaintext);
 };
+
+// ---------------------------------------------------------------------------
+// Bignum: unsigned multi-precision arithmetic for RSA and ECDSA
+// verification.
+//
+// A bignum is a vector::<u64> of 32-bit limbs in little-endian limb
+// order (limb 0 is least significant); each stored limb is below 2^32.
+// Values are kept trimmed: no leading zero limbs, and zero is a single
+// zero limb. Base 2^32 in u64 storage keeps every intermediate of the
+// schoolbook multiply inside a u64: (2^32-1)^2 + (2^32-1) + (2^32-1)
+// is exactly 2^64 - 1.
+//
+// The arithmetic is not constant-time. That is acceptable for its
+// purpose here — signature VERIFICATION, where every operand (public
+// keys, signatures, hashes) is public data.
+// ---------------------------------------------------------------------------
+
+fn bn_mask32() -> u64 {
+  return 4294967295 as wrap u64;
+};
+
+// Limb i of a, or 0 when i is past the end.
+fn bn_limb(const vector::<u64> a, const usize i) -> u64 {
+  if i >= a.count() {
+    return 0 as wrap u64;
+  };
+  return a.get(i).unwrap();
+};
+
+fn bn_clone(const vector::<u64> a) -> local vector::<u64> {
+  const let out = vector::<u64>();
+  for mutable usize i = 0; i < a.count(); i = i + 1 {
+    out.push_back(a.get(i).unwrap());
+  };
+  if out.count() == 0 {
+    out.push_back(0 as wrap u64);
+  };
+  return out;
+};
+
+// Drop leading zero limbs in place, keeping at least one limb.
+fn bn_trim(const vector::<u64> a) {
+  mutable usize n = a.count();
+  while n > 1 {
+    const let top = a.get(n - 1).unwrap();
+    if top != 0 {
+      break;
+    };
+    n = n - 1;
+  };
+  mutable usize c = a.count();
+  while c > n {
+    a.pop_back().unwrap();
+    c = c - 1;
+  };
+};
+
+fn bn_is_zero(const vector::<u64> a) -> bool {
+  for mutable usize i = 0; i < a.count(); i = i + 1 {
+    if a.get(i).unwrap() != 0 {
+      return false;
+    };
+  };
+  return true;
+};
+
+// Parse a big-endian byte string into a bignum.
+export fn bn_from_bytes(const vector::<byte> input) -> local vector::<u64> {
+  const let out = vector::<u64>();
+  mutable usize i = input.count();
+  while i > 0 {
+    mutable u64 limb = 0 as wrap u64;
+    mutable usize take = 4;
+    if i < 4 {
+      take = i;
+    };
+    for mutable usize j = 0; j < take; j = j + 1 {
+      const let b = input.get(i - take + j).unwrap() as wrap u64;
+      limb = (limb << 8) | b;
+    };
+    out.push_back(limb);
+    i = i - take;
+  };
+  if out.count() == 0 {
+    out.push_back(0 as wrap u64);
+  };
+  bn_trim(out);
+  return out;
+};
+
+// Serialize as exactly size big-endian bytes, zero-padded on the left.
+// A value needing more than size bytes loses its high bytes; callers
+// size the output from the modulus, which bounds every value reduced
+// against it.
+export fn bn_to_bytes(const vector::<u64> a, const usize size) -> local vector::<byte> {
+  const let out = vector::<byte>();
+  for mutable usize i = 0; i < size; i = i + 1 {
+    out.push_back(0 as wrap byte);
+  };
+  mutable usize pos = size;
+  mutable usize limb_index = 0;
+  while (pos > 0) & (limb_index < a.count()) {
+    mutable u64 limb = a.get(limb_index).unwrap();
+    mutable usize j = 0;
+    while (j < 4) & (pos > 0) {
+      pos = pos - 1;
+      out.set(pos, (limb & 255) as wrap byte).unwrap();
+      limb = limb >> 8;
+      j = j + 1;
+    };
+    limb_index = limb_index + 1;
+  };
+  return out;
+};
+
+// Three-way comparison: -1, 0, or 1.
+export fn bn_cmp(const vector::<u64> a, const vector::<u64> b) -> i32 {
+  mutable usize na = a.count();
+  while na > 1 {
+    if a.get(na - 1).unwrap() != 0 {
+      break;
+    };
+    na = na - 1;
+  };
+  mutable usize nb = b.count();
+  while nb > 1 {
+    if b.get(nb - 1).unwrap() != 0 {
+      break;
+    };
+    nb = nb - 1;
+  };
+  if na != nb {
+    if na > nb {
+      return 1;
+    };
+    return -1;
+  };
+  mutable usize i = na;
+  while i > 0 {
+    i = i - 1;
+    const let x = a.get(i).unwrap();
+    const let y = b.get(i).unwrap();
+    if x != y {
+      if x > y {
+        return 1;
+      };
+      return -1;
+    };
+  };
+  return 0;
+};
+
+fn bn_bit_length(const vector::<u64> a) -> usize {
+  mutable usize n = a.count();
+  while n > 1 {
+    if a.get(n - 1).unwrap() != 0 {
+      break;
+    };
+    n = n - 1;
+  };
+  if bn_is_zero(a) {
+    return 0;
+  };
+  const let top = a.get(n - 1).unwrap();
+  mutable usize bits = (n - 1) * 32;
+  mutable u64 v = top;
+  while v > 0 {
+    bits = bits + 1;
+    v = v >> 1;
+  };
+  return bits;
+};
+
+// Bit i of a (0 is the least significant bit), or 0 past the end.
+fn bn_bit(const vector::<u64> a, const usize i) -> u64 {
+  const let limb = bn_limb(a, i / 32);
+  const let shift = (i % 32) as wrap u64;
+  return (limb >> shift) & 1;
+};
+
+export fn bn_add(const vector::<u64> a, const vector::<u64> b) -> local vector::<u64> {
+  mutable usize n = a.count();
+  if b.count() > n {
+    n = b.count();
+  };
+  const let out = vector::<u64>();
+  mutable u64 carry = 0 as wrap u64;
+  for mutable usize i = 0; i < n; i = i + 1 {
+    const let x = bn_limb(a, i);
+    const let y = bn_limb(b, i);
+    const let sum = x + y + carry;
+    out.push_back(sum & bn_mask32());
+    carry = sum >> 32;
+  };
+  if carry != 0 {
+    out.push_back(carry);
+  };
+  bn_trim(out);
+  return out;
+};
+
+// a - b. Requires a >= b; the result for a < b is meaningless.
+export fn bn_sub(const vector::<u64> a, const vector::<u64> b) -> local vector::<u64> {
+  const let out = vector::<u64>();
+  mutable u64 borrow = 0 as wrap u64;
+  for mutable usize i = 0; i < a.count(); i = i + 1 {
+    const let x = a.get(i).unwrap();
+    const let y = bn_limb(b, i);
+    const let need = y + borrow;
+    if x >= need {
+      out.push_back(x - need);
+      borrow = 0 as wrap u64;
+    } else {
+      const let wrapped = x + 4294967296 as wrap u64;
+      out.push_back(wrapped - need);
+      borrow = 1 as wrap u64;
+    };
+  };
+  bn_trim(out);
+  return out;
+};
+
+export fn bn_mul(const vector::<u64> a, const vector::<u64> b) -> local vector::<u64> {
+  if bn_is_zero(a) | bn_is_zero(b) {
+    const let zero = vector::<u64>();
+    zero.push_back(0 as wrap u64);
+    return zero;
+  };
+  const let out = vector::<u64>();
+  const let total = a.count() + b.count();
+  for mutable usize i = 0; i < total; i = i + 1 {
+    out.push_back(0 as wrap u64);
+  };
+  for mutable usize i = 0; i < a.count(); i = i + 1 {
+    const let ai = a.get(i).unwrap();
+    if ai == 0 {
+      continue;
+    };
+    mutable u64 carry = 0 as wrap u64;
+    for mutable usize j = 0; j < b.count(); j = j + 1 {
+      const let bj = b.get(j).unwrap();
+      const let product = ai * bj;
+      const let cur = out.get(i + j).unwrap();
+      const let sum = product + cur + carry;
+      out.set(i + j, sum & bn_mask32()).unwrap();
+      carry = sum >> 32;
+    };
+    mutable usize k = i + b.count();
+    while carry != 0 {
+      const let cur = out.get(k).unwrap();
+      const let sum = cur + carry;
+      out.set(k, sum & bn_mask32()).unwrap();
+      carry = sum >> 32;
+      k = k + 1;
+    };
+  };
+  bn_trim(out);
+  return out;
+};
+
+// a shifted left by shift bits, as a fresh bignum.
+fn bn_shl_bits(const vector::<u64> a, const usize shift) -> local vector::<u64> {
+  const let limb_shift = shift / 32;
+  const let bit_shift = (shift % 32) as wrap u64;
+  const let out = vector::<u64>();
+  for mutable usize i = 0; i < limb_shift; i = i + 1 {
+    out.push_back(0 as wrap u64);
+  };
+  mutable u64 carry = 0 as wrap u64;
+  for mutable usize i = 0; i < a.count(); i = i + 1 {
+    const let limb = a.get(i).unwrap();
+    const let moved = (limb << bit_shift) | carry;
+    out.push_back(moved & bn_mask32());
+    if bit_shift == 0 {
+      carry = 0 as wrap u64;
+    } else {
+      carry = limb >> (32 - bit_shift);
+    };
+  };
+  if carry != 0 {
+    out.push_back(carry);
+  };
+  bn_trim(out);
+  return out;
+};
+
+// Shift a right by one bit, in place.
+fn bn_shr1(const vector::<u64> a) {
+  mutable u64 carry = 0 as wrap u64;
+  mutable usize i = a.count();
+  while i > 0 {
+    i = i - 1;
+    const let limb = a.get(i).unwrap();
+    const let moved = (limb >> 1) | (carry << 31);
+    a.set(i, moved).unwrap();
+    carry = limb & 1;
+  };
+  bn_trim(a);
+};
+
+// Overwrite dst's limbs with src's, resizing dst to match.
+fn bn_assign(const vector::<u64> dst, const vector::<u64> src) {
+  const let n = src.count();
+  for mutable usize i = 0; i < n; i = i + 1 {
+    const let limb = src.get(i).unwrap();
+    if i < dst.count() {
+      dst.set(i, limb).unwrap();
+    } else {
+      dst.push_back(limb);
+    };
+  };
+  mutable usize c = dst.count();
+  while c > n {
+    dst.pop_back().unwrap();
+    c = c - 1;
+  };
+};
+
+// a mod m, by aligning m to a's bit length and subtracting it back
+// down one bit at a time. m must be positive.
+export fn bn_mod(const vector::<u64> a, const vector::<u64> m) -> local vector::<u64> {
+  if bn_is_zero(m) {
+    return bn_clone(a);
+  };
+  if bn_cmp(a, m) < 0 {
+    return bn_clone(a);
+  };
+  const let r = bn_clone(a);
+  const let shift = bn_bit_length(r) - bn_bit_length(m);
+  const let aligned = bn_shl_bits(m, shift);
+  mutable usize remaining = shift;
+  while true {
+    const let over = bn_cmp(r, aligned);
+    if over >= 0 {
+      const let reduced = bn_sub(r, aligned);
+      bn_assign(r, reduced);
+    };
+    if remaining == 0 {
+      break;
+    };
+    remaining = remaining - 1;
+    bn_shr1(aligned);
+  };
+  bn_trim(r);
+  return r;
+};
+
+export fn bn_modmul(const vector::<u64> a, const vector::<u64> b, const vector::<u64> m) -> local vector::<u64> {
+  const let product = bn_mul(a, b);
+  return bn_mod(product, m);
+};
+
+// ---------------------------------------------------------------------------
+// Montgomery multiplication (for odd moduli). bn_mod's bit-at-a-time
+// reduction costs O(bits x limbs) per reduction, which makes full-size
+// exponents (Fermat inversion, RSA-PSS) far too slow; Montgomery
+// reduction works a limb at a time and brings a modular multiply back
+// to O(limbs^2). Values in Montgomery form are stored as a*R mod m
+// with R = 2^(32 * limb count of m); conversion in is one Montgomery
+// multiply against R^2 mod m, conversion out is one against 1.
+// ---------------------------------------------------------------------------
+
+// -m^{-1} mod 2^32 for odd m0, by Newton iteration (each pass doubles
+// the correct bits: 1, 2, 4, 8, 16, 32).
+fn mont_minv(const u64 m0) -> u64 {
+  mutable u64 inv = 1 as wrap u64;
+  for mutable i32 i = 0; i < 5; i = i + 1 {
+    const let product = m0 * inv;
+    const let two_minus = (2 as wrap u64) - product;
+    inv = (inv * two_minus) & bn_mask32();
+  };
+  const let negated = (0 as wrap u64) - inv;
+  return negated & bn_mask32();
+};
+
+// R^2 mod m with R = 2^(32n), n = limb count of m: start from 1 and
+// double 64n times, subtracting m whenever the value reaches it
+// (valid because the running value stays below m, so twice it is
+// below 2m and one subtraction re-reduces).
+fn mont_r2(const vector::<u64> m) -> local vector::<u64> {
+  const let x = vector::<u64>();
+  x.push_back(1 as wrap u64);
+  const let steps = 64 * m.count();
+  for mutable usize i = 0; i < steps; i = i + 1 {
+    const let doubled = bn_add(x, x);
+    bn_assign(x, doubled);
+    if bn_cmp(x, m) >= 0 {
+      const let reduced = bn_sub(x, m);
+      bn_assign(x, reduced);
+    };
+  };
+  return x;
+};
+
+// (a * b * R^{-1}) mod m for a, b < m, m odd. a and b may be plain or
+// Montgomery-form values; the result matches their form.
+fn mont_mul(const vector::<u64> m, const u64 minv, const vector::<u64> a, const vector::<u64> b) -> local vector::<u64> {
+  const let n = m.count();
+  const let t = bn_mul(a, b);
+  const let target = 2 * n + 2;
+  mutable usize have = t.count();
+  while have < target {
+    t.push_back(0 as wrap u64);
+    have = have + 1;
+  };
+  const let mask = bn_mask32();
+  for mutable usize i = 0; i < n; i = i + 1 {
+    const let ti = t.get(i).unwrap();
+    const let u = (ti * minv) & mask;
+    mutable u64 carry = 0 as wrap u64;
+    for mutable usize j = 0; j < n; j = j + 1 {
+      const let mj = m.get(j).unwrap();
+      const let product = u * mj;
+      const let cur = t.get(i + j).unwrap();
+      const let sum = product + cur + carry;
+      t.set(i + j, sum & mask).unwrap();
+      carry = sum >> 32;
+    };
+    mutable usize k = i + n;
+    while carry != 0 {
+      const let cur = t.get(k).unwrap();
+      const let sum = cur + carry;
+      t.set(k, sum & mask).unwrap();
+      carry = sum >> 32;
+      k = k + 1;
+    };
+  };
+  const let out = vector::<u64>();
+  for mutable usize i = 0; i <= n; i = i + 1 {
+    out.push_back(t.get(n + i).unwrap());
+  };
+  bn_trim(out);
+  if bn_cmp(out, m) >= 0 {
+    return bn_sub(out, m);
+  };
+  return out;
+};
+
+// base^exp mod m by square-and-multiply over the exponent's bits,
+// most significant first. exp is a bignum: RSA-PSS verification and
+// Fermat inversion both raise to full-size exponents. Odd moduli take
+// the Montgomery path (one setup, then limb-rate multiplies); even
+// moduli fall back to mul + bit-reduce.
+export fn bn_modexp(const vector::<u64> base, const vector::<u64> exp, const vector::<u64> m) -> local vector::<u64> {
+  const let one = vector::<u64>();
+  one.push_back(1 as wrap u64);
+  if bn_cmp(m, one) <= 0 {
+    const let zero = vector::<u64>();
+    zero.push_back(0 as wrap u64);
+    return zero;
+  };
+  const let b = bn_mod(base, m);
+  const let m0 = m.get(0).unwrap();
+  if (m0 & 1) == 1 {
+    const let minv = mont_minv(m0);
+    const let r2 = mont_r2(m);
+    const let result = mont_mul(m, minv, one, r2);
+    const let bmont = mont_mul(m, minv, b, r2);
+    const let bits = bn_bit_length(exp);
+    mutable usize i = bits;
+    while i > 0 {
+      i = i - 1;
+      const let squared = mont_mul(m, minv, result, result);
+      bn_assign(result, squared);
+      if bn_bit(exp, i) == 1 {
+        const let grown = mont_mul(m, minv, result, bmont);
+        bn_assign(result, grown);
+      };
+    };
+    return mont_mul(m, minv, result, one);
+  };
+  const let result = bn_clone(one);
+  const let bits = bn_bit_length(exp);
+  mutable usize i = bits;
+  while i > 0 {
+    i = i - 1;
+    const let squared = bn_modmul(result, result, m);
+    bn_assign(result, squared);
+    if bn_bit(exp, i) == 1 {
+      const let grown = bn_modmul(result, b, m);
+      bn_assign(result, grown);
+    };
+  };
+  return result;
+};
+
+// Modular inverse by Fermat's little theorem: a^(m-2) mod m. Valid
+// only when m is prime (both ECDSA fields used here — the P-256 field
+// prime and the group order — are prime). a must be nonzero mod m.
+export fn bn_modinv(const vector::<u64> a, const vector::<u64> m) -> local vector::<u64> {
+  const let two = vector::<u64>();
+  two.push_back(2 as wrap u64);
+  const let exponent = bn_sub(m, two);
+  return bn_modexp(a, exponent, m);
+};
+
+// ---------------------------------------------------------------------------
+// Signature verification: RSA PKCS#1 v1.5, RSA-PSS, and ECDSA over
+// NIST P-256, built on the bignum above. Hash algorithms are selected
+// by a small integer id used across the TLS-facing sections of this
+// module: 1 = SHA-256, 2 = SHA-384, 3 = SHA-512.
+// ---------------------------------------------------------------------------
+
+fn hash_for_id(const i32 id, const vector::<byte> input) -> local vector::<byte> {
+  if id == 2 {
+    return sha_384_digest(input);
+  };
+  if id == 3 {
+    return sha_512_digest(input);
+  };
+  return sha_256_digest(input);
+};
+
+fn hash_len_for_id(const i32 id) -> usize {
+  if id == 2 {
+    return 48;
+  };
+  if id == 3 {
+    return 64;
+  };
+  return 32;
+};
+
+// The DER DigestInfo prefix that precedes the hash in a PKCS#1 v1.5
+// encoded message, per hash id (RFC 8017 section 9.2 notes).
+fn digest_info_prefix(const i32 id) -> local vector::<byte> {
+  const let out = vector::<byte>();
+  if id == 2 {
+    const vector::<byte> raw = [48 as wrap byte, 65 as wrap byte, 48 as wrap byte, 13 as wrap byte, 6 as wrap byte, 9 as wrap byte, 96 as wrap byte, 134 as wrap byte, 72 as wrap byte, 1 as wrap byte, 101 as wrap byte, 3 as wrap byte, 4 as wrap byte, 2 as wrap byte, 2 as wrap byte, 5 as wrap byte, 0 as wrap byte, 4 as wrap byte, 48 as wrap byte];
+    for mutable usize i = 0; i < raw.count(); i = i + 1 {
+      out.push_back(raw.get(i).unwrap());
+    };
+    return out;
+  };
+  if id == 3 {
+    const vector::<byte> raw = [48 as wrap byte, 81 as wrap byte, 48 as wrap byte, 13 as wrap byte, 6 as wrap byte, 9 as wrap byte, 96 as wrap byte, 134 as wrap byte, 72 as wrap byte, 1 as wrap byte, 101 as wrap byte, 3 as wrap byte, 4 as wrap byte, 2 as wrap byte, 3 as wrap byte, 5 as wrap byte, 0 as wrap byte, 4 as wrap byte, 64 as wrap byte];
+    for mutable usize i = 0; i < raw.count(); i = i + 1 {
+      out.push_back(raw.get(i).unwrap());
+    };
+    return out;
+  };
+  const vector::<byte> raw = [48 as wrap byte, 49 as wrap byte, 48 as wrap byte, 13 as wrap byte, 6 as wrap byte, 9 as wrap byte, 96 as wrap byte, 134 as wrap byte, 72 as wrap byte, 1 as wrap byte, 101 as wrap byte, 3 as wrap byte, 4 as wrap byte, 2 as wrap byte, 1 as wrap byte, 5 as wrap byte, 0 as wrap byte, 4 as wrap byte, 32 as wrap byte];
+  for mutable usize i = 0; i < raw.count(); i = i + 1 {
+    out.push_back(raw.get(i).unwrap());
+  };
+  return out;
+};
+
+// Verify an RSASSA-PKCS1-v1_5 signature. modulus and exponent are the
+// RSA public key as big-endian byte strings; hash is the message
+// digest (its length must match hash_id); sig is the signature.
+export fn rsa_pkcs1_verify(const vector::<byte> modulus, const vector::<byte> exponent, const i32 hash_id, const vector::<byte> hash, const vector::<byte> sig) -> bool {
+  const let k = modulus.count();
+  if sig.count() != k {
+    return false;
+  };
+  if hash.count() != hash_len_for_id(hash_id) {
+    return false;
+  };
+  const let n = bn_from_bytes(modulus);
+  const let e = bn_from_bytes(exponent);
+  const let s = bn_from_bytes(sig);
+  if bn_cmp(s, n) >= 0 {
+    return false;
+  };
+  const let m = bn_modexp(s, e, n);
+  const let em = bn_to_bytes(m, k);
+  const let prefix = digest_info_prefix(hash_id);
+  const let t_len = prefix.count() + hash.count();
+  if k < t_len + 11 {
+    return false;
+  };
+  const let expected = vector::<byte>();
+  expected.push_back(0 as wrap byte);
+  expected.push_back(1 as wrap byte);
+  const let ps_len = k - t_len - 3;
+  for mutable usize i = 0; i < ps_len; i = i + 1 {
+    expected.push_back(255 as wrap byte);
+  };
+  expected.push_back(0 as wrap byte);
+  for mutable usize i = 0; i < prefix.count(); i = i + 1 {
+    expected.push_back(prefix.get(i).unwrap());
+  };
+  for mutable usize i = 0; i < hash.count(); i = i + 1 {
+    expected.push_back(hash.get(i).unwrap());
+  };
+  mutable i32 diff = 0;
+  for mutable usize i = 0; i < k; i = i + 1 {
+    const let a = em.get(i).unwrap() as wrap i32;
+    const let b = expected.get(i).unwrap() as wrap i32;
+    diff = diff | (a ^ b);
+  };
+  return diff == 0;
+};
+
+// MGF1 (RFC 8017 section B.2.1) with the given hash.
+fn mgf1(const i32 hash_id, const vector::<byte> seed, const usize length) -> local vector::<byte> {
+  const let out = vector::<byte>();
+  const let h_len = hash_len_for_id(hash_id);
+  mutable u32 counter = 0 as wrap u32;
+  mutable usize produced = out.count();
+  while produced < length {
+    const let block = vector::<byte>();
+    for mutable usize i = 0; i < seed.count(); i = i + 1 {
+      block.push_back(seed.get(i).unwrap());
+    };
+    for mutable i32 shift = 24; shift >= 0; shift = shift - 8 {
+      block.push_back(((counter >> shift) & 255) as wrap byte);
+    };
+    const let digest = hash_for_id(hash_id, block);
+    for mutable usize i = 0; i < digest.count(); i = i + 1 {
+      out.push_back(digest.get(i).unwrap());
+    };
+    counter = counter + 1;
+    produced = out.count();
+  };
+  const let trimmed = vector::<byte>();
+  for mutable usize i = 0; i < length; i = i + 1 {
+    trimmed.push_back(out.get(i).unwrap());
+  };
+  return trimmed;
+};
+
+// Verify an RSASSA-PSS signature. salt_len is the expected salt
+// length, or -1 to accept whatever length the encoding carries (the
+// X.509 form, where parameters travel with the certificate); TLS
+// passes its negotiated length, which equals the hash length.
+export fn rsa_pss_verify(const vector::<byte> modulus, const vector::<byte> exponent, const i32 hash_id, const i32 mgf_hash_id, const i32 salt_len, const vector::<byte> hash, const vector::<byte> sig) -> bool {
+  const let k = modulus.count();
+  if sig.count() != k {
+    return false;
+  };
+  if hash.count() != hash_len_for_id(hash_id) {
+    return false;
+  };
+  const let n = bn_from_bytes(modulus);
+  const let e = bn_from_bytes(exponent);
+  const let s = bn_from_bytes(sig);
+  if bn_cmp(s, n) >= 0 {
+    return false;
+  };
+  const let m = bn_modexp(s, e, n);
+  const let mod_bits = bn_bit_length(n);
+  const let em_bits = mod_bits - 1;
+  mutable usize em_len = em_bits / 8;
+  if em_bits % 8 != 0 {
+    em_len = em_len + 1;
+  };
+  const let em = bn_to_bytes(m, em_len);
+  const let h_len = hash_len_for_id(hash_id);
+  if em_len < h_len + 2 {
+    return false;
+  };
+  if em.get(em_len - 1).unwrap() != 188 {
+    return false;
+  };
+  const let db_len = em_len - h_len - 1;
+  const let masked_db = vector::<byte>();
+  for mutable usize i = 0; i < db_len; i = i + 1 {
+    masked_db.push_back(em.get(i).unwrap());
+  };
+  const let h = vector::<byte>();
+  for mutable usize i = 0; i < h_len; i = i + 1 {
+    h.push_back(em.get(db_len + i).unwrap());
+  };
+  const let leftover = 8 * em_len - em_bits;
+  const let top_mask = (255 >> leftover) as wrap byte;
+  if (masked_db.get(0).unwrap() & (255 as wrap byte - top_mask)) != 0 {
+    // Bits above emBits must be zero in the encoded message.
+    if (masked_db.get(0).unwrap() >> (8 - leftover)) != 0 {
+      return false;
+    };
+  };
+  const let db_mask = mgf1(mgf_hash_id, h, db_len);
+  const let db = vector::<byte>();
+  for mutable usize i = 0; i < db_len; i = i + 1 {
+    db.push_back(masked_db.get(i).unwrap() ^ db_mask.get(i).unwrap());
+  };
+  const let first = db.get(0).unwrap() & top_mask;
+  db.set(0, first).unwrap();
+  // DB is zero padding, a 0x01 separator, then the salt.
+  mutable usize sep = db_len;
+  for mutable usize i = 0; i < db_len; i = i + 1 {
+    const let v = db.get(i).unwrap();
+    if v == 1 {
+      sep = i;
+      break;
+    };
+    if v != 0 {
+      return false;
+    };
+  };
+  if sep == db_len {
+    return false;
+  };
+  const let found_salt_len = db_len - sep - 1;
+  if salt_len >= 0 {
+    if found_salt_len != salt_len as wrap usize {
+      return false;
+    };
+  };
+  const let msg = vector::<byte>();
+  for mutable usize i = 0; i < 8; i = i + 1 {
+    msg.push_back(0 as wrap byte);
+  };
+  for mutable usize i = 0; i < hash.count(); i = i + 1 {
+    msg.push_back(hash.get(i).unwrap());
+  };
+  for mutable usize i = sep + 1; i < db_len; i = i + 1 {
+    msg.push_back(db.get(i).unwrap());
+  };
+  const let h2 = hash_for_id(hash_id, msg);
+  mutable i32 diff = 0;
+  for mutable usize i = 0; i < h_len; i = i + 1 {
+    const let a = h.get(i).unwrap() as wrap i32;
+    const let b = h2.get(i).unwrap() as wrap i32;
+    diff = diff | (a ^ b);
+  };
+  return diff == 0;
+};
+
+// ---------------------------------------------------------------------------
+// ECDSA over NIST P-256 (SEC 2 / FIPS 186-4). Field and curve
+// arithmetic runs on the bignum with Montgomery multiplication mod p;
+// points travel packed as 24 u64 limbs (three 8-limb coordinates,
+// Jacobian X, Y, Z) in Montgomery form. Z = 0 is the point at
+// infinity. The curve constants below are the SEC 2 prime256v1
+// parameters, taken from OpenSSL's parameter dump, and are pinned by
+// cross-implementation signature checks in the test suite.
+// ---------------------------------------------------------------------------
+
+fn p256_p() -> local vector::<u64> {
+  const vector::<byte> raw = [255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 0 as wrap byte, 0 as wrap byte, 0 as wrap byte, 1 as wrap byte, 0 as wrap byte, 0 as wrap byte, 0 as wrap byte, 0 as wrap byte, 0 as wrap byte, 0 as wrap byte, 0 as wrap byte, 0 as wrap byte, 0 as wrap byte, 0 as wrap byte, 0 as wrap byte, 0 as wrap byte, 255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 255 as wrap byte];
+  return bn_from_bytes(raw);
+};
+
+fn p256_n() -> local vector::<u64> {
+  const vector::<byte> raw = [255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 0 as wrap byte, 0 as wrap byte, 0 as wrap byte, 0 as wrap byte, 255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 255 as wrap byte, 188 as wrap byte, 230 as wrap byte, 250 as wrap byte, 173 as wrap byte, 167 as wrap byte, 23 as wrap byte, 158 as wrap byte, 132 as wrap byte, 243 as wrap byte, 185 as wrap byte, 202 as wrap byte, 194 as wrap byte, 252 as wrap byte, 99 as wrap byte, 37 as wrap byte, 81 as wrap byte];
+  return bn_from_bytes(raw);
+};
+
+fn p256_b() -> local vector::<u64> {
+  const vector::<byte> raw = [90 as wrap byte, 198 as wrap byte, 53 as wrap byte, 216 as wrap byte, 170 as wrap byte, 58 as wrap byte, 147 as wrap byte, 231 as wrap byte, 179 as wrap byte, 235 as wrap byte, 189 as wrap byte, 85 as wrap byte, 118 as wrap byte, 152 as wrap byte, 134 as wrap byte, 188 as wrap byte, 101 as wrap byte, 29 as wrap byte, 6 as wrap byte, 176 as wrap byte, 204 as wrap byte, 83 as wrap byte, 176 as wrap byte, 246 as wrap byte, 59 as wrap byte, 206 as wrap byte, 60 as wrap byte, 62 as wrap byte, 39 as wrap byte, 210 as wrap byte, 96 as wrap byte, 75 as wrap byte];
+  return bn_from_bytes(raw);
+};
+
+fn p256_gx() -> local vector::<u64> {
+  const vector::<byte> raw = [107 as wrap byte, 23 as wrap byte, 209 as wrap byte, 242 as wrap byte, 225 as wrap byte, 44 as wrap byte, 66 as wrap byte, 71 as wrap byte, 248 as wrap byte, 188 as wrap byte, 230 as wrap byte, 229 as wrap byte, 99 as wrap byte, 164 as wrap byte, 64 as wrap byte, 242 as wrap byte, 119 as wrap byte, 3 as wrap byte, 125 as wrap byte, 129 as wrap byte, 45 as wrap byte, 235 as wrap byte, 51 as wrap byte, 160 as wrap byte, 244 as wrap byte, 161 as wrap byte, 57 as wrap byte, 69 as wrap byte, 216 as wrap byte, 152 as wrap byte, 194 as wrap byte, 150 as wrap byte];
+  return bn_from_bytes(raw);
+};
+
+fn p256_gy() -> local vector::<u64> {
+  const vector::<byte> raw = [79 as wrap byte, 227 as wrap byte, 66 as wrap byte, 226 as wrap byte, 254 as wrap byte, 26 as wrap byte, 127 as wrap byte, 155 as wrap byte, 142 as wrap byte, 231 as wrap byte, 235 as wrap byte, 74 as wrap byte, 124 as wrap byte, 15 as wrap byte, 158 as wrap byte, 22 as wrap byte, 43 as wrap byte, 206 as wrap byte, 51 as wrap byte, 87 as wrap byte, 107 as wrap byte, 49 as wrap byte, 94 as wrap byte, 206 as wrap byte, 203 as wrap byte, 182 as wrap byte, 64 as wrap byte, 104 as wrap byte, 55 as wrap byte, 191 as wrap byte, 81 as wrap byte, 245 as wrap byte];
+  return bn_from_bytes(raw);
+};
+
+// a + b mod p for a, b < p.
+fn p256_add(const vector::<u64> a, const vector::<u64> b, const vector::<u64> p) -> local vector::<u64> {
+  const let sum = bn_add(a, b);
+  if bn_cmp(sum, p) >= 0 {
+    return bn_sub(sum, p);
+  };
+  return sum;
+};
+
+// a - b mod p for a, b < p.
+fn p256_sub(const vector::<u64> a, const vector::<u64> b, const vector::<u64> p) -> local vector::<u64> {
+  if bn_cmp(a, b) >= 0 {
+    return bn_sub(a, b);
+  };
+  const let diff = bn_sub(p, b);
+  return bn_add(a, diff);
+};
+
+// a * c mod p for a small constant c, values in Montgomery form like
+// any other field element (the constant is NOT scaled: Montgomery
+// form is closed under plain addition and doubling).
+fn p256_scale2(const vector::<u64> a, const vector::<u64> p) -> local vector::<u64> {
+  return p256_add(a, a, p);
+};
+
+fn pt_coord(const vector::<u64> pt, const usize which) -> local vector::<u64> {
+  const let out = vector::<u64>();
+  for mutable usize i = 0; i < 8; i = i + 1 {
+    out.push_back(pt.get(which * 8 + i).unwrap());
+  };
+  bn_trim(out);
+  return out;
+};
+
+fn pt_set_coord(const vector::<u64> pt, const usize which, const vector::<u64> value) {
+  for mutable usize i = 0; i < 8; i = i + 1 {
+    pt.set(which * 8 + i, bn_limb(value, i)).unwrap();
+  };
+};
+
+fn pt_infinity() -> local vector::<u64> {
+  const let pt = vector::<u64>();
+  for mutable usize i = 0; i < 24; i = i + 1 {
+    pt.push_back(0 as wrap u64);
+  };
+  return pt;
+};
+
+fn pt_from_affine_mont(const vector::<u64> x, const vector::<u64> y, const vector::<u64> one_m) -> local vector::<u64> {
+  const let pt = pt_infinity();
+  pt_set_coord(pt, 0, x);
+  pt_set_coord(pt, 1, y);
+  pt_set_coord(pt, 2, one_m);
+  return pt;
+};
+
+fn pt_is_infinity(const vector::<u64> pt) -> bool {
+  const let z = pt_coord(pt, 2);
+  return bn_is_zero(z);
+};
+
+// Point doubling, a = -3 (formula dbl-2001-b), Montgomery coords.
+fn pt_double(const vector::<u64> pt, const vector::<u64> p, const u64 pinv) -> local vector::<u64> {
+  if pt_is_infinity(pt) {
+    return pt_infinity();
+  };
+  const let x = pt_coord(pt, 0);
+  const let y = pt_coord(pt, 1);
+  const let z = pt_coord(pt, 2);
+  const let delta = mont_mul(p, pinv, z, z);
+  const let gamma = mont_mul(p, pinv, y, y);
+  const let beta = mont_mul(p, pinv, x, gamma);
+  const let xmd = p256_sub(x, delta, p);
+  const let xpd = p256_add(x, delta, p);
+  const let alpha3 = mont_mul(p, pinv, xmd, xpd);
+  const let alpha = p256_add(p256_add(alpha3, alpha3, p), alpha3, p);
+  const let alpha_sq = mont_mul(p, pinv, alpha, alpha);
+  const let beta2 = p256_scale2(beta, p);
+  const let beta4 = p256_scale2(beta2, p);
+  const let beta8 = p256_scale2(beta4, p);
+  const let nx = p256_sub(alpha_sq, beta8, p);
+  const let ypz = p256_add(y, z, p);
+  const let ypz_sq = mont_mul(p, pinv, ypz, ypz);
+  const let nz_full = p256_sub(ypz_sq, gamma, p);
+  const let nz = p256_sub(nz_full, delta, p);
+  const let gamma_sq = mont_mul(p, pinv, gamma, gamma);
+  const let gamma2 = p256_scale2(gamma_sq, p);
+  const let gamma8 = p256_scale2(p256_scale2(gamma2, p), p);
+  const let beta4_minus_nx = p256_sub(beta4, nx, p);
+  const let lead = mont_mul(p, pinv, alpha, beta4_minus_nx);
+  const let ny = p256_sub(lead, gamma8, p);
+  const let out = pt_infinity();
+  pt_set_coord(out, 0, nx);
+  pt_set_coord(out, 1, ny);
+  pt_set_coord(out, 2, nz);
+  return out;
+};
+
+// Jacobian + affine addition (mixed), affine point given in
+// Montgomery coordinates with implicit Z = 1.
+fn pt_add_affine(const vector::<u64> pt, const vector::<u64> qx, const vector::<u64> qy, const vector::<u64> p, const u64 pinv, const vector::<u64> one_m) -> local vector::<u64> {
+  if pt_is_infinity(pt) {
+    return pt_from_affine_mont(qx, qy, one_m);
+  };
+  const let x1 = pt_coord(pt, 0);
+  const let y1 = pt_coord(pt, 1);
+  const let z1 = pt_coord(pt, 2);
+  const let z1z1 = mont_mul(p, pinv, z1, z1);
+  const let u2 = mont_mul(p, pinv, qx, z1z1);
+  const let z1_cubed = mont_mul(p, pinv, z1z1, z1);
+  const let s2 = mont_mul(p, pinv, qy, z1_cubed);
+  const let h = p256_sub(u2, x1, p);
+  const let r0 = p256_sub(s2, y1, p);
+  if bn_is_zero(h) {
+    if bn_is_zero(r0) {
+      return pt_double(pt, p, pinv);
+    };
+    return pt_infinity();
+  };
+  const let h2 = p256_scale2(h, p);
+  const let i_val = mont_mul(p, pinv, h2, h2);
+  const let j_val = mont_mul(p, pinv, h, i_val);
+  const let r = p256_scale2(r0, p);
+  const let v_val = mont_mul(p, pinv, x1, i_val);
+  const let r_sq = mont_mul(p, pinv, r, r);
+  const let v2 = p256_scale2(v_val, p);
+  const let nx_full = p256_sub(r_sq, j_val, p);
+  const let nx = p256_sub(nx_full, v2, p);
+  const let v_minus_nx = p256_sub(v_val, nx, p);
+  const let lead = mont_mul(p, pinv, r, v_minus_nx);
+  const let y1j = mont_mul(p, pinv, y1, j_val);
+  const let y1j2 = p256_scale2(y1j, p);
+  const let ny = p256_sub(lead, y1j2, p);
+  const let z1h = mont_mul(p, pinv, z1, h);
+  const let nz = p256_scale2(z1h, p);
+  const let out = pt_infinity();
+  pt_set_coord(out, 0, nx);
+  pt_set_coord(out, 1, ny);
+  pt_set_coord(out, 2, nz);
+  return out;
+};
+
+// General Jacobian + Jacobian addition, for combining the two
+// scalar products in verification.
+fn pt_add(const vector::<u64> a, const vector::<u64> b, const vector::<u64> p, const u64 pinv, const vector::<u64> one_m, const vector::<u64> r2) -> local vector::<u64> {
+  if pt_is_infinity(a) {
+    return bn_clone(b);
+  };
+  if pt_is_infinity(b) {
+    return bn_clone(a);
+  };
+  const let x1 = pt_coord(a, 0);
+  const let y1 = pt_coord(a, 1);
+  const let z1 = pt_coord(a, 2);
+  const let x2 = pt_coord(b, 0);
+  const let y2 = pt_coord(b, 1);
+  const let z2 = pt_coord(b, 2);
+  // Convert b to affine and reuse the mixed addition.
+  const let one_bytes = vector::<byte>();
+  one_bytes.push_back(1 as wrap byte);
+  const let one_bn = bn_from_bytes(one_bytes);
+  const let z2_plain = mont_mul(p, pinv, z2, one_bn);
+  const let z2_inv = bn_modinv(z2_plain, p);
+  const let z2_inv_m = mont_mul(p, pinv, z2_inv, r2);
+  const let z2_inv2_m = mont_mul(p, pinv, z2_inv_m, z2_inv_m);
+  const let z2_inv3_m = mont_mul(p, pinv, z2_inv2_m, z2_inv_m);
+  const let bx_aff = mont_mul(p, pinv, x2, z2_inv2_m);
+  const let by_aff = mont_mul(p, pinv, y2, z2_inv3_m);
+  // bx_aff/by_aff are X2/Z2^2 and Y2/Z2^3 in Montgomery form — but the
+  // mixed addition expects the affine point in the same Montgomery
+  // scaling as a plain affine point, which is exactly this.
+  return pt_add_affine(a, bx_aff, by_aff, p, pinv, one_m);
+};
+
+// k * (x, y) with the affine point in Montgomery form; scalar is a
+// plain bignum. Double-and-add from the top bit down.
+fn pt_mul(const vector::<u64> qx, const vector::<u64> qy, const vector::<u64> k, const vector::<u64> p, const u64 pinv, const vector::<u64> one_m) -> local vector::<u64> {
+  const let result = pt_infinity();
+  const let bits = bn_bit_length(k);
+  mutable usize i = bits;
+  while i > 0 {
+    i = i - 1;
+    const let doubled = pt_double(result, p, pinv);
+    bn_assign(result, doubled);
+    if bn_bit(k, i) == 1 {
+      const let grown = pt_add_affine(result, qx, qy, p, pinv, one_m);
+      bn_assign(result, grown);
+    };
+  };
+  return result;
+};
+
+// Verify an ECDSA P-256 signature. pubkey is the 65-byte
+// uncompressed point (0x04 || X || Y); hash is the message digest
+// (truncated to the leftmost 256 bits, per FIPS 186-4); r and s are
+// the signature components as byte strings.
+export fn ecdsa_p256_verify(const vector::<byte> pubkey, const vector::<byte> hash, const vector::<byte> r_bytes, const vector::<byte> s_bytes) -> bool {
+  if pubkey.count() != 65 {
+    return false;
+  };
+  if pubkey.get(0).unwrap() != 4 {
+    return false;
+  };
+  const let p = p256_p();
+  const let n = p256_n();
+  const let qx_bytes = vector::<byte>();
+  const let qy_bytes = vector::<byte>();
+  for mutable usize i = 0; i < 32; i = i + 1 {
+    qx_bytes.push_back(pubkey.get(1 + i).unwrap());
+    qy_bytes.push_back(pubkey.get(33 + i).unwrap());
+  };
+  const let qx = bn_from_bytes(qx_bytes);
+  const let qy = bn_from_bytes(qy_bytes);
+  if bn_cmp(qx, p) >= 0 | bn_cmp(qy, p) >= 0 {
+    return false;
+  };
+  const let r = bn_from_bytes(r_bytes);
+  const let s = bn_from_bytes(s_bytes);
+  const let one = vector::<u64>();
+  one.push_back(1 as wrap u64);
+  if bn_cmp(r, one) < 0 | bn_cmp(r, n) >= 0 {
+    return false;
+  };
+  if bn_cmp(s, one) < 0 | bn_cmp(s, n) >= 0 {
+    return false;
+  };
+  // On-curve check: y^2 == x^3 - 3x + b (mod p), in plain arithmetic.
+  const let lhs = bn_modmul(qy, qy, p);
+  const let x2 = bn_modmul(qx, qx, p);
+  const let x3 = bn_modmul(x2, qx, p);
+  const let three_x = bn_add(bn_add(qx, qx), qx);
+  const let rhs0 = p256_sub(x3, bn_mod(three_x, p), p);
+  const let b = p256_b();
+  const let rhs = p256_add(rhs0, b, p);
+  if bn_cmp(lhs, rhs) != 0 {
+    return false;
+  };
+  // z is the leftmost 256 bits of the hash.
+  const let z_bytes = vector::<byte>();
+  mutable usize take = hash.count();
+  if take > 32 {
+    take = 32;
+  };
+  for mutable usize i = 0; i < take; i = i + 1 {
+    z_bytes.push_back(hash.get(i).unwrap());
+  };
+  const let z = bn_from_bytes(z_bytes);
+  const let w = bn_modinv(s, n);
+  const let u1 = bn_modmul(z, w, n);
+  const let u2 = bn_modmul(r, w, n);
+  // Montgomery context mod p.
+  const let p0 = p.get(0).unwrap();
+  const let pinv = mont_minv(p0);
+  const let r2 = mont_r2(p);
+  const let one_m = mont_mul(p, pinv, one, r2);
+  const let gx = p256_gx();
+  const let gy = p256_gy();
+  const let gx_m = mont_mul(p, pinv, gx, r2);
+  const let gy_m = mont_mul(p, pinv, gy, r2);
+  const let qx_m = mont_mul(p, pinv, qx, r2);
+  const let qy_m = mont_mul(p, pinv, qy, r2);
+  const let sum_g = pt_mul(gx_m, gy_m, u1, p, pinv, one_m);
+  const let sum_q = pt_mul(qx_m, qy_m, u2, p, pinv, one_m);
+  const let total = pt_add(sum_g, sum_q, p, pinv, one_m, r2);
+  if pt_is_infinity(total) {
+    return false;
+  };
+  // Back to affine, out of Montgomery form.
+  const let tz = pt_coord(total, 2);
+  const let tz_plain = mont_mul(p, pinv, tz, one);
+  const let tz_inv = bn_modinv(tz_plain, p);
+  const let tx = pt_coord(total, 0);
+  const let tz_inv2 = bn_modmul(tz_inv, tz_inv, p);
+  const let x_aff_m = bn_modmul(tx, tz_inv2, p);
+  const let x_aff = mont_mul(p, pinv, x_aff_m, one);
+  const let v = bn_mod(x_aff, n);
+  return bn_cmp(v, r) == 0;
+};
