@@ -1,0 +1,107 @@
+.needs <std>
+.needs <asm>
+import {x509_parse, x509_verify_chain, x509_load_bundle, x509_now} from "X509" under x;
+import Certificate from "X509";
+import vector from "Collections/Vector";
+import uni_string from "uni_string";
+import {print} from "io" under io;
+
+fn read_file(const adr path) -> local vector::<byte> {
+    const let out = vector::<byte>();
+    const let fd = sys_open(path, 0, 0);
+    if fd < 0 {
+        io.print(`cannot open {path}\n`);
+        return out;
+    };
+    const let buffer = af_malloc(65536);
+    while true {
+        const let got = sys_read(fd, buffer, 65536);
+        if got <= 0 {
+            break;
+        };
+        for mutable i32 i = 0; i < got; i = i + 1 {
+            const let cursor = buffer + i;
+            out.push_back(cursor as byte);
+        };
+    };
+    af_free(buffer);
+    sys_close(fd);
+    return out;
+};
+
+fn load_cert(const adr path) -> Certificate! {
+    const let der = read_file(path);
+    return x.x509_parse(der);
+};
+
+fn check(const bool cond, const adr label) -> i32 {
+    if !cond {
+        io.print(`FAIL {label}\n`);
+        return 1;
+    };
+    return 0;
+};
+
+fn main() -> i32 {
+    mutable i32 failures = 0;
+    const let roots = x.x509_load_bundle("bundle.pem").expect("bundle loads");
+    failures = failures + check(roots.count() == 1, "bundle holds the test root");
+    const let leaf = load_cert("leaf.der").expect("leaf parses");
+    const let inter = load_cert("inter.der").expect("intermediate parses");
+    failures = failures + check(leaf.spki_alg == 1, "leaf key is RSA");
+    failures = failures + check(inter.spki_alg == 2, "intermediate key is EC");
+    failures = failures + check(inter.is_ca, "intermediate is a CA");
+    failures = failures + check(leaf.san_dns.count() == 2, "leaf has two SANs");
+    const let chain = vector::<Certificate>();
+    chain.push_back(leaf);
+    chain.push_back(inter);
+    const i64 now = x.x509_now();
+    io.print(`now={now} leaf {leaf.not_before}..{leaf.not_after} inter {inter.not_before}..{inter.not_after} root {roots.get(0).unwrap().not_before}..{roots.get(0).unwrap().not_after}
+`);
+    failures = failures + check(now > 1700000000, "wall clock is sane");
+    const let root0 = roots.get(0).unwrap();
+    io.print(`leaf sig {leaf.sig.count()} fam {leaf.sig_family} hash {leaf.sig_hash} | inter sig {inter.sig.count()} fam {inter.sig_family} point {inter.spki_point.count()} | root mod {root0.spki_mod.count()} exp {root0.spki_exp.count()} alg {root0.spki_alg}
+`);
+    const let ok1 = x.x509_verify_chain(chain, roots, uni_string("www.example.com"), now);
+    if ok1.isErr() {
+        const let why = ok1.unwrapErr();
+        const let msg = why.render();
+        io.print(`chain error: {msg}
+`);
+    };
+    failures = failures + check(ok1.isOk(), "chain verifies for www.example.com");
+    const let ok2 = x.x509_verify_chain(chain, roots, uni_string("example.com"), now);
+    failures = failures + check(ok2.isOk(), "chain verifies for example.com");
+    const let bad1 = x.x509_verify_chain(chain, roots, uni_string("other.example.com"), now);
+    failures = failures + check(bad1.isErr(), "chain rejected for other.example.com");
+    const let bad2 = x.x509_verify_chain(chain, roots, uni_string("www.example.com"), now + 400000000);
+    failures = failures + check(bad2.isErr(), "chain rejected in the far future (expiry)");
+    const let bad3 = x.x509_verify_chain(chain, roots, uni_string("www.example.com"), 1000000000);
+    failures = failures + check(bad3.isErr(), "chain rejected in 2001 (not yet valid)");
+    // Untrusted: leaf issued by the unrelated root.
+    const let evil_leaf = load_cert("evil-leaf.der").expect("evil leaf parses");
+    const let evil_chain = vector::<Certificate>();
+    evil_chain.push_back(evil_leaf);
+    const let bad4 = x.x509_verify_chain(evil_chain, roots, uni_string("www.example.com"), now);
+    failures = failures + check(bad4.isErr(), "chain rejected for the untrusted root");
+    // Tampered leaf: corrupt a byte inside the signature value.
+    const let tampered = read_file("leaf.der");
+    const let pos = tampered.count() - 12;
+    const let orig = tampered.get(pos).unwrap();
+    tampered.set(pos, orig ^ 255 as wrap byte).unwrap();
+    const let bad_leaf = x.x509_parse(tampered).expect("tampered leaf still parses");
+    const let bad_chain = vector::<Certificate>();
+    bad_chain.push_back(bad_leaf);
+    bad_chain.push_back(inter);
+    const let bad5 = x.x509_verify_chain(bad_chain, roots, uni_string("www.example.com"), now);
+    failures = failures + check(bad5.isErr(), "chain rejected with a tampered signature");
+    // The real system bundle parses into a full store.
+    const let sys_roots = x.x509_load_bundle("/etc/ssl/certs/ca-certificates.crt").expect("system bundle loads");
+    failures = failures + check(sys_roots.count() > 100, "system bundle holds many roots");
+    if failures == 0 {
+        io.print("x509 checks ok\n");
+        return 0;
+    };
+    io.print(`x509 failures: {failures}\n`);
+    return 1;
+};
