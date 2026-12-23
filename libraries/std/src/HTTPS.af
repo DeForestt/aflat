@@ -1,0 +1,581 @@
+.needs <std>
+.needs <asm>
+.needs <Async.gs>
+import {accept, reject} from "Utils/result" under res;
+import result from "Utils/result";
+import Error from "Utils/Error";
+import vector from "Collections/Vector";
+import uni_string from "uni_string";
+import unordered_map from "Collections/unordered_map";
+import {tls_connect} from "TLS" under tls;
+import TlsConnection from "TLS";
+import {len} from "strings" under str;
+
+// ---------------------------------------------------------------------------
+// HTTPS client: the request skin over the TLS 1.3 client.
+//
+// https_request is async (the owner's standing rule: async unless
+// proven otherwise) and runs on the same runtime as the async HTTP
+// server, so a program can keep many requests in flight on one
+// scheduler. It resolves to an HttpsResponse with the status,
+// headers (names lowercased), and exact body bytes. Redirects are
+// NOT followed; a 3xx is returned like any other status.
+// Certificate verification is always on: leave
+// HttpsRequest.bundle_path empty to use the system bundle, or
+// point it at a PEM bundle (tests inject a local CA).
+//
+// The response is parsed here rather than through HTTPMessage:
+// HTTPMessage's parser rebuilds the body as text lines, which would
+// corrupt binary bodies, while this skin keeps the body byte-exact
+// and decodes chunked transfer encoding itself.
+// ---------------------------------------------------------------------------
+
+fn https_lower_copy(const uni_string s) -> local uni_string {
+    const let out = uni_string("");
+    for mutable i32 i = 0; i < s.len(); i = i + 1 {
+        mutable i32 code = 0 + s.at(i);
+        if (code >= 65) & (code <= 90) {
+            code = code + 32;
+        };
+        out.push_in_place(code as wrap char);
+    };
+    return out;
+};
+
+fn append_adr(const vector::<byte> out, const adr text) {
+    mutable i32 i = 0;
+    while true {
+        const let cursor = text + i;
+        const let c = cursor as char;
+        if c == '\0' {
+            return;
+        };
+        out.push_back(c as wrap byte);
+        i = i + 1;
+    };
+};
+
+fn append_uni(const vector::<byte> out, const uni_string s) {
+    append_adr(out, s.cstr());
+};
+
+fn append_bytes(const vector::<byte> out, const vector::<byte> src) {
+    const let n = src.count();
+    for mutable usize i = 0; i < n; i = i + 1 {
+        out.push_back(src.get(i).unwrap());
+    };
+};
+
+fn append_int(const vector::<byte> out, const i32 v) {
+    const let digits = vector::<byte>();
+    mutable i32 x = v;
+    if x == 0 {
+        out.push_back(48 as wrap byte);
+        return;
+    };
+    while x > 0 {
+        const let d = x % 10;
+        digits.push_back((d + 48) as wrap byte);
+        x = x / 10;
+    };
+    mutable i32 i = (digits.count() as wrap i32) - 1;
+    while i >= 0 {
+        out.push_back(digits.get(i as wrap usize).unwrap());
+        i = i - 1;
+    };
+};
+
+fn find_header_end(const vector::<byte> data) -> i32 {
+    const let n = data.count() as wrap i32;
+    mutable i32 i = 0;
+    while i + 3 < n {
+        if (data.get(i as wrap usize).unwrap() == 13) & (data.get((i + 1) as wrap usize).unwrap() == 10) & (data.get((i + 2) as wrap usize).unwrap() == 13) & (data.get((i + 3) as wrap usize).unwrap() == 10) {
+            return i + 4;
+        };
+        i = i + 1;
+    };
+    return -1;
+};
+
+fn https_bytes_to_string(const vector::<byte> data, const i32 start, const i32 n) -> local uni_string {
+    const let out = uni_string("");
+    for mutable i32 i = 0; i < n; i = i + 1 {
+        const let b = data.get((start + i) as wrap usize).unwrap() as i32;
+        out.push_in_place(b as wrap char);
+    };
+    return out;
+};
+
+fn str_contains(const uni_string s, const adr needle) -> bool {
+    const let nlen = str.len(needle);
+    const let slen = s.len();
+    if nlen > slen {
+        return false;
+    };
+    for mutable i32 i = 0; i + nlen <= slen; i = i + 1 {
+        mutable bool same = true;
+        for mutable i32 j = 0; j < nlen; j = j + 1 {
+            const let at = needle + j;
+            const let want = (at as char) as i32;
+            const let got = 0 + s.at(i + j);
+            if got != want {
+                same = false;
+            };
+        };
+        if same {
+            return true;
+        };
+    };
+    return false;
+};
+
+fn parse_int_text(const uni_string s) -> i32 {
+    mutable i32 v = 0;
+    for mutable i32 i = 0; i < s.len(); i = i + 1 {
+        const let code = 0 + s.at(i);
+        if (code < 48) | (code > 57) {
+            return v;
+        };
+        const let digit = code - 48;
+        const let scaled = v * 10;
+        v = scaled + digit;
+    };
+    return v;
+};
+
+fn dechunk(const vector::<byte> src, const vector::<byte> out) -> bool {
+    mutable usize pos = 0;
+    const let n = src.count();
+    while true {
+        // One chunk-size line, terminated by CRLF.
+        mutable i32 size = 0;
+        mutable bool saw_digit = false;
+        mutable bool in_line = true;
+        while in_line {
+            if pos >= n {
+                return false;
+            };
+            const let b = src.get(pos).unwrap() as i32;
+            pos = pos + 1;
+            if b == 13 {
+                if pos >= n {
+                    return false;
+                };
+                if src.get(pos).unwrap() != 10 {
+                    return false;
+                };
+                pos = pos + 1;
+                in_line = false;
+            } else {
+                if b == 59 {
+                    // Chunk extensions: skip to the CRLF.
+                    while in_line {
+                        if pos >= n {
+                            return false;
+                        };
+                        const let e = src.get(pos).unwrap() as i32;
+                        pos = pos + 1;
+                        if e == 13 {
+                            if pos >= n {
+                                return false;
+                            };
+                            if src.get(pos).unwrap() != 10 {
+                                return false;
+                            };
+                            pos = pos + 1;
+                            in_line = false;
+                        };
+                    };
+                } else {
+                    mutable i32 digit = -1;
+                    if (b >= 48) & (b <= 57) {
+                        digit = b - 48;
+                    };
+                    if (b >= 97) & (b <= 102) {
+                        digit = b - 87;
+                    };
+                    if (b >= 65) & (b <= 70) {
+                        digit = b - 55;
+                    };
+                    if digit < 0 {
+                        return false;
+                    };
+                    saw_digit = true;
+                    const let scaled = size * 16;
+                    size = scaled + digit;
+                };
+            };
+        };
+        if !saw_digit {
+            return false;
+        };
+        if size == 0 {
+            return true; // trailers ignored
+        };
+        if pos + (size as wrap usize) > n {
+            return false;
+        };
+        for mutable i32 i = 0; i < size; i = i + 1 {
+            out.push_back(src.get(pos).unwrap());
+            pos = pos + 1;
+        };
+        if pos + 2 > n {
+            return false;
+        };
+        if (src.get(pos).unwrap() != 13) | (src.get(pos + 1).unwrap() != 10) {
+            return false;
+        };
+        pos = pos + 2;
+    };
+};
+
+export shared class HttpsResponse {
+    mutable i32 status = 0;
+    mutable uni_string reason = new uni_string("");
+    mutable unordered_map::<uni_string, uni_string> headers = new unordered_map::<uni_string, uni_string>();
+    mutable vector::<byte> body = new vector::<byte>();
+
+    fn init() -> Self {
+        return my;
+    };
+
+    fn del() -> void {
+        if my.reason != NULL { delete my.reason; };
+        if my.headers != NULL { delete my.headers; };
+        if my.body != NULL { delete my.body; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
+
+    fn set_reason(const uni_string r) -> void {
+        if my.reason != NULL { delete my.reason; };
+        my.reason = r.copy();
+    };
+
+    // The value of a response header (name matched case
+    // insensitively), or "" when absent.
+    fn header(const uni_string name) -> local uni_string {
+        const let out = uni_string("");
+        const let key = https_lower_copy(name);
+        const let found = my.headers.get(key);
+        if found.isNone() {
+            return out;
+        };
+        const let value = found.unwrap();
+        for mutable i32 i = 0; i < value.len(); i = i + 1 {
+            const let code = 0 + value.at(i);
+            out.push_in_place(code as wrap char);
+        };
+        return out;
+    };
+
+    // The body interpreted as text.
+    fn text() -> local uni_string {
+        const let out = uni_string("");
+        const let n = my.body.count();
+        for mutable usize i = 0; i < n; i = i + 1 {
+            const let b = my.body.get(i).unwrap() as i32;
+            out.push_in_place(b as wrap char);
+        };
+        return out;
+    };
+};
+
+// Perform one HTTPS request. See the module header for the
+// contract.
+// The bundle path for a request: the caller's custom bundle,
+// or the system bundle when the option is empty. (A helper
+// because reassigning a uni_string local inside the async
+// https_request frame corrupted the frame's locals table,
+// observed Dec 2026; returning a fresh string is the safe
+// idiom.)
+fn https_pick_bundle(const uni_string bundle_path) -> local uni_string {
+    const let out = uni_string("");
+    if bundle_path.len() > 0 {
+        for mutable i32 i = 0; i < bundle_path.len(); i = i + 1 {
+            const let code = 0 + bundle_path.at(i);
+            out.push_in_place(code as wrap char);
+        };
+        return out;
+    };
+    const let system = uni_string("/etc/ssl/certs/ca-certificates.crt");
+    for mutable i32 i = 0; i < system.len(); i = i + 1 {
+        const let code = 0 + system.at(i);
+        out.push_in_place(code as wrap char);
+    };
+    return out;
+};
+
+// Byte-vector holder. The request and response vectors in
+// https_request are passed to async functions (sendApp /
+// recvInto) after suspensions; a vector that lives in an async
+// frame across a suspension can arrive corrupted when passed
+// as an async argument (observed Dec 2026), while a vector held
+// in a heap-object field crosses safely. https_request therefore
+// keeps both vectors in holders and passes the field vectors.
+export shared class HttpsByteBuf {
+    public vector::<byte> data = new vector::<byte>();
+
+    fn del() -> void {
+        if my.data != NULL { delete my.data; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+    };
+};
+
+
+// Parse a complete response (status line, headers, body) into
+// `response`. Synchronous on purpose: the parse is pure
+// computation over the received bytes, and keeping its many
+// string/vector temporaries in a native frame — rather than in
+// https_request's async frame, whose locals table proved
+// fragile across suspensions (Dec 2026) — avoids that whole
+// class of corruption. Returns 0 on success or a negative code:
+// -1 no header terminator, -2 empty response, -3 malformed
+// status line, -4 malformed chunked body.
+fn https_parse_response(const vector::<byte> raw, const HttpsResponse response) -> i32 {
+    const let head_end = find_header_end(raw);
+    if head_end < 0 {
+        return -1;
+    };
+    const let head = https_bytes_to_string(raw, 0, head_end);
+    const let lines = head.split('\r');
+    if lines.count() < 1 {
+        return -2;
+    };
+    const let status_line = lines.get(0).unwrap().copy().trim();
+    const let parts = status_line.split(' ');
+    if parts.count() < 2 {
+        return -3;
+    };
+    response.status = parse_int_text(parts.get(1).unwrap());
+    if parts.count() > 2 {
+        const let reason = parts.get(2).unwrap().copy();
+        response.set_reason(reason);
+    };
+    // Headers: lines after the first, in "Name: value" form. The
+    // split on '\r' leaves a leading '\n' on each following line,
+    // which trim removes.
+    mutable i32 content_length = -1;
+    mutable bool chunked = false;
+    for mutable usize li = 1; li < lines.count(); li = li + 1 {
+        const let raw_line = lines.get(li).unwrap().copy();
+        const let line = raw_line.trim();
+        if line.len() == 0 {
+            continue;
+        };
+        const let colon = line.indexOf(':');
+        if colon < 1 {
+            continue;
+        };
+        const let name_part = line.subString(0, colon);
+        const let trimmed_name = name_part.trim();
+        const let name = https_lower_copy(trimmed_name);
+        const let value_part = line.subString(colon + 1, line.len());
+        const let value = value_part.trim();
+        const let owned_value = value.copy();
+        response.headers.set(name, $owned_value);
+        if name == "content-length" {
+            content_length = parse_int_text(value);
+        };
+        if name == "transfer-encoding" {
+            const let lowered = https_lower_copy(value);
+            if str_contains(lowered, "chunked") {
+                chunked = true;
+            };
+        };
+    };
+    // Body.
+    const let body_bytes = vector::<byte>();
+    const let total = raw.count() as wrap i32;
+    for mutable i32 i = head_end; i < total; i = i + 1 {
+        body_bytes.push_back(raw.get(i as wrap usize).unwrap());
+    };
+    if (response.status == 204) | (response.status == 304) {
+        // No body by definition.
+        return 0;
+    };
+    if chunked {
+        const let decoded = vector::<byte>();
+        if !dechunk(body_bytes, decoded) {
+            return -4;
+        };
+        append_bytes(response.body, decoded);
+        return 0;
+    };
+    if (content_length >= 0) & ((body_bytes.count() as wrap i32) > content_length) {
+        for mutable i32 i = 0; i < content_length; i = i + 1 {
+            response.body.push_back(body_bytes.get(i as wrap usize).unwrap());
+        };
+        return 0;
+    };
+    append_bytes(response.body, body_bytes);
+    return 0;
+};
+
+// A single HTTPS request, bundled as an object. This is the
+// primary call shape: https_request takes just this
+// object, because passing several string / vector / object
+// arguments from one async frame into another async function
+// corrupted the callee frame (observed Dec 2026), while a
+// single heap-object argument crosses cleanly. Set the string fields through the set_* methods
+// (they copy); body is filled directly.
+export shared class HttpsRequest {
+    public uni_string method = new uni_string("GET");
+    public uni_string host = new uni_string("");
+    public uni_string path = new uni_string("/");
+    public vector::<byte> body = new vector::<byte>();
+    public i32 port = 0; // 0 = 443
+    public i32 timeout_ms = 30000;
+    public uni_string extra_headers = new uni_string("");
+    public uni_string bundle_path = new uni_string("");
+
+    fn set_method(const uni_string v) -> void {
+        if my.method != NULL { delete my.method; };
+        my.method = v.copy();
+    };
+
+    fn set_host(const uni_string v) -> void {
+        if my.host != NULL { delete my.host; };
+        my.host = v.copy();
+    };
+
+    fn set_path(const uni_string v) -> void {
+        if my.path != NULL { delete my.path; };
+        my.path = v.copy();
+    };
+
+    fn set_extra_headers(const uni_string v) -> void {
+        if my.extra_headers != NULL { delete my.extra_headers; };
+        my.extra_headers = v.copy();
+    };
+
+    fn set_bundle_path(const uni_string v) -> void {
+        if my.bundle_path != NULL { delete my.bundle_path; };
+        my.bundle_path = v.copy();
+    };
+
+    fn del() -> void {
+        if my.method != NULL { delete my.method; };
+        if my.host != NULL { delete my.host; };
+        if my.path != NULL { delete my.path; };
+        if my.body != NULL { delete my.body; };
+        if my.extra_headers != NULL { delete my.extra_headers; };
+        if my.bundle_path != NULL { delete my.bundle_path; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
+};
+
+export async fn https_request(const HttpsRequest request) -> result::<HttpsResponse> {
+    const let method = request.method;
+    const let host = request.host;
+    const let path = request.path;
+    const let body = request.body;
+    mutable i32 use_port = request.port;
+    if use_port == 0 {
+        use_port = 443;
+    };
+    // Build the request bytes BEFORE connecting: the string
+    // arguments (and copies of them) are not guaranteed to
+    // survive the long suspension inside tls_connect — a
+    // uni_string read after that await can be corrupted
+    // (observed Dec 2026) — while a byte vector is stable. The
+    // request does not depend on the connection, so it can be
+    // fully serialized up front from the live arguments.
+    const let reqbuf = new HttpsByteBuf();
+    const let req = reqbuf.data;
+    append_uni(req, method);
+    append_adr(req, " ");
+    append_uni(req, path);
+    append_adr(req, " HTTP/1.1\r\n");
+    append_adr(req, "Host: ");
+    append_uni(req, host);
+    if use_port != 443 {
+        append_adr(req, ":");
+        append_int(req, use_port);
+    };
+    append_adr(req, "\r\n");
+    append_adr(req, "User-Agent: aflat-https/1.0\r\n");
+    append_adr(req, "Accept: */*\r\n");
+    if request.extra_headers.len() > 0 {
+        append_uni(req, request.extra_headers);
+        const let tail = req.count();
+        if (req.get(tail - 2).unwrap() != 13) | (req.get(tail - 1).unwrap() != 10) {
+            append_adr(req, "\r\n");
+        };
+    };
+    append_adr(req, "Content-Length: ");
+    append_int(req, body.count() as wrap i32);
+    append_adr(req, "\r\n");
+    append_adr(req, "Connection: close\r\n");
+    append_adr(req, "\r\n");
+    append_bytes(req, body);
+    // Copy the hostname for tls_connect: it reads the string
+    // before its own first suspension, and copies it again
+    // internally.
+    const let host_c = host.copy();
+    const let bundle = https_pick_bundle(request.bundle_path);
+    const let connected = await tls.tls_connect(host_c, use_port, bundle, request.timeout_ms);
+    if connected.isErr() {
+        const let inner = connected.unwrapErr();
+        const let why = inner.render();
+        return res.reject::<HttpsResponse>(new Error(why));
+    };
+    const let conn = connected.unwrap();
+    conn.stageApp(req);
+    const let sent = await conn.sendApp();
+    if sent < 0 {
+        await conn.close();
+        return res.reject::<HttpsResponse>(new Error("https: failed to send the request"));
+    };
+    // Read to end of stream (Connection: close).
+    const let rawbuf = new HttpsByteBuf();
+    const let raw = rawbuf.data;
+    while true {
+        const let n = await conn.recvInto(raw, 16384);
+        if n < 0 {
+            await conn.close();
+            return res.reject::<HttpsResponse>(new Error("https: failed reading the response"));
+        };
+        if n == 0 {
+            break;
+        };
+        if raw.count() > 33554432 {
+            await conn.close();
+            return res.reject::<HttpsResponse>(new Error("https: response exceeds 32 MiB"));
+        };
+    };
+    await conn.close();
+    const let response = new HttpsResponse();
+    const let parsed = https_parse_response(raw, response);
+    if parsed == -1 {
+        return res.reject::<HttpsResponse>(new Error("https: response has no header terminator"));
+    };
+    if parsed == -2 {
+        return res.reject::<HttpsResponse>(new Error("https: empty response"));
+    };
+    if parsed == -3 {
+        return res.reject::<HttpsResponse>(new Error("https: malformed status line"));
+    };
+    if parsed == -4 {
+        return res.reject::<HttpsResponse>(new Error("https: malformed chunked response body"));
+    };
+    return res.accept::<HttpsResponse>($response);
+};
+
+// Convenience GET against the system root bundle on port 443.
+export async fn https_get(const uni_string host, const uni_string path) -> result::<HttpsResponse> {
+    const let request = new HttpsRequest();
+    request.set_host(host);
+    request.set_path(path);
+    return await https_request(request);
+};

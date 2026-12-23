@@ -1,0 +1,1807 @@
+.needs <std>
+.needs <asm>
+.needs <Async.gs>
+import {accept, reject} from "Utils/result" under res;
+import result from "Utils/result";
+import Error from "Utils/Error";
+import vector from "Collections/Vector";
+import uni_string from "uni_string";
+import {sha_256_digest, hmac_sha_256, x25519, x25519_public, chacha20_poly1305_encrypt, chacha20_poly1305_decrypt, random_bytes} from "Crypto" under crypto;
+import {x509_parse, x509_verify_chain_nohost, x509_san_matches_bytes, x509_verify_signature_raw, x509_now, x509_load_bundle} from "X509" under x;
+import Certificate from "X509";
+import {readAsync, writeAllAsync, connectAsync, deadline} from "Socket" under net;
+import {len} from "strings" under str;
+
+// ---------------------------------------------------------------------------
+// TLS 1.3 client (RFC 8446), async end to end.
+//
+// Scope for v1: exactly one cipher suite, TLS_CHACHA20_POLY1305_
+// SHA256 (0x1303), with X25519 key exchange — every primitive for it
+// already lives in Crypto, and every major endpoint (including
+// api.stripe.com) offers it. AES-GCM suites are deferred. No session
+// resumption, no client certificates (an empty Certificate message
+// answers a CertificateRequest), no HelloRetryRequest (the only
+// group offered is x25519, so a retry could only ask for a group we
+// cannot use; it is rejected with a clear error).
+//
+// The handshake and the record layer are driven by Socket's async
+// primitives (connectAsync / readAsync / writeAllAsync): every wait
+// suspends the calling task on the runtime's poll operation, so
+// concurrent connections on one scheduler never block each other.
+//
+// Persistent connection state lives in raw buffers, not class-field
+// vectors: field vectors are only ever filled in place elsewhere in
+// the stdlib, and stream buffers churn too much for that pattern
+// (the RequestBuffer in HTTP/Transport made the same choice).
+// ---------------------------------------------------------------------------
+
+// ----- byte helpers ---------------------------------------------------------
+
+fn get_u16(const vector::<byte> b, const usize off) -> i32 {
+    const let hi = b.get(off).unwrap() as i32;
+    const let lo = b.get(off + 1).unwrap() as i32;
+    const let shifted = hi * 256;
+    return shifted + lo;
+};
+
+fn get_u24(const vector::<byte> b, const usize off) -> i32 {
+    const let hi = b.get(off).unwrap() as i32;
+    const let mid = b.get(off + 1).unwrap() as i32;
+    const let lo = b.get(off + 2).unwrap() as i32;
+    const let top = hi * 65536;
+    const let middle = mid * 256;
+    mutable let v = top + middle;
+    v = v + lo;
+    return v;
+};
+
+fn put_u16(const vector::<byte> out, const i32 v) {
+    out.push_back((v / 256) as wrap byte);
+    out.push_back((v % 256) as wrap byte);
+};
+
+fn put_u24(const vector::<byte> out, const i32 v) {
+    out.push_back((v / 65536) as wrap byte);
+    const let mid = v / 256;
+    out.push_back((mid % 256) as wrap byte);
+    out.push_back((v % 256) as wrap byte);
+};
+
+fn put_bytes(const vector::<byte> out, const vector::<byte> src) {
+    const let n = src.count();
+    for mutable usize i = 0; i < n; i = i + 1 {
+        out.push_back(src.get(i).unwrap());
+    };
+};
+
+fn put_adr_bytes(const vector::<byte> out, const adr text) {
+    const let n = str.len(text);
+    for mutable i32 i = 0; i < n; i = i + 1 {
+        const let cursor = text + i;
+        out.push_back(cursor as byte);
+    };
+};
+
+fn vec_slice(const vector::<byte> b, const usize start, const usize n) -> local vector::<byte> {
+    const let out = vector::<byte>();
+    for mutable usize i = 0; i < n; i = i + 1 {
+        out.push_back(b.get(start + i).unwrap());
+    };
+    return out;
+};
+
+fn vec_zeros(const usize n) -> local vector::<byte> {
+    const let out = vector::<byte>();
+    for mutable usize i = 0; i < n; i = i + 1 {
+        out.push_back(0 as wrap byte);
+    };
+    return out;
+};
+
+fn vec_equal(const vector::<byte> a, const vector::<byte> b) -> bool {
+    if a.count() != b.count() {
+        return false;
+    };
+    const let n = a.count();
+    for mutable usize i = 0; i < n; i = i + 1 {
+        if a.get(i).unwrap() != b.get(i).unwrap() {
+            return false;
+        };
+    };
+    return true;
+};
+
+fn vec_all_zero(const vector::<byte> a) -> bool {
+    const let n = a.count();
+    for mutable usize i = 0; i < n; i = i + 1 {
+        if a.get(i).unwrap() != 0 {
+            return false;
+        };
+    };
+    return true;
+};
+
+fn vec_from_adr(const adr src, const i32 n) -> local vector::<byte> {
+    const let out = vector::<byte>();
+    for mutable i32 i = 0; i < n; i = i + 1 {
+        const let cursor = src + i;
+        out.push_back(cursor as byte);
+    };
+    return out;
+};
+
+fn store_bytes(const adr dst, const vector::<byte> v) {
+    const let n = v.count();
+    for mutable usize i = 0; i < n; i = i + 1 {
+        const let b = v.get(i).unwrap();
+        const adr cursor = dst + (i as wrap i32);
+        cursor =: b;
+    };
+};
+
+// ----- HKDF (RFC 5869) and the TLS 1.3 key schedule --------------------------
+// Crypto exports a one-shot HKDF; the TLS schedule needs Extract and
+// Expand separately, so both are spelled out over hmac_sha_256 here.
+
+fn hkdf_extract(const vector::<byte> salt, const vector::<byte> ikm) -> local vector::<byte> {
+    return crypto.hmac_sha_256(salt, ikm);
+};
+
+fn hkdf_expand(const vector::<byte> prk, const vector::<byte> info, const usize length) -> local vector::<byte> {
+    const let out = vector::<byte>();
+    const let prev = vector::<byte>();
+    mutable i32 counter = 1;
+    while out.count() < length {
+        const let msg = vector::<byte>();
+        put_bytes(msg, prev);
+        put_bytes(msg, info);
+        msg.push_back(counter as wrap byte);
+        const let block = crypto.hmac_sha_256(prk, msg);
+        while prev.count() > 0 {
+            prev.pop_back();
+        };
+        put_bytes(prev, block);
+        put_bytes(out, block);
+        counter = counter + 1;
+    };
+    while out.count() > length {
+        out.pop_back();
+    };
+    return out;
+};
+
+// HKDF-Expand-Label with the "tls13 " prefix (RFC 8446 section 7.1).
+fn expand_label(const vector::<byte> secret, const adr label, const vector::<byte> context, const usize length) -> local vector::<byte> {
+    const let info = vector::<byte>();
+    const let label_len = str.len(label);
+    const let full_len = 6 + label_len;
+    put_u16(info, length as wrap i32);
+    info.push_back(full_len as wrap byte);
+    put_adr_bytes(info, "tls13 ");
+    put_adr_bytes(info, label);
+    info.push_back(context.count() as wrap byte);
+    put_bytes(info, context);
+    return hkdf_expand(secret, info, length);
+};
+
+fn derive_secret(const vector::<byte> secret, const adr label, const vector::<byte> transcript_hash) -> local vector::<byte> {
+    return expand_label(secret, label, transcript_hash, 32);
+};
+
+fn empty_hash() -> local vector::<byte> {
+    const let empty = vector::<byte>();
+    return crypto.sha_256_digest(empty);
+};
+
+// ----- DNS: a minimal A-record resolver --------------------------------------
+
+fn ipv4_word(const i32 b0, const i32 b1, const i32 b2, const i32 b3) -> i32 {
+    // sockaddr_in layout: the address bytes in network order, held
+    // in a native int (127.0.0.1 is 16777343 in this layout).
+    const let p1 = b1 * 256;
+    const let p2 = b2 * 65536;
+    const let p3 = b3 * 16777216;
+    mutable let w = b0 + p1;
+    w = w + p2;
+    w = w + p3;
+    return w;
+};
+
+// Parse a dotted quad starting at `at`; returns the sockaddr word,
+// or -1 when the text there is not a dotted quad. `end_out` (a
+// one-element scratch) receives the offset just past the quad.
+fn parse_quad_at(const adr text, const i32 start, const adr end_out) -> i32 {
+    mutable i32 parts = 0;
+    mutable i32 value = 0;
+    mutable i32 digits = 0;
+    mutable i32 pos = start;
+    mutable i32 b0 = 0;
+    mutable i32 b1 = 0;
+    mutable i32 b2 = 0;
+    mutable i32 b3 = 0;
+    while true {
+        const let cursor = text + pos;
+        const let c = cursor as char;
+        if (c >= '0') & (c <= '9') {
+            const let digit = c - '0';
+            const let scaled = value * 10;
+            value = scaled + digit;
+            if value > 255 {
+                return -1;
+            };
+            digits = digits + 1;
+            pos = pos + 1;
+        } else {
+            if digits == 0 {
+                return -1;
+            };
+            if parts == 0 {
+                b0 = value;
+            };
+            if parts == 1 {
+                b1 = value;
+            };
+            if parts == 2 {
+                b2 = value;
+            };
+            if parts == 3 {
+                b3 = value;
+            };
+            parts = parts + 1;
+            value = 0;
+            digits = 0;
+            if parts == 4 {
+                if c == '.' {
+                    return -1;
+                };
+                end_out =: pos;
+                return ipv4_word(b0, b1, b2, b3);
+            };
+            if c != '.' {
+                return -1;
+            };
+            pos = pos + 1;
+        };
+    };
+};
+
+fn parse_ipv4_literal(const uni_string host) -> i32 {
+    const let text = host.cstr();
+    const let scratch = af_malloc(8);
+    const let word = parse_quad_at(text, 0, scratch);
+    if word < 0 {
+        af_free(scratch);
+        return -1;
+    };
+    const let endp = scratch as i32;
+    af_free(scratch);
+    if endp != str.len(text) {
+        return -1;
+    };
+    return word;
+};
+
+fn read_nameserver() -> i32 {
+    const let fd = sys_open("/etc/resolv.conf", 0, 0);
+    if fd < 0 {
+        return -1;
+    };
+    const let buf = af_malloc(4096);
+    const let got = sys_read(fd, buf, 4095);
+    sys_close(fd);
+    if got <= 0 {
+        af_free(buf);
+        return -1;
+    };
+    const let term = buf + got;
+    term =: '\0';
+    // Scan for the "nameserver" keyword, then parse the quad after it.
+    const let keyword = "nameserver";
+    const let kw_len = str.len(keyword);
+    mutable i32 found = -1;
+    mutable i32 i = 0;
+    while i + kw_len <= got {
+        mutable bool same = true;
+        for mutable i32 j = 0; j < kw_len; j = j + 1 {
+            const let a = buf + (i + j);
+            const let b = keyword + j;
+            if (a as char) != (b as char) {
+                same = false;
+            };
+        };
+        if same {
+            found = i + kw_len;
+            break;
+        };
+        i = i + 1;
+    };
+    if found < 0 {
+        af_free(buf);
+        return -1;
+    };
+    while found < got {
+        const let cursor = buf + found;
+        const let c = cursor as char;
+        if (c != ' ') & (c != '\t') {
+            break;
+        };
+        found = found + 1;
+    };
+    const let scratch = af_malloc(8);
+    const let word = parse_quad_at(buf, found, scratch);
+    af_free(scratch);
+    af_free(buf);
+    return word;
+};
+
+// Look a name up in /etc/hosts (files first, like the system
+// resolver). Returns the sockaddr word or -1.
+fn hosts_lookup(const uni_string host) -> i32 {
+    const let fd = sys_open("/etc/hosts", 0, 0);
+    if fd < 0 {
+        return -1;
+    };
+    const let buf = af_malloc(16384);
+    const let got = sys_read(fd, buf, 16383);
+    sys_close(fd);
+    if got <= 0 {
+        af_free(buf);
+        return -1;
+    };
+    const let term = buf + got;
+    term =: '\0';
+    const let host_text = host.cstr();
+    const let host_len = str.len(host_text);
+    mutable i32 line = 0;
+    while line < got {
+        // End of this line.
+        mutable i32 eol = line;
+        while eol < got {
+            const let at = buf + eol;
+            if (at as char) == '\n' {
+                break;
+            };
+            eol = eol + 1;
+        };
+        // First token: the address.
+        mutable i32 pos = line;
+        while pos < eol {
+            const let at = buf + pos;
+            const let c = at as char;
+            if (c != ' ') & (c != '\t') {
+                break;
+            };
+            pos = pos + 1;
+        };
+        const let scratch = af_malloc(8);
+        const let word = parse_quad_at(buf, pos, scratch);
+        const let quad_end = scratch as i32;
+        af_free(scratch);
+        if word >= 0 {
+            // Remaining tokens: names. Compare each with the host.
+            pos = quad_end;
+            while pos < eol {
+                while pos < eol {
+                    const let at = buf + pos;
+                    const let c = at as char;
+                    if (c != ' ') & (c != '\t') {
+                        break;
+                    };
+                    pos = pos + 1;
+                };
+                if pos >= eol {
+                    break;
+                };
+                const let mark = buf + pos;
+                if (mark as char) == '#' {
+                    break;
+                };
+                mutable i32 tok_end = pos;
+                while tok_end < eol {
+                    const let at = buf + tok_end;
+                    const let c = at as char;
+                    if (c == ' ') | (c == '\t') | (c == '#') {
+                        break;
+                    };
+                    tok_end = tok_end + 1;
+                };
+                if tok_end - pos == host_len {
+                    mutable bool same = true;
+                    for mutable i32 j = 0; j < host_len; j = j + 1 {
+                        const let a = buf + (pos + j);
+                        const let b = host_text + j;
+                        mutable i32 ca = (a as char) as i32;
+                        mutable i32 cb = (b as char) as i32;
+                        if (ca >= 65) & (ca <= 90) {
+                            ca = ca + 32;
+                        };
+                        if (cb >= 65) & (cb <= 90) {
+                            cb = cb + 32;
+                        };
+                        if ca != cb {
+                            same = false;
+                        };
+                    };
+                    if same {
+                        af_free(buf);
+                        return word;
+                    };
+                };
+                pos = tok_end;
+            };
+        };
+        line = eol + 1;
+    };
+    af_free(buf);
+    return -1;
+};
+
+// Byte-vector holder for resolve_ipv4: its query/response
+// vectors are read after socket suspensions, and a vector that
+// lives in an async frame across a suspension can be corrupted
+// (observed Dec 2026); vectors held in heap-object fields are
+// not. See HttpsByteBuf in HTTPS.af for the same pattern.
+export shared class TlsByteBuf {
+    public vector::<byte> data = new vector::<byte>();
+
+    fn del() -> void {
+        if my.data != NULL { delete my.data; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+    };
+};
+
+// Resolve a hostname to an IPv4 sockaddr word. Dotted-quad literals
+// skip DNS entirely; /etc/hosts is consulted next, then a single
+// UDP A query goes to the first nameserver in /etc/resolv.conf,
+// driven by the async socket calls so the calling task suspends
+// instead of blocking.
+export async fn resolve_ipv4(const uni_string host, const i32 timeout_ms) -> result::<i32> {
+    const let literal = parse_ipv4_literal(host);
+    if literal >= 0 {
+        return res.accept::<i32>(literal);
+    };
+    const let from_hosts = hosts_lookup(host);
+    if from_hosts >= 0 {
+        return res.accept::<i32>(from_hosts);
+    };
+    const let ns = read_nameserver();
+    if ns < 0 {
+        return res.reject::<i32>(new Error("tls: no nameserver found in /etc/resolv.conf"));
+    };
+    // Build the query.
+    const let querybuf = new TlsByteBuf();
+    const let query = querybuf.data;
+    const let id_bytes = crypto.random_bytes(2);
+    if id_bytes.isErr() {
+        return res.reject::<i32>(new Error("tls: randomness unavailable"));
+    };
+    put_bytes(query, id_bytes.unwrap());
+    put_u16(query, 256); // flags: recursion desired
+    put_u16(query, 1); // qdcount
+    put_u16(query, 0);
+    put_u16(query, 0);
+    put_u16(query, 0);
+    const let hostbuf = new TlsByteBuf();
+    const let host_bytes = hostbuf.data;
+    put_adr_bytes(host_bytes, host.cstr());
+    mutable usize label_start = 0;
+    const let hn = host_bytes.count();
+    for mutable usize i = 0; i < hn; i = i + 1 {
+        if host_bytes.get(i).unwrap() == 46 {
+            const let label_len = i - label_start;
+            if (label_len == 0) | (label_len > 63) {
+                return res.reject::<i32>(new Error("tls: invalid hostname for DNS"));
+            };
+            query.push_back(label_len as wrap byte);
+            for mutable usize j = 0; j < label_len; j = j + 1 {
+                query.push_back(host_bytes.get(label_start + j).unwrap());
+            };
+            label_start = i + 1;
+        };
+    };
+    const let tail_len = hn - label_start;
+    if (tail_len == 0) | (tail_len > 63) {
+        return res.reject::<i32>(new Error("tls: invalid hostname for DNS"));
+    };
+    query.push_back(tail_len as wrap byte);
+    for mutable usize j = 0; j < tail_len; j = j + 1 {
+        query.push_back(host_bytes.get(label_start + j).unwrap());
+    };
+    query.push_back(0 as wrap byte);
+    put_u16(query, 1); // QTYPE A
+    put_u16(query, 1); // QCLASS IN
+    // Send it over a connected UDP socket.
+    const let fd = sys_socket(2, 526338, 0); // AF_INET, DGRAM | NONBLOCK | CLOEXEC
+    if fd < 0 {
+        return res.reject::<i32>(new Error("tls: could not open a UDP socket"));
+    };
+    int[4] address;
+    for i32 i = 0; i < 4; i = i + 1 { address[i] = 0; };
+    const adr base = address;
+    const short family = 2;
+    base =: family;
+    const adr port_hi = base + 2;
+    const adr port_lo = base + 3;
+    port_hi =: '\0';
+    port_lo =: '5'; // port 53
+    address[1] = ns;
+    const let connected = sys_connect(fd, base, 16);
+    if connected < 0 {
+        sys_close(fd);
+        return res.reject::<i32>(new Error("tls: could not reach the nameserver"));
+    };
+    const let scratch = af_malloc(2048);
+    store_bytes(scratch, query);
+    const long end = net.deadline(timeout_ms);
+    const let qlen = query.count() as wrap i32;
+    const let sent = await net.writeAllAsync(fd, scratch, qlen, end);
+    if sent < 0 {
+        sys_close(fd);
+        af_free(scratch);
+        return res.reject::<i32>(new Error("tls: DNS query send failed"));
+    };
+    const let got = await net.readAsync(fd, scratch, 2048, end);
+    sys_close(fd);
+    if got < 12 {
+        af_free(scratch);
+        return res.reject::<i32>(new Error("tls: DNS response missing or truncated"));
+    };
+    const let respbuf = new TlsByteBuf();
+    const let resp = respbuf.data;
+    put_bytes(resp, vec_from_adr(scratch, got));
+    af_free(scratch);
+    if (resp.get(0).unwrap() != query.get(0).unwrap()) | (resp.get(1).unwrap() != query.get(1).unwrap()) {
+        return res.reject::<i32>(new Error("tls: DNS response id mismatch"));
+    };
+    const let ancount = get_u16(resp, 6);
+    mutable usize pos = 12;
+    // Skip the question section.
+    while pos < resp.count() {
+        const let l = resp.get(pos).unwrap() as i32;
+        pos = pos + 1;
+        if l == 0 {
+            break;
+        };
+        pos = pos + (l as wrap usize);
+    };
+    pos = pos + 4;
+    mutable i32 answer = 0;
+    while answer < ancount {
+        if pos >= resp.count() {
+            break;
+        };
+        const let first = resp.get(pos).unwrap() as i32;
+        if (first & 192) == 192 {
+            pos = pos + 2;
+        } else {
+            while pos < resp.count() {
+                const let l = resp.get(pos).unwrap() as i32;
+                pos = pos + 1;
+                if l == 0 {
+                    break;
+                };
+                pos = pos + (l as wrap usize);
+            };
+        };
+        if pos + 10 > resp.count() {
+            break;
+        };
+        const let rtype = get_u16(resp, pos);
+        const let rdlen = get_u16(resp, pos + 8);
+        const let rdata = pos + 10;
+        if (rtype == 1) & (rdlen == 4) {
+            if rdata + 4 > resp.count() {
+                break;
+            };
+            const let w = ipv4_word(resp.get(rdata).unwrap() as i32, resp.get(rdata + 1).unwrap() as i32, resp.get(rdata + 2).unwrap() as i32, resp.get(rdata + 3).unwrap() as i32);
+            return res.accept::<i32>(w);
+        };
+        const let step = rdlen as wrap usize;
+        pos = rdata + step;
+        answer = answer + 1;
+    };
+    return res.reject::<i32>(new Error("tls: DNS returned no A record"));
+};
+
+// ----- the connection ---------------------------------------------------------
+
+// The leaf's public-key material, copied out of the parsed
+// certificate so the async handshake never has to hold a
+// Certificate itself (see verify_presented_chain).
+export shared class LeafKeyInfo {
+    public i32 alg = 0;
+    public vector::<byte> modulus = new vector::<byte>();
+    public vector::<byte> exponent = new vector::<byte>();
+    public vector::<byte> point = new vector::<byte>();
+
+    fn init() -> Self {
+        return my;
+    };
+
+    fn del() -> void {
+        if my.modulus != NULL { delete my.modulus; };
+        if my.exponent != NULL { delete my.exponent; };
+        if my.point != NULL { delete my.point; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+    };
+}
+
+fn copy_into(const vector::<byte> dst, const vector::<byte> srcv) -> void {
+    const let n = srcv.count();
+    for mutable usize i = 0; i < n; i = i + 1 {
+        const let b = srcv.get(i).unwrap();
+        dst.push_back(b);
+    };
+}
+
+// Parse the server's Certificate message body, build the
+// chain, and verify it against `roots`: chain signatures, CA
+// constraints, and validity via x509_verify_chain_nohost, the
+// hostname via the byte-domain SAN matcher, and the leaf's
+// public key copied into `info` for the CertificateVerify
+// check. Everything happens inside this synchronous call tree
+// (verify_entries recurses per certificate), and only plain
+// byte vectors cross back to the async caller — Certificate
+// objects that cross frame boundaries in the async runtime
+// lose inner fields (observed Dec 2026), and a parse result
+// must outlive the verification that reads its certificate
+// (see verify_entries).
+fn verify_entries(const vector::<byte> body, const usize cpos_in, const usize list_end, const vector::<Certificate> chain, const vector::<Certificate> roots, const i64 now, const LeafKeyInfo info) -> result::<bool> {
+    if cpos_in + 3 > list_end {
+        if chain.count() == 0 {
+            return res.reject::<bool>(new Error("tls: server sent an empty certificate list"));
+        };
+        const let verdict = x.x509_verify_chain_nohost(chain, roots, now);
+        if verdict.isErr() {
+            const let vinner = verdict.unwrapErr();
+            const let vwhy = vinner.render();
+            return res.reject::<bool>(new Error(vwhy));
+        };
+        const let leaf = chain.get(0).unwrap();
+        info.alg = leaf.spki_alg;
+        copy_into(info.modulus, leaf.spki_mod);
+        copy_into(info.exponent, leaf.spki_exp);
+        copy_into(info.point, leaf.spki_point);
+        return res.accept::<bool>(true);
+    };
+    mutable usize cpos = cpos_in;
+    const let clen = get_u24(body, cpos);
+    cpos = cpos + 3;
+    if cpos + (clen as wrap usize) > list_end {
+        return res.reject::<bool>(new Error("tls: certificate entry overruns the list"));
+    };
+    const let der = vec_slice(body, cpos, clen as wrap usize);
+    // The parse result stays alive in THIS frame while the rest
+    // of the chain is parsed and verified in the recursion below:
+    // a certificate whose owning result is destroyed before the
+    // chain is verified loses field data (its TBS and SAN fields
+    // read back corrupted, observed Dec 2026 — a loop that let
+    // each iteration's result die before verification crashed
+    // inside the chain's signature check). Keeping one result
+    // per recursion frame keeps every certificate whole until
+    // the verification at the bottom has run.
+    const let parsed = x.x509_parse(der);
+    if parsed.isErr() {
+        return res.reject::<bool>(new Error("tls: a certificate in the chain does not parse"));
+    };
+    const let cert = parsed.unwrap();
+    chain.push_back(cert);
+    cpos = cpos + (clen as wrap usize);
+    if cpos + 2 <= list_end {
+        const let xlen = get_u16(body, cpos);
+        cpos = cpos + 2 + (xlen as wrap usize);
+    };
+    return verify_entries(body, cpos, list_end, chain, roots, now, info);
+};
+
+fn verify_presented_chain(const vector::<byte> body, const vector::<Certificate> roots, const uni_string host, const i64 now, const LeafKeyInfo info) -> result::<bool> {
+    if body.count() < 4 {
+        return res.reject::<bool>(new Error("tls: Certificate message too short"));
+    };
+    const let ctx_len = body.get(0).unwrap() as i32;
+    mutable usize cpos = 1 + (ctx_len as wrap usize);
+    if cpos + 3 > body.count() {
+        return res.reject::<bool>(new Error("tls: Certificate list missing"));
+    };
+    const let list_len = get_u24(body, cpos);
+    cpos = cpos + 3;
+    mutable usize list_end = cpos + (list_len as wrap usize);
+    if list_end > body.count() {
+        list_end = body.count();
+    };
+    if cpos + 3 > list_end {
+        return res.reject::<bool>(new Error("tls: server sent an empty certificate list"));
+    };
+    // Hostname check first, on raw DER bytes (see
+    // x509_san_matches_bytes for why strings are not used).
+    const let first_len = get_u24(body, cpos);
+    if cpos + 3 + (first_len as wrap usize) > list_end {
+        return res.reject::<bool>(new Error("tls: first certificate overruns the list"));
+    };
+    const let first_der = vec_slice(body, cpos + 3, first_len as wrap usize);
+    const let host_bytes = vector::<byte>();
+    const let hn = host.len();
+    for mutable i32 i = 0; i < hn; i = i + 1 {
+        host_bytes.push_back(host.at(i) as wrap byte);
+    };
+    if !x.x509_san_matches_bytes(first_der, host_bytes) {
+        return res.reject::<bool>(new Error("Error: the leaf certificate does not name this host"));
+    };
+    const let chain = vector::<Certificate>();
+    return verify_entries(body, cpos, list_end, chain, roots, now, info);
+}
+
+
+
+
+// Handshake state shared between tls_connect and the
+// TlsConnection.runFlight method. Everything lives in
+// heap-owned fields of this object rather than in
+// tls_connect's local frame: that frame is large, and the
+// async runtime's handling of large frames is fragile
+// (observed Dec 2026 — locals added past a point corrupt the
+// frame's zero-init and cleanup). Small frames plus state in
+// heap objects is the shape that runs clean.
+export shared class FlightCtx {
+    public vector::<byte> transcript = new vector::<byte>();
+    public vector::<byte> hs_secret = new vector::<byte>();
+    public vector::<byte> c_hs = new vector::<byte>();
+    public vector::<byte> s_hs = new vector::<byte>();
+    public vector::<byte> cert_req_ctx = new vector::<byte>();
+    public vector::<byte> c_ap = new vector::<byte>();
+    public vector::<byte> s_ap = new vector::<byte>();
+    public bool cert_req = false;
+    public uni_string host_name = new uni_string("");
+
+    fn init() -> Self {
+        return my;
+    };
+
+    fn del() -> void {
+        if my.transcript != NULL { delete my.transcript; };
+        if my.hs_secret != NULL { delete my.hs_secret; };
+        if my.c_hs != NULL { delete my.c_hs; };
+        if my.s_hs != NULL { delete my.s_hs; };
+        if my.cert_req_ctx != NULL { delete my.cert_req_ctx; };
+        if my.c_ap != NULL { delete my.c_ap; };
+        if my.s_ap != NULL { delete my.s_ap; };
+        if my.host_name != NULL { delete my.host_name; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+    };
+}
+
+export shared class TlsConnection {
+    mutable i32 fd = -1;
+    mutable i32 timeout_ms = 30000;
+    mutable bool eof = false;
+    mutable bool closed = false;
+    // 0 = plaintext handshake records, 1 = encrypted handshake,
+    // 2 = application data.
+    mutable i32 phase = 0;
+    mutable bool send_enc = false;
+    mutable bool recv_enc = false;
+    mutable bool first_send = true;
+    mutable u64 send_seq = 0;
+    mutable u64 recv_seq = 0;
+    // Traffic secrets/keys/IVs as raw buffers (32/32/12 bytes).
+    mutable adr send_secret = NULL;
+    mutable adr send_key = NULL;
+    mutable adr send_iv = NULL;
+    mutable adr recv_secret = NULL;
+    mutable adr recv_key = NULL;
+    mutable adr recv_iv = NULL;
+    // Stream buffers (raw, grown by append methods).
+    mutable adr app_buf = NULL;
+    mutable i32 app_len = 0;
+    mutable i32 app_cap = 0;
+    mutable i32 app_pos = 0;
+    mutable adr hs_buf = NULL;
+    mutable i32 hs_len = 0;
+    mutable i32 hs_cap = 0;
+    mutable i32 hs_pos = 0;
+    // One record's staging area (5-byte header + max record).
+    mutable adr rec_buf = NULL;
+    // The most recent handshake message extracted by nextHs().
+    mutable i32 msg_type = -1;
+    mutable vector::<byte> msg_body = new vector::<byte>();
+    mutable vector::<byte> msg_raw = new vector::<byte>();
+    // Staging buffer for the next outgoing record's payload.
+    // Callers copy their payload here with the synchronous
+    // stageTx() and then await sendRecord(): a vector local that
+    // lived in a caller's async frame across a suspension can
+    // arrive corrupted when passed as an async argument
+    // (observed Dec 2026; heap-object fields are unaffected), so
+    // record payloads cross the await boundary through this
+    // field instead.
+    mutable vector::<byte> tx = new vector::<byte>();
+    // Staging buffer for application data to send: sendApp()
+    // reads from here for the same reason sendRecord() reads
+    // tx — the caller's vector is copied in synchronously by
+    // stageApp() before the await.
+    mutable vector::<byte> tx_src = new vector::<byte>();
+
+    fn init() -> Self {
+        my.rec_buf = af_malloc(18437);
+        my.send_secret = af_malloc(32);
+        my.send_key = af_malloc(32);
+        my.send_iv = af_malloc(12);
+        my.recv_secret = af_malloc(32);
+        my.recv_key = af_malloc(32);
+        my.recv_iv = af_malloc(12);
+        return my;
+    };
+
+    fn del() -> void {
+        if my.fd >= 0 {
+            sys_close(my.fd);
+            my.fd = -1;
+        };
+        if my.rec_buf != NULL { af_free(my.rec_buf); };
+        if my.send_secret != NULL { af_free(my.send_secret); };
+        if my.send_key != NULL { af_free(my.send_key); };
+        if my.send_iv != NULL { af_free(my.send_iv); };
+        if my.recv_secret != NULL { af_free(my.recv_secret); };
+        if my.recv_key != NULL { af_free(my.recv_key); };
+        if my.recv_iv != NULL { af_free(my.recv_iv); };
+        if my.app_buf != NULL { af_free(my.app_buf); };
+        if my.hs_buf != NULL { af_free(my.hs_buf); };
+        if my.tx != NULL { delete my.tx; };
+        if my.tx_src != NULL { delete my.tx_src; };
+        if my.msg_body != NULL { delete my.msg_body; };
+        if my.msg_raw != NULL { delete my.msg_raw; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
+
+    // Derive and install the key/IV for a traffic secret.
+    fn setKeys(const bool sending, const vector::<byte> secret) -> void {
+        const let empty = vector::<byte>();
+        const let key = expand_label(secret, "key", empty, 32);
+        const let iv = expand_label(secret, "iv", empty, 12);
+        if sending {
+            store_bytes(my.send_secret, secret);
+            store_bytes(my.send_key, key);
+            store_bytes(my.send_iv, iv);
+            my.send_seq = 0;
+        } else {
+            store_bytes(my.recv_secret, secret);
+            store_bytes(my.recv_key, key);
+            store_bytes(my.recv_iv, iv);
+            my.recv_seq = 0;
+        };
+    };
+
+    // KeyUpdate: derive the next traffic secret in one direction.
+    fn rotateKeys(const bool sending) -> void {
+        const let empty = vector::<byte>();
+        if sending {
+            const let current = vec_from_adr(my.send_secret, 32);
+            const let next = expand_label(current, "traffic upd", empty, 32);
+            my.setKeys(true, next);
+        } else {
+            const let current = vec_from_adr(my.recv_secret, 32);
+            const let next = expand_label(current, "traffic upd", empty, 32);
+            my.setKeys(false, next);
+        };
+    };
+
+    fn makeNonce(const adr iv_buf, const u64 seq) -> local vector::<byte> {
+        const let out = vec_from_adr(iv_buf, 12);
+        for mutable i32 i = 0; i < 8; i = i + 1 {
+            const let shift = 56 - (i * 8);
+            const let bits = seq >> (shift as wrap u64);
+            const let low = bits as wrap byte;
+            const let idx = 4 + i;
+            const let orig = out.get(idx as wrap usize).unwrap() as i32;
+            const let mixed = orig ^ (low as i32);
+            out.set(idx as wrap usize, mixed as wrap byte).unwrap();
+        };
+        return out;
+    };
+
+    fn appAppendVec(const vector::<byte> v, const i32 n) -> void {
+        if my.app_len + n > my.app_cap {
+            mutable i32 next = my.app_cap * 2;
+            if next < 65536 {
+                next = 65536;
+            };
+            while next < my.app_len + n {
+                next = next * 2;
+            };
+            if my.app_buf == NULL {
+                my.app_buf = af_malloc(next as wrap usize);
+            } else {
+                my.app_buf = af_realloc(my.app_buf, next as wrap usize);
+            };
+            my.app_cap = next;
+        };
+        for mutable i32 i = 0; i < n; i = i + 1 {
+            const let b = v.get(i as wrap usize).unwrap();
+            const adr cursor = my.app_buf + (my.app_len + i);
+            cursor =: b;
+        };
+        my.app_len = my.app_len + n;
+    };
+
+    fn hsAppendVec(const vector::<byte> v, const i32 n) -> void {
+        if my.hs_len + n > my.hs_cap {
+            mutable i32 next = my.hs_cap * 2;
+            if next < 65536 {
+                next = 65536;
+            };
+            while next < my.hs_len + n {
+                next = next * 2;
+            };
+            if my.hs_buf == NULL {
+                my.hs_buf = af_malloc(next as wrap usize);
+            } else {
+                my.hs_buf = af_realloc(my.hs_buf, next as wrap usize);
+            };
+            my.hs_cap = next;
+        };
+        for mutable i32 i = 0; i < n; i = i + 1 {
+            const let b = v.get(i as wrap usize).unwrap();
+            const adr cursor = my.hs_buf + (my.hs_len + i);
+            cursor =: b;
+        };
+        my.hs_len = my.hs_len + n;
+    };
+
+    async fn readExact(const adr dst, const i32 n) -> i32 {
+        mutable i32 got = 0;
+        const long end = net.deadline(my.timeout_ms);
+        while got < n {
+            const adr cursor = dst + got;
+            const let want = n - got;
+            const let count = await net.readAsync(my.fd, cursor, want, end);
+            if count < 0 {
+                return count;
+            };
+            if count == 0 {
+                return -1000; // TCP EOF
+            };
+            got = got + count;
+        };
+        return 0;
+    };
+
+    // Read and process one record. Returns 0 when a record was
+    // consumed, 1 on end of stream (close_notify or TCP EOF), or a
+    // negative code on error.
+    async fn fill() -> i32 {
+        const let h = await my.readExact(my.rec_buf, 5);
+        if h == -1000 {
+            my.eof = true;
+            return 1;
+        };
+        if h < 0 {
+            return h;
+        };
+        const let p0 = my.rec_buf as byte;
+        const let rtype = p0 as i32;
+        const let p3 = my.rec_buf + 3;
+        const let p4 = my.rec_buf + 4;
+        const let hi = (p3 as byte) as i32;
+        const let lo = (p4 as byte) as i32;
+        const let hilen = hi * 256;
+        const let rlen = hilen + lo;
+        if rlen > 18432 {
+            return -2001;
+        };
+        const let payload_at = my.rec_buf + 5;
+        const let b = await my.readExact(payload_at, rlen);
+        if b == -1000 {
+            return -2002; // EOF inside a record
+        };
+        if b < 0 {
+            return b;
+        };
+        if !my.recv_enc {
+            if rtype == 20 {
+                return 0; // ChangeCipherSpec: middlebox compat, ignore
+            };
+            if rtype == 21 {
+                if rlen >= 2 {
+                    const let d = payload_at + 1;
+                    if (d as byte) == 0 {
+                        my.eof = true;
+                        return 1;
+                    };
+                };
+                return -2003;
+            };
+            if rtype != 22 {
+                return -2004;
+            };
+            const let plain = vec_from_adr(payload_at, rlen);
+            my.hsAppendVec(plain, rlen);
+            return 0;
+        };
+        if rtype == 20 {
+            return 0; // ChangeCipherSpec: middlebox compat, ignore
+        };
+        if rtype != 23 {
+            return -2005;
+        };
+        if rlen < 17 {
+            return -2006;
+        };
+        const let nonce = my.makeNonce(my.recv_iv, my.recv_seq);
+        const let aad = vec_from_adr(my.rec_buf, 5);
+        const let ct = vec_from_adr(payload_at, rlen);
+        const let key = vec_from_adr(my.recv_key, 32);
+        const let dec = crypto.chacha20_poly1305_decrypt(key, nonce, aad, ct);
+        if dec.isErr() {
+            return -2007;
+        };
+        my.recv_seq = my.recv_seq + 1;
+        const let pt = dec.unwrap();
+        mutable i32 content_len = (pt.count() as wrap i32) - 1;
+        while content_len >= 0 {
+            if pt.get(content_len as wrap usize).unwrap() != 0 {
+                break;
+            };
+            content_len = content_len - 1;
+        };
+        if content_len < 0 {
+            return -2008;
+        };
+        const let inner = pt.get(content_len as wrap usize).unwrap() as i32;
+        if inner == 23 {
+            if my.phase < 2 {
+                return -2009;
+            };
+            my.appAppendVec(pt, content_len);
+            return 0;
+        };
+        if inner == 21 {
+            if content_len >= 2 {
+                if pt.get(1).unwrap() == 0 {
+                    my.eof = true;
+                    return 1;
+                };
+            };
+            return -2010;
+        };
+        if inner == 22 {
+            my.hsAppendVec(pt, content_len);
+            if my.phase == 2 {
+                return await my.drainPost();
+            };
+            return 0;
+        };
+        return -2011;
+    };
+
+    // Handle post-handshake messages queued by fill(): session
+    // tickets are dropped; KeyUpdate rotates the receive keys (and
+    // answers + rotates ours when the peer asked).
+    async fn drainPost() -> i32 {
+        while true {
+            const let avail = my.hs_len - my.hs_pos;
+            if avail < 4 {
+                return 0;
+            };
+            const let t_at = my.hs_buf + my.hs_pos;
+            const let mtype = (t_at as byte) as i32;
+            const let l1 = (t_at + 1) as byte;
+            const let l2 = (t_at + 2) as byte;
+            const let l3 = (t_at + 3) as byte;
+            const let part = (l1 as i32) * 65536;
+            const let part2 = (l2 as i32) * 256;
+            mutable let mlen = part + part2;
+            mlen = mlen + (l3 as i32);
+            if avail < 4 + mlen {
+                return 0;
+            };
+            const let body_at = t_at + 4;
+            if mtype == 24 {
+                if mlen >= 1 {
+                    const let requested = (body_at as byte) as i32;
+                    my.rotateKeys(false);
+                    if requested == 1 {
+                        const let ku_body = vector::<byte>();
+                        ku_body.push_back(0 as wrap byte);
+                        const let msg = vector::<byte>();
+                        msg.push_back(24 as wrap byte);
+                        put_u24(msg, 1);
+                        put_bytes(msg, ku_body);
+                        my.stageTx(msg);
+                        const let sent = await my.sendRecord(22);
+                        if sent < 0 {
+                            return sent;
+                        };
+                        my.rotateKeys(true);
+                    };
+                };
+            };
+            my.hs_pos = my.hs_pos + 4 + mlen;
+            if my.hs_pos == my.hs_len {
+                my.hs_pos = 0;
+                my.hs_len = 0;
+            };
+        };
+    };
+
+    // Extract the next handshake message from the queue, reading
+    // records as needed. On success returns 0 and sets msg_type,
+    // msg_body, and msg_raw (header included in msg_raw).
+    async fn nextHs() -> i32 {
+        while true {
+            const let avail = my.hs_len - my.hs_pos;
+            if avail >= 4 {
+                const let t_at = my.hs_buf + my.hs_pos;
+                const let l1 = (t_at + 1) as byte;
+                const let l2 = (t_at + 2) as byte;
+                const let l3 = (t_at + 3) as byte;
+                const let part = (l1 as i32) * 65536;
+                const let part2 = (l2 as i32) * 256;
+                mutable let mlen = part + part2;
+                mlen = mlen + (l3 as i32);
+                if avail >= 4 + mlen {
+                    my.msg_type = (t_at as byte) as i32;
+                    // Fill the message fields in place; assigning a
+                    // local return value into a class field is the
+                    // ownership pattern that corrupted Certificate
+                    // fields in the X509 work.
+                    while my.msg_raw.count() > 0 {
+                        my.msg_raw.pop_back();
+                    };
+                    for mutable i32 i = 0; i < 4 + mlen; i = i + 1 {
+                        const let at = t_at + i;
+                        my.msg_raw.push_back(at as byte);
+                    };
+                    while my.msg_body.count() > 0 {
+                        my.msg_body.pop_back();
+                    };
+                    for mutable i32 i = 0; i < mlen; i = i + 1 {
+                        const let at = t_at + 4 + i;
+                        my.msg_body.push_back(at as byte);
+                    };
+                    my.hs_pos = my.hs_pos + 4 + mlen;
+                    if my.hs_pos == my.hs_len {
+                        my.hs_pos = 0;
+                        my.hs_len = 0;
+                    };
+                    return 0;
+                };
+            };
+            const let f = await my.fill();
+            if f != 0 {
+                return f;
+            };
+        };
+    };
+
+    // Send one record. `payload` is the record content: a handshake
+    // message for type 22, alert bytes for 21, application data for
+    // 23. Encrypts once send keys are installed.
+    // Copy a record payload into the tx staging field (see the
+    // field's comment for why payloads are staged).
+    fn stageTx(const vector::<byte> src) -> void {
+        while my.tx.count() > 0 {
+            my.tx.pop_back();
+        };
+        put_bytes(my.tx, src);
+    };
+
+    async fn sendRecord(const i32 rtype) -> i32 {
+        const let payload = my.tx;
+        const long end = net.deadline(my.timeout_ms);
+        const let plen = payload.count() as wrap i32;
+        if !my.send_enc {
+            const let h0 = my.rec_buf;
+            const let version = my.rec_buf + 1;
+            const let vhi = my.rec_buf + 2;
+            const let lhi = my.rec_buf + 3;
+            const let llo = my.rec_buf + 4;
+            h0 =: (rtype as wrap byte);
+            version =: (3 as wrap byte);
+            if my.first_send {
+                vhi =: (1 as wrap byte);
+            } else {
+                vhi =: (3 as wrap byte);
+            };
+            lhi =: ((plen / 256) as wrap byte);
+            llo =: ((plen % 256) as wrap byte);
+            const let dst = my.rec_buf + 5;
+            store_bytes(dst, payload);
+            const let total = 5 + plen;
+            const let sent = await net.writeAllAsync(my.fd, my.rec_buf, total, end);
+            if sent < 0 {
+                return sent;
+            };
+            my.first_send = false;
+            return 0;
+        };
+        const let inner = vector::<byte>();
+        put_bytes(inner, payload);
+        inner.push_back(rtype as wrap byte);
+        const let ilen = inner.count() as wrap i32;
+        const let total_len = ilen + 16;
+        const let h0 = my.rec_buf;
+        const let version = my.rec_buf + 1;
+        const let vhi = my.rec_buf + 2;
+        const let lhi = my.rec_buf + 3;
+        const let llo = my.rec_buf + 4;
+        h0 =: (23 as wrap byte);
+        version =: (3 as wrap byte);
+        vhi =: (3 as wrap byte);
+        lhi =: ((total_len / 256) as wrap byte);
+        llo =: ((total_len % 256) as wrap byte);
+        const let aad = vec_from_adr(my.rec_buf, 5);
+        const let nonce = my.makeNonce(my.send_iv, my.send_seq);
+        const let key = vec_from_adr(my.send_key, 32);
+        const let enc = crypto.chacha20_poly1305_encrypt(key, nonce, aad, inner);
+        if enc.isErr() {
+            return -3001;
+        };
+        const let ct = enc.unwrap();
+        const let dst = my.rec_buf + 5;
+        store_bytes(dst, ct);
+        const let total = 5 + total_len;
+        const let sent = await net.writeAllAsync(my.fd, my.rec_buf, total, end);
+        if sent < 0 {
+            return sent;
+        };
+        my.send_seq = my.send_seq + 1;
+        my.first_send = false;
+        return 0;
+    };
+
+    // Copy application data into the tx_src staging field
+    // (synchronous; see the field's comment).
+    fn stageApp(const vector::<byte> src) -> void {
+        while my.tx_src.count() > 0 {
+            my.tx_src.pop_back();
+        };
+        put_bytes(my.tx_src, src);
+    };
+
+    // Send the staged application data, fragmented to the
+    // record limit.
+    async fn sendApp() -> i32 {
+        mutable usize off = 0;
+        const let n = my.tx_src.count();
+        while off < n {
+            mutable usize chunk = n - off;
+            if chunk > 16384 {
+                chunk = 16384;
+            };
+            const let part = vec_slice(my.tx_src, off, chunk);
+            my.stageTx(part);
+            const let r = await my.sendRecord(23);
+            if r < 0 {
+                return r;
+            };
+            off = off + chunk;
+        };
+        return 0;
+    };
+
+    // Append up to `max` bytes of application data to `out`.
+    // Returns the byte count, 0 at end of stream, or a negative
+    // error code.
+    async fn recvInto(const vector::<byte> out, const i32 max) -> i32 {
+        while true {
+            if my.app_pos < my.app_len {
+                mutable let n = my.app_len - my.app_pos;
+                if n > max {
+                    n = max;
+                };
+                const let src = my.app_buf + my.app_pos;
+                const let bytes = vec_from_adr(src, n);
+                put_bytes(out, bytes);
+                my.app_pos = my.app_pos + n;
+                if my.app_pos == my.app_len {
+                    my.app_pos = 0;
+                    my.app_len = 0;
+                };
+                return n;
+            };
+            if my.eof {
+                return 0;
+            };
+            const let f = await my.fill();
+            if f < 0 {
+                return f;
+            };
+            if f == 1 {
+                if my.app_pos < my.app_len {
+                    continue;
+                };
+                return 0;
+            };
+        };
+    };
+
+    // Send close_notify (when the stream is encrypted) and close.
+    async fn close() -> void {
+        if my.closed {
+            return;
+        };
+        my.closed = true;
+        if (my.fd >= 0) & my.send_enc {
+            const let alert = vector::<byte>();
+            alert.push_back(1 as wrap byte);
+            alert.push_back(0 as wrap byte);
+            my.stageTx(alert);
+            await my.sendRecord(21);
+        };
+        if my.fd >= 0 {
+            sys_close(my.fd);
+            my.fd = -1;
+        };
+    };
+
+    // The encrypted server flight: install the handshake keys,
+    // process EncryptedExtensions / Certificate /
+    // CertificateRequest / CertificateVerify / Finished, send
+    // the client flight, and install the application keys. A
+    // method rather than a free function so the connection stays
+    // owned by tls_connect's frame throughout (passing it to an
+    // async free function consumes it there).
+    async fn runFlight(const FlightCtx ctx, const vector::<Certificate> roots) -> result::<bool> {
+        my.setKeys(false, ctx.s_hs);
+        my.setKeys(true, ctx.c_hs);
+        my.recv_enc = true;
+        my.send_enc = true;
+        my.phase = 1;
+        const let leaf_info = new LeafKeyInfo();
+        mutable bool saw_cert = false;
+        mutable bool saw_cv = false;
+        mutable bool saw_cert_req = false;
+        while true {
+            const let st = await my.nextHs();
+            if st != 0 {
+                return res.reject::<bool>(new Error("tls: the handshake flight ended early"));
+            };
+            const let mtype = my.msg_type;
+            const let th = crypto.sha_256_digest(ctx.transcript);
+            if mtype == 8 {
+                // EncryptedExtensions: nothing in it changes v1 behavior.
+            } else {
+                if mtype == 11 {
+                    const let now = x.x509_now();
+                    const let checked = verify_presented_chain(my.msg_body, roots, ctx.host_name, now, leaf_info);
+                    if checked.isErr() {
+                        const let cinner = checked.unwrapErr();
+                        const let cwhy = cinner.render();
+                        return res.reject::<bool>(new Error(cwhy));
+                    };
+                    saw_cert = true;
+                } else {
+                    if mtype == 13 {
+                        if my.msg_body.count() >= 1 {
+                            const let ctx_len = my.msg_body.get(0).unwrap() as i32;
+                            if 1 + ctx_len <= (my.msg_body.count() as wrap i32) {
+                                while ctx.cert_req_ctx.count() > 0 {
+                                    ctx.cert_req_ctx.pop_back();
+                                };
+                                const let cbytes = vec_slice(my.msg_body, 1, ctx_len as wrap usize);
+                                put_bytes(ctx.cert_req_ctx, cbytes);
+                            };
+                        };
+                        saw_cert_req = true;
+                    } else {
+                        if mtype == 15 {
+                            if !saw_cert {
+                                return res.reject::<bool>(new Error("tls: CertificateVerify before Certificate"));
+                            };
+                            if my.msg_body.count() < 4 {
+                                return res.reject::<bool>(new Error("tls: CertificateVerify too short"));
+                            };
+                            const let scheme = get_u16(my.msg_body, 0);
+                            const let sig_len = get_u16(my.msg_body, 2);
+                            if 4 + sig_len > (my.msg_body.count() as wrap i32) {
+                                return res.reject::<bool>(new Error("tls: CertificateVerify signature overruns"));
+                            };
+                            const let sig = vec_slice(my.msg_body, 4, sig_len as wrap usize);
+                            mutable i32 family = 0;
+                            mutable i32 hash_id = 0;
+                            mutable i32 salt = 0;
+                            mutable i32 mgf = 0;
+                            if scheme == 1027 {
+                                family = 3;
+                                hash_id = 1;
+                            };
+                            if scheme == 2052 {
+                                family = 2;
+                                hash_id = 1;
+                                salt = -1;
+                                mgf = 1;
+                            };
+                            if scheme == 2053 {
+                                family = 2;
+                                hash_id = 2;
+                                salt = -1;
+                                mgf = 2;
+                            };
+                            if scheme == 2054 {
+                                family = 2;
+                                hash_id = 3;
+                                salt = -1;
+                                mgf = 3;
+                            };
+                            if scheme == 1025 {
+                                family = 1;
+                                hash_id = 1;
+                            };
+                            if scheme == 1281 {
+                                family = 1;
+                                hash_id = 2;
+                            };
+                            if scheme == 1537 {
+                                family = 1;
+                                hash_id = 3;
+                            };
+                            if family == 0 {
+                                return res.reject::<bool>(new Error("tls: unsupported CertificateVerify signature scheme"));
+                            };
+                            const let content = vector::<byte>();
+                            for mutable i32 i = 0; i < 64; i = i + 1 {
+                                content.push_back(32 as wrap byte);
+                            };
+                            put_adr_bytes(content, "TLS 1.3, server CertificateVerify");
+                            content.push_back(0 as wrap byte);
+                            put_bytes(content, th);
+                            const let ok = x.x509_verify_signature_raw(leaf_info.alg, leaf_info.modulus, leaf_info.exponent, leaf_info.point, content, sig, family, hash_id, salt, mgf);
+                            if !ok {
+                                return res.reject::<bool>(new Error("tls: CertificateVerify signature is invalid"));
+                            };
+                            saw_cv = true;
+                        } else {
+                            if mtype == 20 {
+                                if !saw_cert | !saw_cv {
+                                    return res.reject::<bool>(new Error("tls: Finished arrived before the certificate flight"));
+                                };
+                                const let empty = vector::<byte>();
+                                const let fkey = expand_label(ctx.s_hs, "finished", empty, 32);
+                                const let expected = crypto.hmac_sha_256(fkey, th);
+                                if !vec_equal(my.msg_body, expected) {
+                                    return res.reject::<bool>(new Error("tls: server Finished verify_data is invalid"));
+                                };
+                                put_bytes(ctx.transcript, my.msg_raw);
+                                break;
+                            } else {
+                                return res.reject::<bool>(new Error("tls: unexpected handshake message in the server flight"));
+                            };
+                        };
+                    };
+                };
+            };
+            put_bytes(ctx.transcript, my.msg_raw);
+        };
+        // Application secrets.
+        const let zeros = vec_zeros(32);
+        const let empty_h = empty_hash();
+        const let derived2 = derive_secret(ctx.hs_secret, "derived", empty_h);
+        const let master = hkdf_extract(derived2, zeros);
+        const let th2 = crypto.sha_256_digest(ctx.transcript);
+        const let c_ap = derive_secret(master, "c ap traffic", th2);
+        const let s_ap = derive_secret(master, "s ap traffic", th2);
+        copy_into(ctx.c_ap, c_ap);
+        copy_into(ctx.s_ap, s_ap);
+        if saw_cert_req {
+            ctx.cert_req = true;
+        };
+        // The client flight (empty Certificate if asked, then
+        // Finished) is sent by tls_connect, not from here: an
+        // encrypted sendRecord issued from this method's frame
+        // after the full flight crashed in frame cleanup
+        // (observed Dec 2026), while the same send from
+        // tls_connect's frame — the shape the plaintext
+        // ClientHello uses — runs clean.
+        return res.accept::<bool>(true);
+    };
+};
+
+
+// ----- the handshake ------------------------------------------------------------
+
+fn hrr_random() -> local vector::<byte> {
+    // The HelloRetryRequest magic random (RFC 8446 section 4.1.3):
+    // SHA-256 of "HelloRetryRequest", a fixed constant.
+    const let out = vector::<byte>();
+    const let vals = vector::<byte>();
+    vals.push_back(207 as wrap byte);
+    vals.push_back(33 as wrap byte);
+    vals.push_back(173 as wrap byte);
+    vals.push_back(116 as wrap byte);
+    vals.push_back(229 as wrap byte);
+    vals.push_back(154 as wrap byte);
+    vals.push_back(97 as wrap byte);
+    vals.push_back(17 as wrap byte);
+    vals.push_back(190 as wrap byte);
+    vals.push_back(29 as wrap byte);
+    vals.push_back(140 as wrap byte);
+    vals.push_back(2 as wrap byte);
+    vals.push_back(30 as wrap byte);
+    vals.push_back(101 as wrap byte);
+    vals.push_back(184 as wrap byte);
+    vals.push_back(145 as wrap byte);
+    vals.push_back(194 as wrap byte);
+    vals.push_back(162 as wrap byte);
+    vals.push_back(17 as wrap byte);
+    vals.push_back(22 as wrap byte);
+    vals.push_back(122 as wrap byte);
+    vals.push_back(187 as wrap byte);
+    vals.push_back(140 as wrap byte);
+    vals.push_back(94 as wrap byte);
+    vals.push_back(7 as wrap byte);
+    vals.push_back(158 as wrap byte);
+    vals.push_back(9 as wrap byte);
+    vals.push_back(226 as wrap byte);
+    vals.push_back(200 as wrap byte);
+    vals.push_back(168 as wrap byte);
+    vals.push_back(51 as wrap byte);
+    vals.push_back(156 as wrap byte);
+    put_bytes(out, vals);
+    return out;
+};
+
+fn build_client_hello(const uni_string host, const vector::<byte> random, const vector::<byte> session, const vector::<byte> pub) -> local vector::<byte> {
+    const let body = vector::<byte>();
+    body.push_back(3 as wrap byte);
+    body.push_back(3 as wrap byte);
+    put_bytes(body, random);
+    body.push_back(32 as wrap byte);
+    put_bytes(body, session);
+    put_u16(body, 2);
+    body.push_back(19 as wrap byte); // 0x1303 TLS_CHACHA20_POLY1305_SHA256
+    body.push_back(3 as wrap byte);
+    body.push_back(1 as wrap byte); // one compression method: null
+    body.push_back(0 as wrap byte);
+    const let ext = vector::<byte>();
+    // server_name
+    const let host_bytes = vector::<byte>();
+    put_adr_bytes(host_bytes, host.cstr());
+    const let sni = vector::<byte>();
+    const let host_len = host_bytes.count() as wrap i32;
+    const let list_len = host_len + 3;
+    put_u16(sni, list_len);
+    sni.push_back(0 as wrap byte);
+    put_u16(sni, host_len);
+    put_bytes(sni, host_bytes);
+    put_u16(ext, 0);
+    put_u16(ext, sni.count() as wrap i32);
+    put_bytes(ext, sni);
+    // supported_versions: TLS 1.3 only
+    put_u16(ext, 43);
+    put_u16(ext, 3);
+    ext.push_back(2 as wrap byte);
+    ext.push_back(3 as wrap byte);
+    ext.push_back(4 as wrap byte);
+    // supported_groups: x25519 only
+    put_u16(ext, 10);
+    put_u16(ext, 4);
+    put_u16(ext, 2);
+    put_u16(ext, 29);
+    // signature_algorithms: only what X509/Crypto can verify
+    put_u16(ext, 13);
+    put_u16(ext, 16);
+    put_u16(ext, 14);
+    put_u16(ext, 1027); // ecdsa_secp256r1_sha256
+    put_u16(ext, 2052); // rsa_pss_rsae_sha256
+    put_u16(ext, 2053); // rsa_pss_rsae_sha384
+    put_u16(ext, 2054); // rsa_pss_rsae_sha512
+    put_u16(ext, 1025); // rsa_pkcs1_sha256
+    put_u16(ext, 1281); // rsa_pkcs1_sha384
+    put_u16(ext, 1537); // rsa_pkcs1_sha512
+    // key_share: x25519
+    const let share = vector::<byte>();
+    put_u16(share, 36);
+    put_u16(share, 29);
+    put_u16(share, 32);
+    put_bytes(share, pub);
+    put_u16(ext, 51);
+    put_u16(ext, share.count() as wrap i32);
+    put_bytes(ext, share);
+    // ALPN: http/1.1
+    const let alpn = vector::<byte>();
+    put_u16(alpn, 9);
+    alpn.push_back(8 as wrap byte);
+    put_adr_bytes(alpn, "http/1.1");
+    put_u16(ext, 16);
+    put_u16(ext, alpn.count() as wrap i32);
+    put_bytes(ext, alpn);
+    put_u16(body, ext.count() as wrap i32);
+    put_bytes(body, ext);
+    const let msg = vector::<byte>();
+    msg.push_back(1 as wrap byte);
+    put_u24(msg, body.count() as wrap i32);
+    put_bytes(msg, body);
+    return msg;
+};
+
+
+
+// Connect to `host`:`port` and complete a TLS 1.3 handshake,
+// verifying the server's certificate chain against the root
+// bundle at `bundle_path` (PEM) and the hostname. The bundle is
+// loaded in this frame on purpose: Certificate objects that
+// cross frame boundaries — into the task from a synchronous
+// caller, or out of a synchronous helper's result — lose their
+// inner fields in the async runtime (observed Dec 2026). The
+// encrypted flight itself runs in TlsConnection.runFlight with
+// its state in a FlightCtx, keeping this frame small. On
+// success the connection is ready for sendApp/recvInto.
+export async fn tls_connect(const uni_string host, const i32 port, const uni_string bundle_path, const i32 timeout_ms) -> result::<TlsConnection> {
+    // Copy the hostname before the first suspension: a uni_string
+    // argument handed down a chain of async calls is not
+    // guaranteed to outlive the awaits (observed Dec 2026: the
+    // caller's temporary was overwritten mid-handshake).
+    const let host_name = host.copy();
+    const let loaded = x.x509_load_bundle(bundle_path.cstr());
+    if loaded.isErr() {
+        return res.reject::<TlsConnection>(new Error("tls: could not load the root bundle"));
+    };
+    const let roots = loaded.unwrap();
+    const let ctx = new FlightCtx();
+    const let hn = host_name.len();
+    for mutable i32 i = 0; i < hn; i = i + 1 {
+        ctx.host_name.push_in_place(host_name.at(i));
+    };
+    const let conn = new TlsConnection();
+    conn.timeout_ms = timeout_ms;
+    const let resolved = await resolve_ipv4(host_name, timeout_ms);
+    if resolved.isErr() {
+        return res.reject::<TlsConnection>(new Error("tls: name resolution failed"));
+    };
+    const let ip = resolved.unwrap();
+    const long end = net.deadline(timeout_ms);
+    const let fd = await net.connectAsync(ip, port, end);
+    if fd < 0 {
+        return res.reject::<TlsConnection>(new Error("tls: TCP connect failed"));
+    };
+    conn.fd = fd;
+    // ClientHello.
+    const let priv_r = crypto.random_bytes(32);
+    const let rand_r = crypto.random_bytes(32);
+    const let sess_r = crypto.random_bytes(32);
+    if priv_r.isErr() | rand_r.isErr() | sess_r.isErr() {
+        return res.reject::<TlsConnection>(new Error("tls: randomness unavailable"));
+    };
+    const let priv = priv_r.unwrap();
+    const let pub = crypto.x25519_public(priv);
+    const let hello = build_client_hello(host_name, rand_r.unwrap(), sess_r.unwrap(), pub);
+    put_bytes(ctx.transcript, hello);
+    conn.stageTx(hello);
+    const let sent = await conn.sendRecord(22);
+    if sent < 0 {
+        return res.reject::<TlsConnection>(new Error("tls: failed to send ClientHello"));
+    };
+    // ServerHello.
+    const let sh_status = await conn.nextHs();
+    if sh_status != 0 {
+        return res.reject::<TlsConnection>(new Error("tls: no ServerHello from the server"));
+    };
+    if conn.msg_type != 2 {
+        return res.reject::<TlsConnection>(new Error("tls: expected ServerHello"));
+    };
+    if conn.msg_body.count() < 36 {
+        return res.reject::<TlsConnection>(new Error("tls: ServerHello too short"));
+    };
+    const let sh_random = vec_slice(conn.msg_body, 2, 32);
+    const let magic = hrr_random();
+    if vec_equal(sh_random, magic) {
+        return res.reject::<TlsConnection>(new Error("tls: server sent HelloRetryRequest; only x25519 is offered"));
+    };
+    const let sid_len = conn.msg_body.get(34).unwrap() as i32;
+    mutable usize pos = 35 + (sid_len as wrap usize);
+    if get_u16(conn.msg_body, pos) != 4867 {
+        return res.reject::<TlsConnection>(new Error("tls: server did not choose TLS_CHACHA20_POLY1305_SHA256"));
+    };
+    pos = pos + 3; // cipher + compression byte
+    if pos + 2 > conn.msg_body.count() {
+        return res.reject::<TlsConnection>(new Error("tls: ServerHello has no extensions"));
+    };
+    const let ext_total = get_u16(conn.msg_body, pos);
+    pos = pos + 2;
+    mutable usize ext_end = pos + (ext_total as wrap usize);
+    if ext_end > conn.msg_body.count() {
+        ext_end = conn.msg_body.count();
+    };
+    const let server_pub = vector::<byte>();
+    mutable bool saw_version = false;
+    while pos + 4 <= ext_end {
+        const let etype = get_u16(conn.msg_body, pos);
+        const let elen = get_u16(conn.msg_body, pos + 2);
+        const let edata = pos + 4;
+        if edata + (elen as wrap usize) > ext_end {
+            return res.reject::<TlsConnection>(new Error("tls: malformed ServerHello extension"));
+        };
+        if etype == 43 {
+            if get_u16(conn.msg_body, edata) == 772 {
+                saw_version = true;
+            };
+        };
+        if etype == 51 {
+            if get_u16(conn.msg_body, edata) != 29 {
+                return res.reject::<TlsConnection>(new Error("tls: server chose a key share group other than x25519"));
+            };
+            const let klen = get_u16(conn.msg_body, edata + 2);
+            if klen != 32 {
+                return res.reject::<TlsConnection>(new Error("tls: bad x25519 key share length"));
+            };
+            const let key = vec_slice(conn.msg_body, edata + 4, 32);
+            put_bytes(server_pub, key);
+        };
+        pos = edata + (elen as wrap usize);
+    };
+    if !saw_version {
+        return res.reject::<TlsConnection>(new Error("tls: server did not negotiate TLS 1.3"));
+    };
+    if server_pub.count() != 32 {
+        return res.reject::<TlsConnection>(new Error("tls: server sent no x25519 key share"));
+    };
+    put_bytes(ctx.transcript, conn.msg_raw);
+    // Handshake secrets.
+    const let shared = crypto.x25519(priv, server_pub);
+    if vec_all_zero(shared) {
+        return res.reject::<TlsConnection>(new Error("tls: x25519 key agreement failed"));
+    };
+    const let zeros = vec_zeros(32);
+    const let early = hkdf_extract(zeros, zeros);
+    const let empty_h = empty_hash();
+    const let derived = derive_secret(early, "derived", empty_h);
+    const let hs_secret = hkdf_extract(derived, shared);
+    const let th1 = crypto.sha_256_digest(ctx.transcript);
+    const let c_hs = derive_secret(hs_secret, "c hs traffic", th1);
+    const let s_hs = derive_secret(hs_secret, "s hs traffic", th1);
+    copy_into(ctx.hs_secret, hs_secret);
+    copy_into(ctx.c_hs, c_hs);
+    copy_into(ctx.s_hs, s_hs);
+    const let fr = await conn.runFlight(ctx, roots);
+    if fr.isErr() {
+        const let finner = fr.unwrapErr();
+        const let fwhy = finner.render();
+        return res.reject::<TlsConnection>(new Error(fwhy));
+    };
+    // Client flight under the handshake keys (still installed):
+    // an empty Certificate when the server asked, then Finished.
+    if ctx.cert_req {
+        const let cbody = vector::<byte>();
+        cbody.push_back(ctx.cert_req_ctx.count() as wrap byte);
+        put_bytes(cbody, ctx.cert_req_ctx);
+        put_u24(cbody, 0);
+        const let cmsg = vector::<byte>();
+        cmsg.push_back(11 as wrap byte);
+        put_u24(cmsg, cbody.count() as wrap i32);
+        put_bytes(cmsg, cbody);
+        conn.stageTx(cmsg);
+        const let csent = await conn.sendRecord(22);
+        if csent < 0 {
+            return res.reject::<TlsConnection>(new Error("tls: failed to send the client Certificate"));
+        };
+    };
+    const let th2 = crypto.sha_256_digest(ctx.transcript);
+    const let empty2 = vector::<byte>();
+    const let cfkey = expand_label(ctx.c_hs, "finished", empty2, 32);
+    const let cvd = crypto.hmac_sha_256(cfkey, th2);
+    const let fin = vector::<byte>();
+    fin.push_back(20 as wrap byte);
+    put_u24(fin, 32);
+    put_bytes(fin, cvd);
+    conn.stageTx(fin);
+    const let fsent = await conn.sendRecord(22);
+    if fsent < 0 {
+        return res.reject::<TlsConnection>(new Error("tls: failed to send the client Finished"));
+    };
+    conn.setKeys(true, ctx.c_ap);
+    conn.setKeys(false, ctx.s_ap);
+    conn.phase = 2;
+    return res.accept::<TlsConnection>($conn);
+};

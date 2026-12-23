@@ -857,33 +857,29 @@ export fn x509_parse(const vector::<byte> der) -> Certificate! {
 };
 
 // Verify cert's signature using issuer's public key.
-fn verify_signed_by(const Certificate cert, const Certificate issuer) -> bool {
-    if cert.sig_hash == 0 {
-        return false;
-    };
-    const let digest = hash_bytes_for_id(cert.sig_hash, cert.tbs);
-    if cert.sig_family == 1 {
-        if issuer.spki_alg != 1 {
+fn sig_verify_key(const i32 spki_alg, const vector::<byte> spki_mod, const vector::<byte> spki_exp, const vector::<byte> spki_point, const i32 family, const i32 hash_id, const i32 pss_salt_len, const i32 pss_mgf_hash, const vector::<byte> digest, const vector::<byte> sig) -> bool {
+    if family == 1 {
+        if spki_alg != 1 {
             return false;
         };
-        return crypto.rsa_pkcs1_verify(issuer.spki_mod, issuer.spki_exp, cert.sig_hash, digest, cert.sig);
+        return crypto.rsa_pkcs1_verify(spki_mod, spki_exp, hash_id, digest, sig);
     };
-    if cert.sig_family == 2 {
-        if issuer.spki_alg != 1 {
+    if family == 2 {
+        if spki_alg != 1 {
             return false;
         };
-        return crypto.rsa_pss_verify(issuer.spki_mod, issuer.spki_exp, cert.sig_hash, cert.pss_mgf_hash, cert.pss_salt_len, digest, cert.sig);
+        return crypto.rsa_pss_verify(spki_mod, spki_exp, hash_id, pss_mgf_hash, pss_salt_len, digest, sig);
     };
-    if cert.sig_family == 3 {
-        if issuer.spki_alg != 2 {
+    if family == 3 {
+        if spki_alg != 2 {
             return false;
         };
         // ECDSA signature value is a DER SEQUENCE of two INTEGERs.
-        const let top = der_read(cert.sig, 0);
+        const let top = der_read(sig, 0);
         if top.isErr() {
             return false;
         };
-        const let parts = der_children(cert.sig, top.unwrap());
+        const let parts = der_children(sig, top.unwrap());
         if parts.isErr() {
             return false;
         };
@@ -891,11 +887,48 @@ fn verify_signed_by(const Certificate cert, const Certificate issuer) -> bool {
         if list.count() != 2 {
             return false;
         };
-        const let r = der_int_bytes(cert.sig, list.get(0).unwrap());
-        const let s = der_int_bytes(cert.sig, list.get(1).unwrap());
-        return crypto.ecdsa_p256_verify(issuer.spki_point, digest, r, s);
+        const let r = der_int_bytes(sig, list.get(0).unwrap());
+        const let s = der_int_bytes(sig, list.get(1).unwrap());
+        return crypto.ecdsa_p256_verify(spki_point, digest, r, s);
     };
     return false;
+};
+
+fn sig_verify(const Certificate key, const i32 family, const i32 hash_id, const i32 pss_salt_len, const i32 pss_mgf_hash, const vector::<byte> digest, const vector::<byte> sig) -> bool {
+    return sig_verify_key(key.spki_alg, key.spki_mod, key.spki_exp, key.spki_point, family, hash_id, pss_salt_len, pss_mgf_hash, digest, sig);
+};
+
+fn verify_signed_by(const Certificate cert, const Certificate issuer) -> bool {
+    if cert.sig_hash == 0 {
+        return false;
+    };
+    const let digest = hash_bytes_for_id(cert.sig_hash, cert.tbs);
+    return sig_verify(issuer, cert.sig_family, cert.sig_hash, cert.pss_salt_len, cert.pss_mgf_hash, digest, cert.sig);
+};
+
+// Verify a signature over an arbitrary message with a certificate's
+// public key. family/hash_id use the module's ids (1 = RSA PKCS#1
+// v1.5, 2 = RSA-PSS, 3 = ECDSA; 1/2/3 = SHA-256/384/512). The
+// message is hashed here. Exported for the TLS module, which needs
+// exactly this for CertificateVerify.
+export fn x509_verify_signature(const Certificate key, const vector::<byte> message, const vector::<byte> sig, const i32 family, const i32 hash_id, const i32 pss_salt_len, const i32 pss_mgf_hash) -> bool {
+    if hash_id == 0 {
+        return false;
+    };
+    const let digest = hash_bytes_for_id(hash_id, message);
+    return sig_verify(key, family, hash_id, pss_salt_len, pss_mgf_hash, digest, sig);
+};
+
+// The same verification with the public key given as raw SPKI
+// material instead of a Certificate, for callers that hold only
+// copied key bytes (the TLS handshake, which must not hold
+// Certificate objects across its async frame — see TLS.af).
+export fn x509_verify_signature_raw(const i32 spki_alg, const vector::<byte> spki_mod, const vector::<byte> spki_exp, const vector::<byte> spki_point, const vector::<byte> message, const vector::<byte> sig, const i32 family, const i32 hash_id, const i32 pss_salt_len, const i32 pss_mgf_hash) -> bool {
+    if hash_id == 0 {
+        return false;
+    };
+    const let digest = hash_bytes_for_id(hash_id, message);
+    return sig_verify_key(spki_alg, spki_mod, spki_exp, spki_point, family, hash_id, pss_salt_len, pss_mgf_hash, digest, sig);
 };
 
 fn lower_copy(const uni_string s) -> local uni_string {
@@ -954,7 +987,7 @@ fn check_validity(const Certificate cert, const i64 now) -> bool {
 // usages, validity windows at `now`, and the leaf's DNS names
 // against hostname. Success is accept(true); every failure rejects
 // with the reason.
-export fn x509_verify_chain(const vector::<Certificate> chain, const vector::<Certificate> roots, const uni_string hostname, const i64 now) -> bool! {
+fn verify_chain_impl(const vector::<Certificate> chain, const vector::<Certificate> roots, const uni_string hostname, const i64 now, const bool check_host) -> bool! {
     if chain.count() == 0 {
         return chain_fail("the presented chain is empty");
     };
@@ -965,15 +998,17 @@ export fn x509_verify_chain(const vector::<Certificate> chain, const vector::<Ce
     if leaf.has_ku & ((leaf.key_usage & ku_digital_signature()) == 0) {
         return chain_fail("the leaf certificate cannot sign (key usage)");
     };
-    mutable bool named = false;
-    for mutable usize i = 0; i < leaf.san_dns.count(); i = i + 1 {
-        const let name = leaf.san_dns.get(i).unwrap();
-        if dns_name_matches(name, hostname) {
-            named = true;
+    if check_host {
+        mutable bool named = false;
+        for mutable usize i = 0; i < leaf.san_dns.count(); i = i + 1 {
+            const let name = leaf.san_dns.get(i).unwrap();
+            if dns_name_matches(name, hostname) {
+                named = true;
+            };
         };
-    };
-    if !named {
-        return chain_fail("the leaf certificate does not name this host");
+        if !named {
+            return chain_fail("the leaf certificate does not name this host");
+        };
     };
     mutable let current = leaf;
     mutable usize current_pos = 0;
@@ -1193,4 +1228,164 @@ export fn x509_load_bundle(const adr path) -> vector::<Certificate>! {
         return res.reject::<vector::<Certificate>>(new Error("the CA bundle held no usable certificates"));
     };
     return res.accept($roots);
+};
+
+// Full chain verification including the leaf hostname check.
+export fn x509_verify_chain(const vector::<Certificate> chain, const vector::<Certificate> roots, const uni_string hostname, const i64 now) -> bool! {
+    return verify_chain_impl(chain, roots, hostname, now, true);
+};
+
+// Chain verification without the hostname check, for callers
+// that check the name separately (the TLS handshake checks it in
+// its own frame; see TLS.af's verify_presented_chain).
+export fn x509_verify_chain_nohost(const vector::<Certificate> chain, const vector::<Certificate> roots, const i64 now) -> bool! {
+    return verify_chain_impl(chain, roots, uni_string(""), now, false);
+};
+
+// Does the certificate's SAN list name this host (RFC 6125)?
+export fn x509_hostname_matches(const Certificate cert, const uni_string hostname) -> bool {
+    for mutable usize i = 0; i < cert.san_dns.count(); i = i + 1 {
+        const let name = cert.san_dns.get(i).unwrap();
+        if dns_name_matches(name, hostname) {
+            return true;
+        };
+    };
+    return false;
+};
+
+// ----- byte-domain SAN matching --------------------------------------
+// The TLS handshake verifies hostnames against SAN names read
+// straight from the certificate's DER bytes, never through the
+// parsed uni_string fields: in an async task, a Certificate
+// parsed inside a nested synchronous frame loses its string
+// fields (observed Dec 2026), while byte vectors stay exact.
+// These helpers work on bytes end to end.
+
+fn lower_byte(const byte b) -> i32 {
+    mutable i32 code = b as wrap i32;
+    if (code >= 65) & (code <= 90) {
+        code = code + 32;
+    };
+    return code;
+};
+
+// RFC 6125 matching on raw bytes: exact (case-insensitive), or a
+// single left-most wildcard label.
+fn san_name_matches_bytes(const vector::<byte> name, const vector::<byte> host) -> bool {
+    if name.count() >= 2 {
+        const let star = name.get(0).unwrap();
+        const let dot = name.get(1).unwrap();
+        if (star == (42 as wrap byte)) & (dot == (46 as wrap byte)) {
+            // "*." + suffix: host must be <one label> + "." + suffix.
+            const let suffix_len = name.count() - 2;
+            if host.count() <= suffix_len + 1 {
+                return false;
+            };
+            const let label_len = host.count() - suffix_len - 1;
+            for mutable usize i = 0; i < label_len; i = i + 1 {
+                const let hb = host.get(i).unwrap();
+                if hb == (46 as wrap byte) {
+                    return false;
+                };
+            };
+            const let dotb = host.get(label_len).unwrap();
+            if dotb != (46 as wrap byte) {
+                return false;
+            };
+            for mutable usize i = 0; i < suffix_len; i = i + 1 {
+                const let nb = name.get(2 + i).unwrap();
+                const let hb = host.get(label_len + 1 + i).unwrap();
+                if lower_byte(nb) != lower_byte(hb) {
+                    return false;
+                };
+            };
+            return true;
+        };
+    };
+    if name.count() != host.count() {
+        return false;
+    };
+    const let n = name.count();
+    for mutable usize i = 0; i < n; i = i + 1 {
+        const let nb = name.get(i).unwrap();
+        const let hb = host.get(i).unwrap();
+        if lower_byte(nb) != lower_byte(hb) {
+            return false;
+        };
+    };
+    return true;
+};
+
+// Does the certificate in `der` carry a dNSName that matches the
+// host given as bytes? Finds the SAN extension by its encoded
+// OID (06 03 55 1D 11) and walks the extension value.
+export fn x509_san_matches_bytes(const vector::<byte> der, const vector::<byte> host) -> bool {
+    const let total = der.count();
+    if total < 5 {
+        return false;
+    };
+    mutable usize i = 0;
+    while i + 5 <= total {
+        const let b0 = der.get(i).unwrap();
+        const let b1 = der.get(i + 1).unwrap();
+        const let b2 = der.get(i + 2).unwrap();
+        const let b3 = der.get(i + 3).unwrap();
+        const let b4 = der.get(i + 4).unwrap();
+        if (b0 == (6 as wrap byte)) & (b1 == (3 as wrap byte)) & (b2 == (85 as wrap byte)) & (b3 == (29 as wrap byte)) & (b4 == (17 as wrap byte)) {
+            const let oid_el_r = der_read(der, i);
+            if oid_el_r.isErr() {
+                return false;
+            };
+            const let oid_el = oid_el_r.unwrap();
+            mutable usize pos = oid_el.end();
+            mutable usize value_off = total;
+            // Skip an optional critical BOOLEAN, then expect the
+            // OCTET STRING value.
+            for mutable i32 step = 0; step < 2; step = step + 1 {
+                if pos >= total {
+                    return false;
+                };
+                const let el_r = der_read(der, pos);
+                if el_r.isErr() {
+                    return false;
+                };
+                const let el = el_r.unwrap();
+                if el.tag == 4 {
+                    value_off = pos;
+                    break;
+                };
+                pos = el.end();
+            };
+            if value_off >= total {
+                return false;
+            };
+            const let value_el_r = der_read(der, value_off);
+            if value_el_r.isErr() {
+                return false;
+            };
+            const let value = der_bytes(der, value_el_r.unwrap());
+            const let top_r = der_read(value, 0);
+            if top_r.isErr() {
+                return false;
+            };
+            const let names_r = der_children(value, top_r.unwrap());
+            if names_r.isErr() {
+                return false;
+            };
+            const let names = names_r.unwrap();
+            const let nn = names.count();
+            for mutable usize k = 0; k < nn; k = k + 1 {
+                const let name_el = names.get(k).unwrap();
+                if name_el.tag == 130 {
+                    const let name_bytes = der_bytes(value, name_el);
+                    if san_name_matches_bytes(name_bytes, host) {
+                        return true;
+                    };
+                };
+            };
+            return false;
+        };
+        i = i + 1;
+    };
+    return false;
 };
