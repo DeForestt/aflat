@@ -248,7 +248,6 @@ fn main() -> int{
             test.assertTrue(values.get("key").unwrap().get() == 2);
             delete values;
         });
-        return true;
     });
     test.describe("HTTP transport framing", fn () {
         test.it("preserves request body line endings and empty lines", fn () {
@@ -398,8 +397,6 @@ fn main() -> int{
             string s = "hello";
             test.assertTrue(s.subString(1, 4) == "ell");
         });
-
-        return true;
     });
 
     test.describe("JSON", fn ( ) {
