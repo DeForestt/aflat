@@ -80,6 +80,10 @@ jobs:
         run: python3 test/runtime/async_lock/run.py
       - name: Test async typed frames
         run: python3 test/runtime/async_frame/run.py
+      - name: Test lambda-kind overload selection
+        run: python3 test/runtime/lambda_overloads/run.py
+      - name: Test task panic completion
+        run: python3 test/runtime/task_panic/run.py
       - name: Test cross-module generic contract defaults
         run: python3 test/runtime/cross_module_dispatch/run.py
       - name: Test async HTTP server

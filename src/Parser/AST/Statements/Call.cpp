@@ -1146,6 +1146,180 @@ gen::GenerationResult Call::generateAttempt(
                       generator.scope()->Ident + " != " + func->scopeName);
   }
 
+  // Lambda-kind overload selection. A lambda literal's type is fixed
+  // by its kind before any code is generated for it: a synchronous
+  // lambda has function type `R<args...>`, an `async fn` literal has
+  // task-factory type `task<R><args...>`. Sequential probing cannot
+  // select on that distinction: an `adr` parameter silently decays
+  // either kind, so it wins over a kind-matching candidate declared
+  // later, and generating a lambda against a candidate of the wrong
+  // kind fails fatally (or corrupts generator state) instead of
+  // falling through to the candidate that matches. So, before any
+  // argument is generated, classify the family's candidates by how
+  // their parameters accept this call's lambda literals and, when the
+  // resolved candidate is not the one the lambda kinds select, retry
+  // directly at the selected candidate. Only lambda kind is judged
+  // here; every other argument keeps the ordinary probe-and-check
+  // path below, and a family whose parameters make no lambda
+  // distinction resolves exactly as before.
+  if (checkArgs && overloadTable != nullptr && currentOverloadIndex >= 0 &&
+      !overloadIdent.empty()) {
+    // Read the arguments in source order (the same invert/read/invert
+    // the generic path uses above).
+    this->Args.invert();
+    std::vector<ast::Expr *> orderedArgs;
+    for (int i = 0; i < this->Args.count; i++)
+      orderedArgs.push_back(this->Args.get(i));
+    this->Args.invert();
+
+    struct LambdaArgument {
+      int paramIndex;
+      bool isAsync;
+    };
+    std::vector<LambdaArgument> lambdaArguments;
+    const int lambdaParamOffset = hiddenReceiverConsumesParameter ? 1 : 0;
+    for (int i = 0; i < static_cast<int>(orderedArgs.size()); i++) {
+      auto *lambda = dynamic_cast<ast::Lambda *>(orderedArgs[i]);
+      if (lambda != nullptr && lambda->function != nullptr)
+        lambdaArguments.push_back(
+            LambdaArgument{i + lambdaParamOffset, lambda->function->isAsync});
+    }
+
+    if (!lambdaArguments.empty()) {
+      auto candidateAt = [&](int index) -> ast::Function * {
+        std::string key = overloadIdent;
+        if (index > 0)
+          key += "_ovl" + std::to_string(index);
+        return (*overloadTable)[key];
+      };
+      int familySize = 0;
+      while (candidateAt(familySize) != nullptr)
+        familySize++;
+      int currentPosition = -1;
+      for (int i = 0; i < familySize; i++) {
+        if (candidateAt(i) == func) {
+          currentPosition = i;
+          break;
+        }
+      }
+      if (currentPosition >= 0) {
+        // Verdicts: 0 rejects a lambda kind, 1 accepts only through
+        // `adr`, 2 accepts through a kind-matching function type, 3
+        // makes no lambda distinction.
+        auto classify = [&](ast::Function *candidate) {
+          bool sawExact = false;
+          bool sawWeak = false;
+          for (const auto &argument : lambdaArguments) {
+            if (argument.paramIndex >=
+                static_cast<int>(candidate->argTypes.size()))
+              return 0;
+            const ast::Type &param =
+                candidate->argTypes.at(argument.paramIndex);
+            if (param.typeName == "adr") {
+              sawWeak = true;
+              continue;
+            }
+            if (param.fPointerArgs.isFPointer &&
+                param.fPointerArgs.returnType != nullptr) {
+              const bool paramIsTask =
+                  param.fPointerArgs.returnType->typeName.rfind("task<", 0) ==
+                  0;
+              if (paramIsTask != argument.isAsync)
+                return 0;
+              sawExact = true;
+            }
+          }
+          if (sawExact)
+            return 2;
+          if (sawWeak)
+            return 1;
+          return 3;
+        };
+        const int currentVerdict = classify(func);
+        if (currentVerdict == 0 || currentVerdict == 1) {
+          // Walk the family in the order the retry machinery visits
+          // it: return-storage-adjusted positions from the current
+          // candidate upward.
+          int firstNonReject = -1;
+          int firstExact = -1;
+          int position = currentPosition;
+          for (int steps = 0; steps <= familySize && firstExact < 0; steps++) {
+            const int adjusted = selectReturnStorageOverload(
+                *overloadTable, overloadIdent, position, preferLocalReturn);
+            ast::Function *candidate =
+                adjusted < familySize ? candidateAt(adjusted) : nullptr;
+            if (candidate == nullptr)
+              break;
+            if (candidate != func) {
+              const int verdict = classify(candidate);
+              if (verdict == 2)
+                firstExact = adjusted;
+              else if (firstNonReject < 0 && verdict != 0)
+                firstNonReject = adjusted;
+            }
+            position = adjusted + 1;
+            if (position >= familySize)
+              break;
+          }
+          const int chosen = firstExact >= 0       ? firstExact
+                             : currentVerdict == 0 ? firstNonReject
+                                                   : -1;
+          if (chosen >= 0) {
+            // Retry directly at the selected candidate; the fresh
+            // attempt recomputes every piece of candidate-derived
+            // state above for the right function.
+            throw OverloadRetry(chosen, overloadTable, overloadIdent,
+                                "lambda argument kind selects another "
+                                "overload of " +
+                                    ident,
+                                false);
+          }
+          if (currentVerdict == 0) {
+            // No candidate in the family accepts this lambda kind:
+            // fail here, before the lambda is generated against a
+            // parameter of the wrong kind, with a diagnostic that
+            // names the mismatch.
+            for (const auto &argument : lambdaArguments) {
+              if (argument.paramIndex >=
+                  static_cast<int>(func->argTypes.size()))
+                continue;
+              const ast::Type &param = func->argTypes.at(argument.paramIndex);
+              if (!param.fPointerArgs.isFPointer ||
+                  param.fPointerArgs.returnType == nullptr)
+                continue;
+              const bool paramIsTask =
+                  param.fPointerArgs.returnType->typeName.rfind("task<", 0) ==
+                  0;
+              if (paramIsTask == argument.isAsync)
+                continue;
+              std::string paramSpelling =
+                  param.fPointerArgs.returnType->typeName + "<";
+              for (size_t a = 0; a < param.fPointerArgs.argTypes.size(); a++) {
+                if (a > 0)
+                  paramSpelling += ", ";
+                paramSpelling += param.fPointerArgs.argTypes[a].typeName;
+              }
+              paramSpelling += ">";
+              this->requestOverloadRetry(
+                  generator, overloadTable, overloadIdent, currentOverloadIndex,
+                  std::string("cannot pass a") +
+                      (argument.isAsync ? "n async" : " synchronous") +
+                      " function as argument " +
+                      std::to_string(argument.paramIndex + 1) + " of `" +
+                      ident + "`: the parameter expects a" +
+                      (paramIsTask ? "n async" : " synchronous") +
+                      " function of type `" + paramSpelling + "`");
+            }
+            this->requestOverloadRetry(
+                generator, overloadTable, overloadIdent, currentOverloadIndex,
+                "no overload of `" + ident +
+                    "` accepts the provided function argument");
+          }
+        }
+      }
+    }
+  }
+
   this->Args.invert();
   this->Args.reset();
 

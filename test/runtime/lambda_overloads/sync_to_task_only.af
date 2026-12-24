@@ -1,0 +1,16 @@
+.needs <std>
+.needs <Async.gs>
+
+// Negative: a sync lambda passed to a task-only function is a clean
+// compile error naming the kind mismatch -- not a crash, not a
+// speculative-codegen failure inside the lambda body.
+
+fn pick(const task<void><> f) -> void {
+    run f();
+    return;
+};
+
+fn main() -> i32 {
+    pick(fn() -> void { });
+    return 0;
+};

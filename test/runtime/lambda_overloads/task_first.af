@@ -1,0 +1,31 @@
+.needs <std>
+.needs <Async.gs>
+import {print} from "io" under io;
+
+// Lambda-kind overload selection, task candidate declared first.
+// Selection must not depend on declaration order: a sync lambda
+// selects the `void<>` overload, an async lambda the `task<void><>`
+// overload. Before the fix this order failed the whole build with a
+// spurious "Too many arguments provided to format string" error,
+// collateral of the failed resolution path.
+
+mutable i32 marker = 0;
+
+fn pick(const task<void><> f) -> void {
+    io.print("task overload\n");
+    run f();
+    return;
+};
+
+fn pick(const void<> f) -> void {
+    io.print("sync overload\n");
+    f();
+    return;
+};
+
+fn main() -> i32 {
+    pick(fn() -> void { marker = marker + 1; io.print("sync body\n"); });
+    pick(async fn() -> void { marker = marker + 10; io.print("async body\n"); });
+    io.print(`marker={marker}\n`);
+    return 0;
+};
