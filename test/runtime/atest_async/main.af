@@ -1,0 +1,150 @@
+.needs <std>
+.needs <test>
+.needs <Async.gs>
+
+import {beforeAll, beforeEach, afterEach, afterAll, describe, it, fix, getFixture, assertEqual, assertTrue, summary} from "ATest" under test;
+
+// Async overloads of the ATest DSL. ATest callbacks used to be
+// untyped `adr`; they are now typed (`void<>` for sync bodies and
+// hooks, `task<void><>` for the async overloads, `any<>` /
+// `task<any><>` for fixture setUp). Overload selection picks the
+// overload matching the lambda kind at each call site.
+//
+// The rule under test: hooks are always driven to completion
+// before the phase proceeds, regardless of the test body's kind.
+// A sync body has its async hooks driven with `run`; an async body
+// runs hooks and body as one composed task. Within a phase, sync
+// hooks run before async hooks.
+//
+// Hook effects are tracked in globals so every test can assert the
+// exact state the phases must have produced by the time it runs.
+
+mutable int syncBeforeAllCount = 0;
+mutable int asyncBeforeAllCount = 0;
+mutable int syncBeforeEachCount = 0;
+mutable int asyncBeforeEachCount = 0;
+mutable int syncAfterEachCount = 0;
+mutable int asyncAfterEachCount = 0;
+mutable int asyncAfterAllCount = 0;
+mutable int fixtureTeardowns = 0;
+mutable int nestedOuterEach = 0;
+
+shared class AsyncValue {
+    int value = value;
+    fn init(const int value) -> Self { return my; };
+};
+
+async fn computeValue() -> int {
+    pause beginTimer(1);
+    return 42;
+};
+
+fn main() -> int {
+    test.fix("asyncValue", async fn () -> any {
+        pause beginTimer(1);
+        return new AsyncValue(42);
+    }, fn (const any value) {
+        fixtureTeardowns = fixtureTeardowns + 1;
+    });
+
+    test.describe("mixed hooks", fn () {
+        test.beforeAll(fn () {
+            syncBeforeAllCount = syncBeforeAllCount + 1;
+        });
+        test.beforeAll(async fn () -> void {
+            pause beginTimer(1);
+            asyncBeforeAllCount = asyncBeforeAllCount + 1;
+        });
+        test.beforeEach(fn () {
+            syncBeforeEachCount = syncBeforeEachCount + 1;
+        });
+        test.beforeEach(async fn () -> void {
+            pause beginTimer(1);
+            asyncBeforeEachCount = asyncBeforeEachCount + 1;
+        });
+        test.afterEach(fn () {
+            syncAfterEachCount = syncAfterEachCount + 1;
+        });
+        test.afterEach(async fn () -> void {
+            asyncAfterEachCount = asyncAfterEachCount + 1;
+        });
+        test.afterAll(async fn () -> void {
+            pause beginTimer(1);
+            asyncAfterAllCount = asyncAfterAllCount + 1;
+        });
+
+        test.it("sync body sees every hook kind", fn () {
+            test.assertEqual(syncBeforeAllCount, 1);
+            test.assertEqual(asyncBeforeAllCount, 1);
+            test.assertEqual(syncBeforeEachCount, 1);
+            test.assertEqual(asyncBeforeEachCount, 1);
+            test.assertEqual(syncAfterEachCount, 0);
+            test.assertEqual(asyncAfterEachCount, 0);
+        });
+
+        test.it("async body awaits and sees hooks", async fn () -> void {
+            const int value = await computeValue();
+            test.assertEqual(value, 42);
+            test.assertEqual(syncBeforeAllCount, 1);
+            test.assertEqual(asyncBeforeAllCount, 1);
+            test.assertEqual(syncBeforeEachCount, 2);
+            test.assertEqual(asyncBeforeEachCount, 2);
+            test.assertEqual(syncAfterEachCount, 1);
+            test.assertEqual(asyncAfterEachCount, 1);
+        });
+
+        test.it("async fixture feeds a sync test", fn () {
+            const AsyncValue v = test.getFixture("asyncValue");
+            test.assertEqual(v.value, 42);
+        });
+
+        test.it("async fixture feeds an async test", async fn () -> void {
+            pause beginTimer(1);
+            const AsyncValue v = test.getFixture("asyncValue");
+            test.assertEqual(v.value, 42);
+        });
+
+        test.it("failing async assertion is counted", async fn () -> void {
+            pause beginTimer(1);
+            const int one = 1;
+            const int two = 2;
+            test.assertEqual(one, two);
+        });
+    });
+
+    test.describe("nested contexts", fn () {
+        test.beforeEach(async fn () -> void {
+            nestedOuterEach = nestedOuterEach + 1;
+        });
+        test.describe("inner", fn () {
+            test.it("parent async hooks run for nested tests", async fn () -> void {
+                test.assertEqual(nestedOuterEach, 1);
+            });
+        });
+    });
+
+    // No async hooks anywhere in this describe's context chain,
+    // so nothing is pre-built: the async setUp stays lazy and is
+    // driven by getFixture itself, on the caller's thread.
+    test.describe("lazy async fixture", fn () {
+        test.it("builds on first request in a sync test", fn () {
+            const AsyncValue v = test.getFixture("asyncValue");
+            test.assertEqual(v.value, 42);
+        });
+    });
+
+    test.describe("afterAll verification", fn () {
+        test.it("async afterAll ran at describe end", fn () {
+            test.assertEqual(asyncAfterAllCount, 1);
+            // The async fixture was built once per preceding test
+            // (pre-built where tasks were involved, lazily in the
+            // pure-sync describe) and torn down after each: the
+            // six mixed/nested tests plus the lazy one make 7.
+            test.assertEqual(fixtureTeardowns, 7);
+            test.assertTrue(syncBeforeAllCount == 1);
+        });
+    });
+
+    test.summary();
+    return 0;
+};
