@@ -759,6 +759,25 @@ gen::GenerationResult const Class::generate(gen::CodeGenerator &generator) {
 
   const bool hasExplicitInvalidate =
       gen::utils::extract("__invalidate__", this->statement) != nullptr;
+
+  // Shared classes get no synthesized lifecycle hooks, and scope exit
+  // still runs only an author-written `endScope`. But `delete` on a
+  // shared instance dispatches to `del` exactly as it does for unique
+  // classes, and a shared class that defines no `del` leaks its owned
+  // fields on every delete (the reported case: Box's `value` field was
+  // never destroyed, through explicit delete or any other path).
+  // Synthesize the same field destructor unique classes get, so
+  // destroying a shared instance destroys its owned fields exactly
+  // once. This runs after the no-lifecycle guard above so the guard's
+  // verdict is unchanged: it still refuses non-generic shared classes
+  // that own class-typed fields with no author lifecycle at all.
+  if (!type->uniqueType && !isPreludeClass(type) &&
+      (!type->declarationOnly || lazyConcreteGenericMethods) &&
+      !hasExplicitDestructor) {
+    if (auto *destructor = buildAutomaticDestructor(type, this->logicalLine)) {
+      file << generator.GenSTMT(destructor);
+    }
+  }
   if (type->uniqueType &&
       (!type->declarationOnly || lazyConcreteGenericMethods) &&
       !hasExplicitInvalidate) {
