@@ -1,0 +1,147 @@
+.needs <std>
+import {print, printInt, printLong} from "io" under io;
+import Box from "Memory";
+import JSON from "JSON";
+import uni_string from "uni_string";
+import {parse} from "JSON" under json;
+
+// Regression suite for the shared-class Box field-destruction leak:
+// deleting a Box::<T> freed its 8-byte shell but never destroyed the
+// value in its `value` field (an 84-byte JSON value per box), and a
+// shared-class local left to scope exit leaked its shell entirely.
+// Each case runs 100 times between af_live_blocks/af_live_bytes
+// snapshots and must leave a zero delta. This program runs under
+// MALLOC_PERTURB_=165 as well as normally, so exactly-once
+// destruction is enforced in both directions: a missed destroy shows
+// up as a positive delta, and a double destroy faults on the
+// poisoned heap. The parser-level document shapes live in the
+// companion json_shapes.af program, which run.py exercises in
+// default mode only (see its header for why).
+
+mutable int failures = 0;
+
+fn check(const adr name, const int c0, const long b0) -> void {
+    const int blocks = af_live_blocks() - c0;
+    const long bytes = af_live_bytes() - b0;
+    io.print(name);
+    io.print(" blocks="); io.printInt(blocks);
+    io.print(" bytes="); io.printLong(bytes);
+    mutable int bad = 0;
+    if blocks != 0 { bad = 1; };
+    if bytes != 0 { bad = 1; };
+    if bad != 0 {
+        failures = failures + 1;
+        io.print("  <-- FAIL");
+    };
+    io.print("\n");
+};
+
+fn delBoxInt() -> void {
+    let b = new Box::<int>(7);
+    delete b;
+};
+
+fn scopeBoxInt() -> void {
+    let b = new Box::<int>(7);
+};
+
+fn delBoxJson(const uni_string text) -> void {
+    let obj = json.parse(text).unwrap();
+    let b = new Box::<JSON>($obj);
+    delete b;
+};
+
+fn scopeBoxJson(const uni_string text) -> void {
+    let obj = json.parse(text).unwrap();
+    let b = new Box::<JSON>($obj);
+};
+
+fn sinkGetThenDeleteBox(const uni_string text) -> void {
+    let obj = json.parse(text).unwrap();
+    mutable let b = new Box::<JSON>($obj);
+    let out = b.get();
+    delete out;
+    delete b;
+};
+
+fn sinkGetScopeBox(const uni_string text) -> void {
+    let obj = json.parse(text).unwrap();
+    mutable let b = new Box::<JSON>($obj);
+    let out = b.get();
+    delete out;
+};
+
+// A plain alias binding must not produce a second destroy: the pair
+// is scope-exited together and the value must be freed exactly once
+// (a double free would corrupt the heap and trip MALLOC_PERTURB_).
+fn aliasBoxInt() -> void {
+    let b = new Box::<int>(7);
+    let c = b;
+};
+
+fn takeKey(const uni_string s) -> int {
+    return s.len();
+};
+
+// A string literal passed where a const uni_string is expected is
+// materialized by an implicit conversion; the converted temporary
+// must gain a borrowed-temporary owner and be destroyed after the
+// call (it previously leaked 2 blocks / 36 B per call).
+fn literalArg() -> void {
+    takeKey("id");
+};
+
+fn main() -> int {
+    let num = new uni_string("42");
+
+    // warmup so one-time allocations settle before baselines
+    delBoxInt(); scopeBoxInt(); delBoxJson(num); scopeBoxJson(num);
+    sinkGetThenDeleteBox(num); sinkGetScopeBox(num); aliasBoxInt();
+    literalArg();
+
+    mutable int c0 = 0;
+    mutable long b0 = 0;
+
+    c0 = af_live_blocks(); b0 = af_live_bytes();
+    for mutable int i = 0; i < 100; i = i + 1 { delBoxInt(); };
+    check("delete Box<int>            ", c0, b0);
+
+    c0 = af_live_blocks(); b0 = af_live_bytes();
+    for mutable int i = 0; i < 100; i = i + 1 { scopeBoxInt(); };
+    check("scope-exit Box<int>        ", c0, b0);
+
+    c0 = af_live_blocks(); b0 = af_live_bytes();
+    for mutable int i = 0; i < 100; i = i + 1 { delBoxJson(num); };
+    check("delete Box<JSON>           ", c0, b0);
+
+    c0 = af_live_blocks(); b0 = af_live_bytes();
+    for mutable int i = 0; i < 100; i = i + 1 { scopeBoxJson(num); };
+    check("scope-exit Box<JSON>       ", c0, b0);
+
+    c0 = af_live_blocks(); b0 = af_live_bytes();
+    for mutable int i = 0; i < 100; i = i + 1 { sinkGetThenDeleteBox(num); };
+    check("sink get + delete Box<JSON>", c0, b0);
+
+    c0 = af_live_blocks(); b0 = af_live_bytes();
+    for mutable int i = 0; i < 100; i = i + 1 { sinkGetScopeBox(num); };
+    check("sink get + scope Box<JSON> ", c0, b0);
+
+    c0 = af_live_blocks(); b0 = af_live_bytes();
+    for mutable int i = 0; i < 100; i = i + 1 { aliasBoxInt(); };
+    check("aliased Box<int>           ", c0, b0);
+
+    c0 = af_live_blocks(); b0 = af_live_bytes();
+    for mutable int i = 0; i < 100; i = i + 1 { literalArg(); };
+    check("literal -> uni_string arg  ", c0, b0);
+
+    delete num;
+
+    if failures == 0 {
+        io.print("BOX_LIFECYCLE PASS\n");
+        return 0;
+    };
+    io.print("BOX_LIFECYCLE FAILURES: ");
+    io.printInt(failures);
+    io.print("\n");
+    return 1;
+};

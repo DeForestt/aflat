@@ -175,13 +175,35 @@ asmc::File *CodeGenerator::deScope(gen::Symbol &sym) {
     if (classType == nullptr)
       return nullptr;
     auto endScope = classType->nameTable["endScope"];
-    if (endScope == nullptr)
-      return nullptr;
+    if (endScope != nullptr) {
+      auto file = new asmc::File();
+      ensureGenericLifecycleMethod(classType, *file);
+      auto cleanup = emitObjectCleanup(methodLabel(endScope));
+      *file << *cleanup;
+      delete cleanup;
+      return file;
+    }
+    // No author lifecycle: scope exit is equivalent to an explicit
+    // delete -- run the (possibly synthesized) field destructor and
+    // release the heap shell. This branch previously emitted nothing,
+    // so every owned shared local leaked its shell, and through it the
+    // fields the shell owned. Classes that manage their own lifetime
+    // opt out by writing `endScope` (an empty one declares the class
+    // unmanaged), exactly as before.
     auto file = new asmc::File();
-    ensureGenericLifecycleMethod(classType, *file);
-    auto cleanup = emitObjectCleanup(methodLabel(endScope));
-    *file << *cleanup;
-    delete cleanup;
+    if (!isTriviallyDestructible(classType)) {
+      ensureGenericMethod(classType, "del", *file);
+      if (auto destructor = classType->nameTable["del"]) {
+        auto cleanup = emitObjectCleanup(methodLabel(destructor));
+        *file << *cleanup;
+        delete cleanup;
+      }
+    }
+    if (nameTable()["af_free"] != nullptr) {
+      auto freeFile = emitObjectCleanup("af_free");
+      *file << *freeFile;
+      delete freeFile;
+    }
     return file;
   }
 

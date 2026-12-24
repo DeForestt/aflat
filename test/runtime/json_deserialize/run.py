@@ -111,45 +111,67 @@ class Person signs JsonSerializable {
     };
 };
 
-fn load(uni_string body) -> Person! {
-    const let j = (json.parse(body.cstr()))!;
-    return new Person(j);
-};
-
+// adr fields borrow their bytes from the parsed document, so each
+// document is kept alive in this scope while its fields are read
+// (the shape the MintKeyRequest case above uses). Returning a loaded
+// object from a helper that owns the document would leave the adr
+// field dangling once the helper's document is destroyed -- a
+// use-after-free that the old JSON teardown leaks happened to mask.
 fn main() -> int {
     let full = new uni_string("{\"name\":\"deforestt\",\"age\":33,\"member\":true}");
-    match (load(full)) {
-        Ok(p) => {
-            const let nm = new uni_string(p.name);
-            const int ag = p.age;
-            const bool mb = p.member;
-            assert(nm == new uni_string("deforestt"), "adr field loaded");
-            assert(ag == 33, "int field loaded");
-            assert(mb == true, "bool field loaded");
+    match (json.parse(full.cstr())) {
+        Ok(j) => {
+            match (new Person(j)) {
+                Ok(p) => {
+                    const let nm = new uni_string(p.name);
+                    const int ag = p.age;
+                    const bool mb = p.member;
+                    assert(nm == new uni_string("deforestt"), "adr field loaded");
+                    assert(ag == 33, "int field loaded");
+                    assert(mb == true, "bool field loaded");
+                },
+                Err(e) => {
+                    assert(false, "full load failed");
+                }
+            };
         },
-        Err(e) => {
-            assert(false, "full load failed");
+        Err(_) => {
+            assert(false, "full parse failed");
         }
     };
     let partial = new uni_string("{\"name\":\"monique\"}");
-    match (load(partial)) {
-        Ok(p) => {
-            const int ag = p.age;
-            const bool mb = p.member;
-            assert(ag == 0, "missing int key keeps default");
-            assert(mb == false, "missing bool key keeps default");
+    match (json.parse(partial.cstr())) {
+        Ok(j) => {
+            match (new Person(j)) {
+                Ok(p) => {
+                    const int ag = p.age;
+                    const bool mb = p.member;
+                    assert(ag == 0, "missing int key keeps default");
+                    assert(mb == false, "missing bool key keeps default");
+                },
+                Err(e) => {
+                    assert(false, "partial load failed");
+                }
+            };
         },
-        Err(e) => {
-            assert(false, "partial load failed");
+        Err(_) => {
+            assert(false, "partial parse failed");
         }
     };
     let extra = new uni_string("{\"name\":\"x\",\"unknown\":true}");
-    match (load(extra)) {
-        Ok(p) => {
-            assert(true, "unknown keys are ignored");
+    match (json.parse(extra.cstr())) {
+        Ok(j) => {
+            match (new Person(j)) {
+                Ok(p) => {
+                    assert(true, "unknown keys are ignored");
+                },
+                Err(e) => {
+                    assert(false, "unknown key should not fail the load");
+                }
+            };
         },
-        Err(e) => {
-            assert(false, "unknown key should not fail the load");
+        Err(_) => {
+            assert(false, "extra parse failed");
         }
     };
     return 0;
