@@ -168,7 +168,7 @@ sys_exit:
     movq	%rsp, %rbp
     pushq	%rbx
     subq	$16, %rsp
-    movq    $60, %rax
+    movq    $231, %rax
     syscall
     leave
     ret

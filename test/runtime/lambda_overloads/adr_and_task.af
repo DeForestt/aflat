@@ -1,0 +1,27 @@
+.needs <std>
+.needs <Async.gs>
+import {print} from "io" under io;
+
+// With an `adr` candidate declared before a `task<void><>` candidate,
+// a sync lambda still lands on adr, but an async lambda must prefer
+// the kind-matching task overload. Before the fix both calls resolved
+// to adr: the async lambda silently decayed to a bare pointer and the
+// task overload was never selected.
+
+fn pick(const adr f) -> void {
+    io.print("adr overload\n");
+    return;
+};
+
+fn pick(const task<void><> f) -> void {
+    io.print("task overload\n");
+    run f();
+    return;
+};
+
+fn main() -> i32 {
+    pick(fn() -> void { io.print("sync body\n"); });
+    pick(async fn() -> void { io.print("async body\n"); });
+    io.print("done\n");
+    return 0;
+};

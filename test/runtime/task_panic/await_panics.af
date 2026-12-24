@@ -1,0 +1,27 @@
+.needs <std>
+.needs <Async.gs>
+import {print} from "io" under io;
+
+// A panic inside a task awaited from another async function is
+// process-fatal at the panic site (sys_exit is exit_group): the
+// process exits with the panic's code before the awaiting body can
+// resume, before the root `run` can return -- no hang, no abort, no
+// silent completion.
+
+async fn inner() -> void {
+    pause beginTimer(1);
+    panic("inner task blew up");
+};
+
+async fn outer() -> void {
+    await inner();
+    io.print("outer survived\n");
+    return;
+};
+
+fn main() -> i32 {
+    io.print("before run\n");
+    run outer();
+    io.print("after run\n");
+    return 0;
+};

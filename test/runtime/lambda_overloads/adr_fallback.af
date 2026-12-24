@@ -1,0 +1,20 @@
+.needs <std>
+.needs <Async.gs>
+import {print} from "io" under io;
+
+// A lone `adr` parameter must keep accepting both lambda kinds: hook
+// tables and endpoint registries store bare adr and re-type at the
+// use site, so lambda-kind selection must not reject or reroute a
+// family whose only candidate takes adr.
+
+fn pick(const adr f) -> void {
+    io.print("adr overload\n");
+    return;
+};
+
+fn main() -> i32 {
+    pick(fn() -> void { io.print("sync body\n"); });
+    pick(async fn() -> void { io.print("async body\n"); });
+    io.print("done\n");
+    return 0;
+};

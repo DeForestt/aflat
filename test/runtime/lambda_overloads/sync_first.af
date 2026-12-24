@@ -1,0 +1,30 @@
+.needs <std>
+.needs <Async.gs>
+import {print} from "io" under io;
+
+// Lambda-kind overload selection, sync candidate declared first.
+// A sync lambda must select the `void<>` overload and an async lambda
+// the `task<void><>` overload. Before the fix the resolver committed
+// to the sync candidate for both calls and the async call failed
+// inside the lambda body ("cannot use void function as value").
+
+mutable i32 marker = 0;
+
+fn pick(const void<> f) -> void {
+    io.print("sync overload\n");
+    f();
+    return;
+};
+
+fn pick(const task<void><> f) -> void {
+    io.print("task overload\n");
+    run f();
+    return;
+};
+
+fn main() -> i32 {
+    pick(fn() -> void { marker = marker + 1; io.print("sync body\n"); });
+    pick(async fn() -> void { marker = marker + 10; io.print("async body\n"); });
+    io.print(`marker={marker}\n`);
+    return 0;
+};
