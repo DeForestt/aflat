@@ -188,7 +188,21 @@ gen::GenerationResult const Match::generate(gen::CodeGenerator &generator) {
       exprResult.owned ||
       (exprResult.storageOrigin == gen::StorageOrigin::Stack &&
        exprResult.needsDrop && exprResult.transferable);
-  if (consumesUnion && ownerSymbol == nullptr && consumable) {
+  // A non-consuming match over an owned temporary (a call result, an
+  // `await` result, a union constructor, ...) has no named owner whose
+  // scope exit would destroy the scrutinee, and the match itself does
+  // not consume it: without an owner the value leaks. Materialize it
+  // into the same synthetic owner symbol the consuming path uses so
+  // ordinary scope cleanup destroys it exactly once, on every exit
+  // path, with the lifetime a bound local would have had. Stack-origin
+  // values are excluded (their registered cleanup nodes already own
+  // their destruction), as are loans (the scrutinee is borrowed).
+  const bool temporaryScrutinee =
+      !consumesUnion && ownerVar == nullptr && consumable &&
+      exprResult.storageOrigin != gen::StorageOrigin::Stack &&
+      exprResult.loanProvenance == gen::LoanProvenance::None;
+  if ((consumesUnion || temporaryScrutinee) && ownerSymbol == nullptr &&
+      consumable) {
     // Consuming matches need a symbol whose sold state can select exactly one
     // cleanup path. Give an owned temporary (including `await` results) the
     // same addressable lifetime as an explicitly named receiver.
@@ -504,6 +518,23 @@ gen::GenerationResult const Match::generate(gen::CodeGenerator &generator) {
           "are covered.",
           true, __FILE__, __LINE__);
     }
+  }
+
+  ownerSymbol = getOwner();
+  if (temporaryScrutinee && ownerSymbol != nullptr) {
+    // When an arm resolves to a non-primitive, non-loan value, the match
+    // result may adopt the scrutinee's box: a payload binding aliases
+    // the box and the result claims the scrutinee's ownership. The
+    // result's consumer then owns the box, so disarm the synthetic
+    // owner. Every other result shape (void, primitive, loan) leaves
+    // the scrutinee with no other owner, and the armed owner symbol
+    // destroys it at scope exit.
+    const bool resultAdoptsScrutinee =
+        returns.typeName != "void" && !returns.isLoan &&
+        parse::PRIMITIVE_TYPES.find(returns.typeName) ==
+            parse::PRIMITIVE_TYPES.end();
+    if (resultAdoptsScrutinee)
+      ownerSymbol->sold = expr->logicalLine;
   }
 
   // add the end Label
