@@ -1,0 +1,26 @@
+.needs <std>
+.needs <Async.gs>
+import {print} from "io" under io;
+
+// A detached task's panic is just as process-fatal as any other:
+// there is no waiter to observe a failure, so the only honest
+// outcome is the one a synchronous panic gives -- the message
+// prints and the process exits with the panic's code, even though
+// unrelated work (slow_ok, driven below) is still in flight.
+
+async fn boom() -> void {
+    pause beginTimer(1);
+    panic("detached task blew up");
+};
+
+async fn slow_ok() -> i32 {
+    pause beginTimer(250);
+    return 7;
+};
+
+fn main() -> i32 {
+    const let dropped = spawn boom();
+    const i32 value = run slow_ok();
+    io.print(`main done value={value}\n`);
+    return 0;
+};

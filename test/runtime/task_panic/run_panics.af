@@ -1,0 +1,24 @@
+.needs <std>
+.needs <Async.gs>
+import {print} from "io" under io;
+
+// A panic inside a task must terminate the whole process, exactly
+// like a panic on the main thread. panic() ends in sys_exit, which
+// used to issue syscall 60 (exit): that terminates only the calling
+// thread -- the async scheduler -- so the task was stranded
+// mid-body, its completion never fired, and `run` hung forever.
+// sys_exit now issues 231 (exit_group), so the failure is fatal at
+// the panic site: the message prints and the process exits with the
+// panic's code.
+
+async fn boom() -> void {
+    pause beginTimer(1);
+    panic("task body blew up");
+};
+
+fn main() -> i32 {
+    io.print("before run\n");
+    run boom();
+    io.print("after run\n");
+    return 0;
+};
