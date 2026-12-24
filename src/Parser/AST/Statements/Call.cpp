@@ -1786,6 +1786,25 @@ gen::GenerationResult Call::generateAttempt(
       // delivery, already arrives as a heap value and skips this.)
       generator.heapBox(exp, file);
     }
+    // A conversion also decides ownership of the value the callee
+    // receives: the borrowed-temporary check above judged the
+    // UNCONVERTED expression (for a string literal, just an `adr`),
+    // so it created no owner -- but the converted value is a fresh
+    // owned heap temporary of a unique class (a uni_string built
+    // from the literal) delivered to a non-consuming parameter.
+    // Enroll it in the same hidden owner used for directly written
+    // temporaries, so it is destroyed after the call instead of
+    // leaking once per call.
+    if (checkArgs && argConverted && !materializeBorrowedTemporary &&
+        exp.owned && exp.storageOrigin != gen::StorageOrigin::Stack &&
+        paramType != nullptr && !paramType->isRvalue &&
+        !paramConsumesOwnedValue && !isOptionSomeSink &&
+        !explicitDeallocationTransfer && exp.type != "void" &&
+        parse::PRIMITIVE_TYPES.find(exp.type) == parse::PRIMITIVE_TYPES.end()) {
+      auto *convertedEntry = generator.typeList()[exp.type];
+      if (convertedEntry != nullptr && (*convertedEntry)->uniqueType)
+        materializeBorrowedTemporary = true;
+    }
     // Convert the argument value to the parameter's width before it
     // is saved and marshalled: a lossless integer conversion emits a
     // real extension staged through %rbx, and a literal that fits is
