@@ -1,4 +1,5 @@
 .needs <std>
+.needs <Async.gs>
 import uni_string from "uni_string";
 import {print} from "uni_string" under uni;
 import {print} from "io" under io;
@@ -15,7 +16,10 @@ import {Some, None} from "Utils/option" under opt;
 shared class FixtureStruct {
     any<> setUp = setUp;
     any<any> tearDown = tearDown;
-    fn init(const adr setUp, const adr tearDown) -> Self {
+    task<any><> asyncSetUp = asyncSetUp;
+    bool hasAsyncSetUp = hasAsyncSetUp;
+    fn init(const any<> setUp, const any<any> tearDown,
+            const task<any><> asyncSetUp, const bool hasAsyncSetUp) -> Self {
         return my;
     };
 
@@ -26,6 +30,20 @@ shared class FixtureStruct {
         } else {
             return NULL;
         };
+    };
+
+    // Build the fixture data. A fixture registered with an async
+    // setUp has its factory driven to completion with `run`. That
+    // drive happens on the caller's thread -- lazily from
+    // getFixture in sync contexts, or ahead of time via
+    // buildPendingAsyncFixtures before a task that might request
+    // the data starts -- so the built data itself is available
+    // synchronously from sync and async tests alike.
+    fn buildData() -> any {
+        if my.hasAsyncSetUp {
+            return run my.asyncSetUp();
+        };
+        return my.setUp();
     };
 
     fn tearDown(const any value) -> void {
@@ -55,14 +73,28 @@ shared class DescribeContext {
     mutable vector::<adr> afterEachHooks;
     mutable vector::<adr> beforeAllHooks;
     mutable vector::<adr> afterAllHooks;
+    // Async hooks are stored as bare `adr` task factories and
+    // re-typed at the drive sites (a vector of task types does not
+    // compile: option<task<void>> has no valid size). This is the
+    // same storage shape hook tables and endpoint registries use.
+    mutable vector::<adr> asyncBeforeEachHooks;
+    mutable vector::<adr> asyncAfterEachHooks;
+    mutable vector::<adr> asyncBeforeAllHooks;
+    mutable vector::<adr> asyncAfterAllHooks;
     mutable bool beforeAllRan;
+    mutable bool asyncBeforeAllRan;
 
     fn init() -> Self {
         my.beforeEachHooks = new vector::<adr>();
         my.afterEachHooks = new vector::<adr>();
         my.beforeAllHooks = new vector::<adr>();
         my.afterAllHooks = new vector::<adr>();
+        my.asyncBeforeEachHooks = new vector::<adr>();
+        my.asyncAfterEachHooks = new vector::<adr>();
+        my.asyncBeforeAllHooks = new vector::<adr>();
+        my.asyncAfterAllHooks = new vector::<adr>();
         my.beforeAllRan = false;
+        my.asyncBeforeAllRan = false;
         return my;
     };
 
@@ -99,6 +131,44 @@ shared class DescribeContext {
             const adr hook = my.afterAllHooks.get(idx).expect("afterAll hook missing");
             const let cb = hook;
             cb();
+        };
+    };
+
+    // Drive this context's async beforeAll factories to completion,
+    // once, mirroring runBeforeAllHooks for the async list.
+    fn driveAsyncBeforeAllHooks() -> void {
+        if my.asyncBeforeAllRan return;
+        foreach raw in my.asyncBeforeAllHooks {
+            const task<void><> cb = raw;
+            run cb();
+        };
+        my.asyncBeforeAllRan = true;
+    };
+
+    fn driveAsyncBeforeEachHooks() -> void {
+        foreach raw in my.asyncBeforeEachHooks {
+            const task<void><> cb = raw;
+            run cb();
+        };
+    };
+
+    fn driveAsyncAfterEachHooks() -> void {
+        mutable let idx = my.asyncAfterEachHooks.count();
+        while idx > 0 {
+            idx = idx - 1;
+            const adr raw = my.asyncAfterEachHooks.get(idx).expect("async afterEach hook missing");
+            const task<void><> cb = raw;
+            run cb();
+        };
+    };
+
+    fn driveAsyncAfterAllHooks() -> void {
+        mutable let idx = my.asyncAfterAllHooks.count();
+        while idx > 0 {
+            idx = idx - 1;
+            const adr raw = my.asyncAfterAllHooks.get(idx).expect("async afterAll hook missing");
+            const task<void><> cb = raw;
+            run cb();
         };
     };
 
@@ -200,33 +270,100 @@ export fn tearDownFixtures() -> void {
     built.clear();
 };
 
+// Drive every registered async fixture setUp that has not been
+// built yet, on the caller's thread. This exists because `run`
+// cannot be called from inside a task: a task body runs on the
+// scheduler thread, and `run` blocks that thread waiting for a
+// completion only the scheduler can produce. So before any task
+// that might request fixture data starts -- an async test body,
+// or the async hooks of a sync test -- pending async setUps are
+// driven here, and getFixture finds the data already built. In a
+// purely sync describe nothing is pre-built and async setUps stay
+// as lazy as sync ones (getFixture drives them with `run` on
+// first request, on the caller's thread).
+fn buildPendingAsyncFixtures() -> void {
+    const let fd = getFixtureData();
+    const let fixtures = getFixtures();
+    const let definitions = getFixtureDefinitions();
+    const let keys = fixtures.keys();
+
+    foreach key in keys {
+        if !fd.has(key) {
+            const usize fixtureIndex = fixtures.get(key).expect("Fixture not found");
+            const FixtureStruct fixture = definitions.get(fixtureIndex).expect("Fixture definition not found");
+            if fixture.hasAsyncSetUp {
+                const any data = fixture.buildData();
+                fd.set(key, data);
+            };
+        };
+    };
+};
+
+// Whether any context in the chain from `start` up to the root
+// has async before-hooks or afterEach hooks registered -- i.e.
+// whether driving this test will start a task before the body.
+fn chainHasAsyncHooks(const DescribeContext start) -> bool {
+    mutable DescribeContext ctx = start;
+    while ctx != NULL {
+        if ctx.asyncBeforeAllHooks.count() > 0 {
+            return true;
+        };
+        if ctx.asyncBeforeEachHooks.count() > 0 {
+            return true;
+        };
+        if ctx.asyncAfterEachHooks.count() > 0 {
+            return true;
+        };
+        ctx = ctx.parent;
+    };
+    return false;
+};
+
 // Define a describe block with its nested tests and hooks.
-export fn describe(const adr text, const adr implementation) -> void {
+// Registration is inherently synchronous, so describe has no async
+// overload: passing an `async fn` body is a compile-time error.
+export fn describe(const adr text, const void<> implementation) -> void {
     io.print(text);
     io.print("\n");
     pushDescribeContext();
-    const let cb = implementation;
-    cb();
+    implementation();
     const DescribeContext ctx = popDescribeContext();
     ctx.runAfterAllHooks();
+    if ctx.asyncAfterAllHooks.count() > 0 {
+        buildPendingAsyncFixtures();
+    };
+    ctx.driveAsyncAfterAllHooks();
 };
 
-// Register a named fixture with optional teardown handler.
-export fn fix(const adr name, const adr setUp, * const adr tearDown) -> void {
+// Shared registration path for both `fix` overloads. Re-registering
+// a name tears down the previously built data, as before.
+fn registerFixture(const adr name, const FixtureStruct fixture) -> void {
     const let fixtures = getFixtures();
     const let definitions = getFixtureDefinitions();
     if fixtures.has(name) {
         const let fixtureData = getFixtureData();
         const usize fixtureIndex = fixtures.get(name).expect("Fixture not found");
-        const FixtureStruct fixture = definitions.get(fixtureIndex).expect("Fixture definition not found");
+        const FixtureStruct existing = definitions.get(fixtureIndex).expect("Fixture definition not found");
         if fixtureData.has(name) {
             const any data = fixtureData.get(name).orElse(fn () panic("Fixture data not found"));
-            fixture.tearDown(data);
+            existing.tearDown(data);
         };
     };
 
-    definitions.push_back(new FixtureStruct(setUp, tearDown));
+    definitions.push_back(fixture);
     fixtures.set(name, definitions.count() - 1);
+};
+
+// Register a named fixture with optional teardown handler.
+export fn fix(const adr name, const any<> setUp, * const any<any> tearDown) -> void {
+    registerFixture(name, new FixtureStruct(setUp, tearDown, NULL, false));
+};
+
+// Register a named fixture whose setUp is an async factory. The
+// factory is driven to completion with `run` the first time the
+// fixture data is requested; teardown stays synchronous.
+export fn fix(const adr name, const task<any><> setUp, * const any<any> tearDown) -> void {
+    registerFixture(name, new FixtureStruct(NULL, tearDown, setUp, true));
 };
 
 // Retrieve fixture data, invoking setUp lazily when necessary.
@@ -242,7 +379,7 @@ export fn getFixture(const uni_string name) -> loan any {
     const let definitions = getFixtureDefinitions();
     const usize fixtureIndex = fixtures.get(fixtureName).expect("Fixture not found");
     const FixtureStruct fixture = definitions.get(fixtureIndex).expect("Fixture definition not found");
-    const any data = fixture.setUp();
+    const any data = fixture.buildData();
     fd.set(fixtureName, data);
     return data;
 };
@@ -283,40 +420,198 @@ fn runAfterEachHooksForStack() -> void {
     };
 };
 
+// Async counterparts of the stack walks above, for sync test
+// bodies: async hooks are driven to completion with `run` before
+// the phase proceeds, in the same traversal order as their sync
+// counterparts (parents first for before-hooks, innermost first
+// for afterEach).
+fn driveAsyncBeforeAllRecursive(const DescribeContext ctx) -> void {
+    if ctx == NULL return;
+    const DescribeContext parent = ctx.parent;
+    if parent != NULL {
+        driveAsyncBeforeAllRecursive(parent);
+    };
+    ctx.driveAsyncBeforeAllHooks();
+};
+
+fn driveAsyncBeforeEachRecursive(const DescribeContext ctx) -> void {
+    if ctx == NULL return;
+    const DescribeContext parent = ctx.parent;
+    if parent != NULL {
+        driveAsyncBeforeEachRecursive(parent);
+    };
+    ctx.driveAsyncBeforeEachHooks();
+};
+
+fn driveAsyncBeforeAllHooksForStack() -> void {
+    const DescribeContext ctx = currentDescribeContext();
+    driveAsyncBeforeAllRecursive(ctx);
+};
+
+fn driveAsyncBeforeEachHooksForStack() -> void {
+    const DescribeContext ctx = currentDescribeContext();
+    driveAsyncBeforeEachRecursive(ctx);
+};
+
+fn driveAsyncAfterEachHooksForStack() -> void {
+    mutable DescribeContext ctx = currentDescribeContext();
+    while ctx != NULL {
+        ctx.driveAsyncAfterEachHooks();
+        ctx = ctx.parent;
+    };
+};
+
+// The async part of the beforeAll phase, awaited inside the
+// composed flow for an async test body. The sync part of the phase
+// runs on the caller's thread before the flow starts (see the
+// async `it` overload), so this walk only awaits the async hooks,
+// parents first, once per context.
+async fn awaitAsyncBeforeAllFlow(const DescribeContext ctx) -> void {
+    if ctx != NULL {
+        const DescribeContext parent = ctx.parent;
+        if parent != NULL {
+            await awaitAsyncBeforeAllFlow(parent);
+        };
+        if !ctx.asyncBeforeAllRan {
+            foreach raw in ctx.asyncBeforeAllHooks {
+                const task<void><> cb = raw;
+                await cb();
+            };
+            ctx.asyncBeforeAllRan = true;
+        };
+    };
+};
+
+async fn runBeforeEachFlow(const DescribeContext ctx) -> void {
+    if ctx != NULL {
+        const DescribeContext parent = ctx.parent;
+        if parent != NULL {
+            await runBeforeEachFlow(parent);
+        };
+        ctx.runBeforeEachHooks();
+        foreach raw in ctx.asyncBeforeEachHooks {
+            const task<void><> cb = raw;
+            await cb();
+        };
+    };
+};
+
+async fn runAfterEachFlow(const DescribeContext start) -> void {
+    mutable DescribeContext ctx = start;
+    while ctx != NULL {
+        ctx.runAfterEachHooks();
+        mutable let idx = ctx.asyncAfterEachHooks.count();
+        while idx > 0 {
+            idx = idx - 1;
+            const adr raw = ctx.asyncAfterEachHooks.get(idx).expect("async afterEach hook missing");
+            const task<void><> cb = raw;
+            await cb();
+        };
+        ctx = ctx.parent;
+    };
+};
+
+async fn runAsyncTestFlow(const DescribeContext ctx, const task<void><> implementation) -> void {
+    await awaitAsyncBeforeAllFlow(ctx);
+    await runBeforeEachFlow(ctx);
+    await implementation();
+    await runAfterEachFlow(ctx);
+};
+
 // Register a hook executed before each test in the current describe block.
-export fn beforeEach(const adr implementation) -> void {
+export fn beforeEach(const void<> implementation) -> void {
     const DescribeContext ctx = currentDescribeContext();
     ctx.beforeEachHooks.push_back(implementation);
 };
 
+// Register an async hook executed before each test in the current
+// describe block. It is driven to completion before each test body
+// runs, whether the body is sync or async.
+export fn beforeEach(const task<void><> implementation) -> void {
+    const DescribeContext ctx = currentDescribeContext();
+    ctx.asyncBeforeEachHooks.push_back(implementation);
+};
+
 // Register a hook executed after each test in the current describe block.
-export fn afterEach(const adr implementation) -> void {
+export fn afterEach(const void<> implementation) -> void {
     const DescribeContext ctx = currentDescribeContext();
     ctx.afterEachHooks.push_back(implementation);
 };
 
+// Register an async hook executed after each test in the current
+// describe block.
+export fn afterEach(const task<void><> implementation) -> void {
+    const DescribeContext ctx = currentDescribeContext();
+    ctx.asyncAfterEachHooks.push_back(implementation);
+};
+
 // Register a hook executed once before any tests in the describe block.
-export fn beforeAll(const adr implementation) -> void {
+export fn beforeAll(const void<> implementation) -> void {
     const DescribeContext ctx = currentDescribeContext();
     ctx.beforeAllHooks.push_back(implementation);
 };
 
+// Register an async hook executed once before any tests in the
+// describe block.
+export fn beforeAll(const task<void><> implementation) -> void {
+    const DescribeContext ctx = currentDescribeContext();
+    ctx.asyncBeforeAllHooks.push_back(implementation);
+};
+
 // Register a hook executed once after all tests in the describe block.
-export fn afterAll(const adr implementation) -> void {
+export fn afterAll(const void<> implementation) -> void {
     const DescribeContext ctx = currentDescribeContext();
     ctx.afterAllHooks.push_back(implementation);
 };
 
+// Register an async hook executed once after all tests in the
+// describe block. It is driven to completion when the describe
+// block ends.
+export fn afterAll(const task<void><> implementation) -> void {
+    const DescribeContext ctx = currentDescribeContext();
+    ctx.asyncAfterAllHooks.push_back(implementation);
+};
+
 // Define a concrete test case with the supplied body.
-export fn it(const adr text, const adr implementation) -> void {
+export fn it(const adr text, const void<> implementation) -> void {
     totalTests = totalTests + 1;
     currentTestFailed = false;
     uni.print(`  it: {text}\n`);
     runBeforeAllHooksForStack();
+    if chainHasAsyncHooks(currentDescribeContext()) {
+        buildPendingAsyncFixtures();
+    };
+    driveAsyncBeforeAllHooksForStack();
     runBeforeEachHooksForStack();
-    const let cb = implementation;
-    cb();
+    driveAsyncBeforeEachHooksForStack();
+    implementation();
     runAfterEachHooksForStack();
+    driveAsyncAfterEachHooksForStack();
+    tearDownFixtures();
+    if currentTestFailed {
+        failedTests = failedTests + 1;
+        io.print("      ✗ FAILED\n");
+    } else {
+        io.print("      ✓ PASSED\n");
+    };
+};
+
+// Define a concrete test case with an async body. The hooks and
+// the body run as one composed task driven by `run`; assertions
+// inside the body record failure exactly as in a sync body. The
+// sync beforeAll phase and any pending async fixture setUps run
+// on the caller's thread before the flow starts: inside the flow
+// both would be too late (sync beforeAll hooks may lazily build
+// fixtures, and fixture factories cannot be driven with `run`
+// from the scheduler thread).
+export fn it(const adr text, const task<void><> implementation) -> void {
+    totalTests = totalTests + 1;
+    currentTestFailed = false;
+    uni.print(`  it: {text}\n`);
+    runBeforeAllHooksForStack();
+    buildPendingAsyncFixtures();
+    const DescribeContext ctx = currentDescribeContext();
+    run runAsyncTestFlow(ctx, implementation);
     tearDownFixtures();
     if currentTestFailed {
         failedTests = failedTests + 1;
