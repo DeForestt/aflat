@@ -1,0 +1,135 @@
+.needs <std>
+import {print, printInt, printLong} from "io" under io;
+import Box from "Memory";
+import JSON from "JSON";
+import uni_string from "uni_string";
+import unordered_map from "Collections/unordered_map";
+import {parse} from "JSON" under json;
+import {Some, None} from "Utils/option" under opt;
+
+// Companion to box_lifecycle/main.af: the parser-level shapes.
+// Parsing a document builds its object maps and list vectors out of
+// Box::<JSON>; before the field-destruction fix, deleting a parsed
+// document retained every boxed value (109 blocks / 2,040 B for the
+// mixed document). Each case runs 100 parses between
+// af_live_blocks/af_live_bytes snapshots and must leave a zero
+// delta. The lookup case additionally guards JSON::get's internal
+// restructure (its map lookup is bound to a named local before
+// matching, because matching the lookup temporary leaks the option
+// block when the payload is a shared class).
+//
+// run.py exercises this program in default mode only. Under
+// MALLOC_PERTURB_=165 this workload faults for a pre-existing
+// reason that predates the Box fix (it reproduces on the toolchain
+// this change is stacked on, in shapes as small as a map teardown
+// following a mixed-document parse): a latent poisoned read in the
+// parser/map machinery that the old leaks masked by never freeing
+// the memory it reads. It is documented in the change notes as a
+// follow-up; the Box destruction cases in main.af carry the
+// MALLOC_PERTURB_ coverage for this suite.
+
+mutable int failures = 0;
+
+fn check(const adr name, const int c0, const long b0) -> void {
+    const int blocks = af_live_blocks() - c0;
+    const long bytes = af_live_bytes() - b0;
+    io.print(name);
+    io.print(" blocks="); io.printInt(blocks);
+    io.print(" bytes="); io.printLong(bytes);
+    mutable int bad = 0;
+    if blocks != 0 { bad = 1; };
+    if bytes != 0 { bad = 1; };
+    if bad != 0 {
+        failures = failures + 1;
+        io.print("  <-- FAIL");
+    };
+    io.print("\n");
+};
+
+// A map whose values are boxes: deleting the map must destroy every
+// entry's box and the value inside it, not just the map's storage.
+fn mapOfBoxes() -> void {
+    let m = new unordered_map::<adr, Box::<JSON>>();
+    let ta = new uni_string("{\"x\":1}");
+    let tb = new uni_string("[1,2]");
+    let a = json.parse(ta).unwrap();
+    let b = json.parse(tb).unwrap();
+    m.set("a", new Box::<JSON>($a));
+    m.set("b", new Box::<JSON>($b));
+    delete m;
+    delete ta;
+    delete tb;
+};
+
+fn parseAndDelete(const uni_string text) -> void {
+    let obj = json.parse(text).unwrap();
+    delete obj;
+};
+
+fn parseLookupDelete(const uni_string text) -> int {
+    let obj = json.parse(text).unwrap();
+    mutable int found = 0;
+    match obj.get("id") {
+        Some(f) => found = 1,
+        None => found = 0
+    };
+    delete obj;
+    return found;
+};
+
+fn main() -> int {
+    let num = new uni_string("42");
+    let mixed = new uni_string("{\"id\":42,\"name\":\"sample\",\"active\":true,\"tags\":[\"a\",\"b\",\"c\"],\"meta\":{\"a\":1,\"b\":2},\"status\":null}");
+    let arr = new uni_string("[42]");
+    let objdoc = new uni_string("{\"id\":42}");
+    let meta = new uni_string("{\"meta\":{\"a\":1,\"b\":2}}");
+
+    // warmup so one-time allocations settle before baselines
+    mapOfBoxes(); parseAndDelete(mixed); parseLookupDelete(mixed);
+
+    mutable int c0 = 0;
+    mutable long b0 = 0;
+
+    c0 = af_live_blocks(); b0 = af_live_bytes();
+    for mutable int i = 0; i < 100; i = i + 1 { mapOfBoxes(); };
+    check("map of Box<JSON> teardown  ", c0, b0);
+
+    c0 = af_live_blocks(); b0 = af_live_bytes();
+    for mutable int i = 0; i < 100; i = i + 1 { parseAndDelete(num); };
+    check("parse+delete 42            ", c0, b0);
+
+    c0 = af_live_blocks(); b0 = af_live_bytes();
+    for mutable int i = 0; i < 100; i = i + 1 { parseAndDelete(arr); };
+    check("parse+delete [42]          ", c0, b0);
+
+    c0 = af_live_blocks(); b0 = af_live_bytes();
+    for mutable int i = 0; i < 100; i = i + 1 { parseAndDelete(objdoc); };
+    check("parse+delete {id:42}       ", c0, b0);
+
+    c0 = af_live_blocks(); b0 = af_live_bytes();
+    for mutable int i = 0; i < 100; i = i + 1 { parseAndDelete(meta); };
+    check("parse+delete meta          ", c0, b0);
+
+    c0 = af_live_blocks(); b0 = af_live_bytes();
+    for mutable int i = 0; i < 100; i = i + 1 { parseAndDelete(mixed); };
+    check("parse+delete mixed         ", c0, b0);
+
+    c0 = af_live_blocks(); b0 = af_live_bytes();
+    for mutable int i = 0; i < 100; i = i + 1 { parseLookupDelete(mixed); };
+    check("parse+lookup+delete mixed  ", c0, b0);
+
+    delete num;
+    delete mixed;
+    delete arr;
+    delete objdoc;
+    delete meta;
+
+    if failures == 0 {
+        io.print("BOX_LIFECYCLE_JSON PASS\n");
+        return 0;
+    };
+    io.print("BOX_LIFECYCLE_JSON FAILURES: ");
+    io.printInt(failures);
+    io.print("\n");
+    return 1;
+};
