@@ -1255,11 +1255,12 @@ export fn x509_hostname_matches(const Certificate cert, const uni_string hostnam
 
 // ----- byte-domain SAN matching --------------------------------------
 // The TLS handshake verifies hostnames against SAN names read
-// straight from the certificate's DER bytes, never through the
-// parsed uni_string fields: in an async task, a Certificate
-// parsed inside a nested synchronous frame loses its string
-// fields (observed Dec 2026), while byte vectors stay exact.
-// These helpers work on bytes end to end.
+// straight from the certificate's DER bytes, not through the
+// parsed uni_string fields: a certificate parsed from a
+// `local`-returned byte vector inside a loop iteration loses
+// its SAN strings by the time the loop exits (a lifetime bug
+// in local-return handling, observed Dec 2026), while its byte
+// fields stay exact. These helpers work on bytes end to end.
 
 fn lower_byte(const byte b) -> i32 {
     mutable i32 code = b as wrap i32;

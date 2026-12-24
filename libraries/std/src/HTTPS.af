@@ -287,11 +287,10 @@ export shared class HttpsResponse {
 // Perform one HTTPS request. See the module header for the
 // contract.
 // The bundle path for a request: the caller's custom bundle,
-// or the system bundle when the option is empty. (A helper
-// because reassigning a uni_string local inside the async
-// https_request frame corrupted the frame's locals table,
-// observed Dec 2026; returning a fresh string is the safe
-// idiom.)
+// or the system bundle when the option is empty. The result is
+// built character by character into a fresh local string: a
+// `local` return hands the caller storage owned by this frame,
+// which is the shape the ownership rules require here.
 fn https_pick_bundle(const uni_string bundle_path) -> local uni_string {
     const let out = uni_string("");
     if bundle_path.len() > 0 {
@@ -309,33 +308,10 @@ fn https_pick_bundle(const uni_string bundle_path) -> local uni_string {
     return out;
 };
 
-// Byte-vector holder. The request and response vectors in
-// https_request are passed to async functions (sendApp /
-// recvInto) after suspensions; a vector that lives in an async
-// frame across a suspension can arrive corrupted when passed
-// as an async argument (observed Dec 2026), while a vector held
-// in a heap-object field crosses safely. https_request therefore
-// keeps both vectors in holders and passes the field vectors.
-export shared class HttpsByteBuf {
-    public vector::<byte> data = new vector::<byte>();
-
-    fn del() -> void {
-        if my.data != NULL { delete my.data; };
-    };
-
-    fn endScope() -> void {
-        my.del();
-    };
-};
-
 
 // Parse a complete response (status line, headers, body) into
 // `response`. Synchronous on purpose: the parse is pure
-// computation over the received bytes, and keeping its many
-// string/vector temporaries in a native frame — rather than in
-// https_request's async frame, whose locals table proved
-// fragile across suspensions (Dec 2026) — avoids that whole
-// class of corruption. Returns 0 on success or a negative code:
+// computation over the received bytes. Returns 0 on success or a negative code:
 // -1 no header terminator, -2 empty response, -3 malformed
 // status line, -4 malformed chunked body.
 fn https_parse_response(const vector::<byte> raw, const HttpsResponse response) -> i32 {
@@ -418,13 +394,11 @@ fn https_parse_response(const vector::<byte> raw, const HttpsResponse response) 
     return 0;
 };
 
-// A single HTTPS request, bundled as an object. This is the
-// primary call shape: https_request takes just this
-// object, because passing several string / vector / object
-// arguments from one async frame into another async function
-// corrupted the callee frame (observed Dec 2026), while a
-// single heap-object argument crosses cleanly. Set the string fields through the set_* methods
-// (they copy); body is filled directly.
+// A single HTTPS request, bundled as an object: https_request
+// takes just this object, so callers set the fields they need
+// and the defaults cover the rest. Set the string fields
+// through the set_* methods (they copy); body is filled
+// directly.
 export shared class HttpsRequest {
     public uni_string method = new uni_string("GET");
     public uni_string host = new uni_string("");
@@ -484,15 +458,10 @@ export async fn https_request(const HttpsRequest request) -> result::<HttpsRespo
     if use_port == 0 {
         use_port = 443;
     };
-    // Build the request bytes BEFORE connecting: the string
-    // arguments (and copies of them) are not guaranteed to
-    // survive the long suspension inside tls_connect — a
-    // uni_string read after that await can be corrupted
-    // (observed Dec 2026) — while a byte vector is stable. The
-    // request does not depend on the connection, so it can be
-    // fully serialized up front from the live arguments.
-    const let reqbuf = new HttpsByteBuf();
-    const let req = reqbuf.data;
+    // Build the request bytes before connecting: the request
+    // does not depend on the connection, so it is fully
+    // serialized up front.
+    const let req = vector::<byte>();
     append_uni(req, method);
     append_adr(req, " ");
     append_uni(req, path);
@@ -519,27 +488,21 @@ export async fn https_request(const HttpsRequest request) -> result::<HttpsRespo
     append_adr(req, "Connection: close\r\n");
     append_adr(req, "\r\n");
     append_bytes(req, body);
-    // Copy the hostname for tls_connect: it reads the string
-    // before its own first suspension, and copies it again
-    // internally.
-    const let host_c = host.copy();
     const let bundle = https_pick_bundle(request.bundle_path);
-    const let connected = await tls.tls_connect(host_c, use_port, bundle, request.timeout_ms);
+    const let connected = await tls.tls_connect(host, use_port, bundle, request.timeout_ms);
     if connected.isErr() {
         const let inner = connected.unwrapErr();
         const let why = inner.render();
         return res.reject::<HttpsResponse>(new Error(why));
     };
     const let conn = connected.unwrap();
-    conn.stageApp(req);
-    const let sent = await conn.sendApp();
+    const let sent = await conn.sendApp(req);
     if sent < 0 {
         await conn.close();
         return res.reject::<HttpsResponse>(new Error("https: failed to send the request"));
     };
     // Read to end of stream (Connection: close).
-    const let rawbuf = new HttpsByteBuf();
-    const let raw = rawbuf.data;
+    const let raw = vector::<byte>();
     while true {
         const let n = await conn.recvInto(raw, 16384);
         if n < 0 {

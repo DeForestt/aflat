@@ -183,16 +183,12 @@ export async fn connectAsync(const int ip, const int port, const long end) -> in
     // AF_INET, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC.
     const int descriptor = sys_socket(2, 526337, 0);
     if descriptor < 0 return descriptor;
-    // The sockaddr lives on the heap, not in a frame array:
-    // its address is used across the waitReadyAsync suspension
-    // below, and a frame array's address is not stable across
-    // an await (observed Dec 2026: the second connectAsync in a
-    // process crashed after a refused first attempt).
-    const adr base = af_malloc(16);
-    for int i = 0; i < 16; i = i + 1 {
-        const adr at = base + i;
-        at =: '\0';
-    };
+    // sockaddr_in: family (native), port/address (network order),
+    // padding. The array lives in this task's frame, whose address
+    // is stable across the waitReadyAsync suspension below.
+    int[4] address;
+    for int i = 0; i < 4; i = i + 1 { address[i] = 0; };
+    const adr base = address;
     const short family = 2;
     base =: family;
     const int high = port / 256;
@@ -203,38 +199,31 @@ export async fn connectAsync(const int ip, const int port, const long end) -> in
     const adr lowByte = base + 3;
     highByte =: highAddress as char;
     lowByte =: lowAddress as char;
-    const adr addrAt = base + 4;
-    addrAt =: ip;
+    address[1] = ip;
     const int status = sys_connect(descriptor, base, 16);
     if status == 0 {
-        af_free(base);
         return descriptor;
     };
     if status != -115 { // not EINPROGRESS: a hard failure
         sys_close(descriptor);
-        af_free(base);
         return status;
     };
     while true {
         const int ready = await waitReadyAsync(descriptor, 4, end);
         if ready < 0 {
             sys_close(descriptor);
-            af_free(base);
             return ready;
         };
         const int again = sys_connect(descriptor, base, 16);
         if again == 0 {
-            af_free(base);
             return descriptor;
         };
         if again == -106 {
-            af_free(base);
             return descriptor; // EISCONN: established
         };
         if again == -114 continue; // EALREADY: still in progress
         if again == -4 continue;
         sys_close(descriptor);
-        af_free(base);
         return again;
     };
 };

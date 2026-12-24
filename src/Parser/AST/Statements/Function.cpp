@@ -262,29 +262,30 @@ asmc::File asyncMainWrapper(const std::string &constructorLabel, int line) {
   return file;
 }
 
-void replaceAsyncFrameSize(asmc::File &file, int frameSize) {
-  const std::string placeholder = "$__AF_ASYNC_FRAME_SIZE__";
-  const std::string replacement = "$" + std::to_string(frameSize);
-  for (auto *instruction : file.text) {
-    if (auto *move = dynamic_cast<asmc::Mov *>(instruction)) {
-      if (move->from == placeholder)
-        move->from = replacement;
-      if (move->to == placeholder)
-        move->to = replacement;
-    }
-  }
-}
-
-std::vector<asmc::Instruction *> asyncDispatch(const Function &function,
-                                               int frameSize) {
+std::vector<asmc::Instruction *> asyncDispatch(const Function &function) {
   std::vector<asmc::Instruction *> instructions;
   instructions.push_back(movq("%rbp", "%rdi", function.logicalLine));
-  instructions.push_back(
-      movq("$" + std::to_string(frameSize), "%rsi", function.logicalLine));
-  auto *restore = new asmc::Call();
-  restore->function = "af_task_restore_frame";
-  restore->logicalLine = function.logicalLine;
-  instructions.push_back(restore);
+  instructions.push_back(movq("%rsp", "%rsi", function.logicalLine));
+  // Enter the task's typed frame: af_task_frame_enter measures the
+  // frame extent from %rbp-%rsp (the optimizer passes can grow the
+  // prologue allocation after this dispatch is emitted, so no
+  // compile-time constant is trusted), maps the frame on first entry
+  // (copying the prologue's saved-argument region into it) and
+  // transplants this entry's stack-top pair into the frame top. It
+  // returns the frame top in %rax and the frame floor in %rdx; the
+  // body then runs with %rbp aimed at the frame top and %rsp at the
+  // floor. The frame never moves again, so locals keep their
+  // addresses across suspensions.
+  auto *enter = new asmc::Call();
+  enter->function = "af_task_frame_enter";
+  enter->logicalLine = function.logicalLine;
+  instructions.push_back(enter);
+  instructions.push_back(movq("%rax", "%rbp", function.logicalLine));
+  instructions.push_back(movq("%rdx", "%rsp", function.logicalLine));
+  auto *state = new asmc::Call();
+  state->function = "af_task_frame_state";
+  state->logicalLine = function.logicalLine;
+  instructions.push_back(state);
   for (int state = 1; state <= function.asyncStateCounter; ++state) {
     auto *compare = new asmc::Cmp();
     compare->from = "$" + std::to_string(state);
@@ -1108,11 +1109,10 @@ gen::GenerationResult const Function::generate(gen::CodeGenerator &generator) {
       file.text.insert(clearCleanupHead, AlignmentLoc + 2);
     }
     if (this->isAsyncBody) {
-      replaceAsyncFrameSize(file, frameSize);
-      auto dispatch = asyncDispatch(*this, frameSize);
+      auto dispatch = asyncDispatch(*this);
       // insert() uses a one-based position. Account for both prologue
       // insertions so dispatch runs after every incoming argument is saved:
-      // af_task_restore_frame may clobber the argument registers.
+      // af_task_frame_enter may clobber the argument registers.
       int location =
           asyncDispatchLocation + 2 + (stackCleanupHead != 0 ? 1 : 0);
       for (auto *instruction : dispatch)

@@ -392,6 +392,8 @@ struct af_task {
   uint64_t result;
   unsigned char *frame;
   size_t frame_size;
+  unsigned char *frame_top;
+  size_t frame_locals;
   af_task *awaited;
   af_waiter *waiters;
   af_task *queue_next;
@@ -495,7 +497,8 @@ static int af_terminal(enum af_task_status status) {
 static void af_task_destroy(af_task *task) {
   if (task == NULL)
     return;
-  af_runtime_deallocate(task->frame);
+  if (task->frame != NULL)
+    munmap(task->frame, task->frame_size);
   pthread_cond_destroy(&task->changed);
   pthread_mutex_destroy(&task->mutex);
   af_runtime_deallocate(task);
@@ -774,36 +777,57 @@ static void af_finish(af_task *task, enum af_task_status status,
   af_wake_waiters(task);
 }
 
+/* Invoke a task body with its six captured arguments.
+ *
+ * A body runs on its task's typed frame, not on this thread's stack.
+ * Every body exit goes through `leave`, which restores %rbp from the
+ * frame top -- where af_task_frame_enter transplanted this trampoline's
+ * %rbp -- but %rsp comes back pointing into the frame, and the
+ * callee-saved registers come back restored only on some exits (a
+ * suspend exit restores none of them). The trampoline therefore anchors
+ * everything on %rbp: it saves the callee-saved registers in its own
+ * frame before the call and reloads them through %rbp afterwards,
+ * never trusting %rsp or any register the body touched. */
+extern uint64_t af_invoke_body(void *resume, const uint64_t *args);
+
+__asm__(
+    ".text\n"
+    ".globl af_invoke_body\n"
+    ".type af_invoke_body, @function\n"
+    "af_invoke_body:\n"
+    "  push %rbp\n"
+    "  mov %rsp, %rbp\n"
+    "  push %rbx\n"
+    "  push %r12\n"
+    "  push %r13\n"
+    "  push %r14\n"
+    "  push %r15\n"
+    "  sub $8, %rsp\n"
+    "  mov %rdi, %r10\n"
+    "  mov %rsi, %r11\n"
+    "  mov (%r11), %rdi\n"
+    "  mov 8(%r11), %rsi\n"
+    "  mov 16(%r11), %rdx\n"
+    "  mov 24(%r11), %rcx\n"
+    "  mov 32(%r11), %r8\n"
+    "  mov 40(%r11), %r9\n"
+    "  call *%r10\n"
+    "  mov -40(%rbp), %r15\n"
+    "  mov -32(%rbp), %r14\n"
+    "  mov -24(%rbp), %r13\n"
+    "  mov -16(%rbp), %r12\n"
+    "  mov -8(%rbp), %rbx\n"
+    "  mov %rbp, %rsp\n"
+    "  pop %rbp\n"
+    "  ret\n"
+    ".size af_invoke_body, .-af_invoke_body\n");
+
 static uint64_t af_invoke(af_task *task) {
 #if defined(__x86_64__)
   /* AFlat-generated functions currently use these registers internally. */
   __asm__ volatile("" ::: "rbx", "r12", "r13", "r14", "r15");
 #endif
-  switch (task->argc) {
-  case 0:
-    return ((uint64_t(*)(void))task->resume)();
-  case 1:
-    return ((uint64_t(*)(uint64_t))task->resume)(task->args[0]);
-  case 2:
-    return ((uint64_t(*)(uint64_t, uint64_t))task->resume)(task->args[0],
-                                                           task->args[1]);
-  case 3:
-    return ((uint64_t(*)(uint64_t, uint64_t, uint64_t))task->resume)(
-        task->args[0], task->args[1], task->args[2]);
-  case 4:
-    return ((uint64_t(*)(uint64_t, uint64_t, uint64_t, uint64_t))task->resume)(
-        task->args[0], task->args[1], task->args[2], task->args[3]);
-  case 5:
-    return ((uint64_t(*)(uint64_t, uint64_t, uint64_t, uint64_t,
-                         uint64_t))task->resume)(task->args[0], task->args[1],
-                                                 task->args[2], task->args[3],
-                                                 task->args[4]);
-  default:
-    return ((uint64_t(*)(uint64_t, uint64_t, uint64_t, uint64_t, uint64_t,
-                         uint64_t))task->resume)(task->args[0], task->args[1],
-                                                 task->args[2], task->args[3],
-                                                 task->args[4], task->args[5]);
-  }
+  return af_invoke_body(task->resume, task->args);
 }
 
 static void af_task_wake_internal(af_task *task) {
@@ -1037,34 +1061,91 @@ AF_ENTRY uint64_t af_task_run(void *opaque) {
   return result;
 }
 
-static void af_save_frame(af_task *task, int state, void *frame_base,
-                          size_t frame_size) {
-  if (task->frame_size != frame_size) {
-    unsigned char *replacement =
-        af_runtime_reallocate(task->frame, frame_size);
-    if (replacement == NULL && frame_size != 0) {
+/* Typed async frames.
+ *
+ * An async body runs with %rbp aimed into a per-task heap frame whose
+ * layout is identical to the native stack frame the compiler generated
+ * for it: locals live at fixed offsets below the frame top, the two
+ * words at the frame top hold the caller's saved %rbp and the return
+ * address (so the body's ordinary `leave; ret` exits work unchanged),
+ * and the space below the locals serves as scratch stack for nested
+ * calls. The frame is mapped once, on the body's first entry, and is
+ * never moved or copied again: addresses taken into it -- a vector's
+ * inline state, a string's inline buffer, an out-parameter slot -- stay
+ * valid across suspensions and across scheduler threads. Suspending a
+ * task records only its state index; the frame pointer already lives on
+ * the task.
+ *
+ * The mapping reserves a guard page at its low end: a task whose
+ * nested calls outgrow the scratch space faults on the guard instead
+ * of corrupting a neighbor. */
+#define AF_TASK_FRAME_STACK (8u * 1024u * 1024u)
+#define AF_TASK_FRAME_GUARD 4096u
+#define AF_TASK_FRAME_MIN_SCRATCH (1024u * 1024u)
+
+/* Called from the generated dispatch at the head of every async body,
+ * after the body's prologue has saved its arguments into the native
+ * frame. stack_base is the body's %rbp and stack_floor its %rsp at
+ * that point; the frame extent is the distance between them, measured
+ * at run time because the optimizer passes can grow a body's prologue
+ * allocation (inlining) after the dispatch is emitted. On the first
+ * entry the task's typed frame is mapped and the prologue region
+ * [stack_floor, stack_base) is copied into it -- the only frame copy
+ * in the runtime, taken before any body local exists. Every entry
+ * transplants the native stack-top pair (saved %rbp, return address)
+ * into the frame top so the body's exits return to this entry's
+ * caller. Returns the frame top in %rax and the frame floor -- the
+ * %rsp the body runs with -- in %rdx, a private convention of this
+ * call that the dispatch relies on; with no current task it returns
+ * stack_base/stack_floor unchanged and the body runs on its native
+ * frame. */
+AF_ENTRY void *af_task_frame_enter(void *stack_base, void *stack_floor) {
+  af_task *task = af_current_task;
+  if (task == NULL) {
+    __asm__ volatile("mov %0, %%rdx" ::"r"(stack_floor) : "rdx");
+    return stack_base;
+  }
+  size_t extent =
+      (size_t)((unsigned char *)stack_base - (unsigned char *)stack_floor);
+  if (task->frame == NULL) {
+    size_t usable = AF_TASK_FRAME_STACK;
+    size_t needed = extent + 16 + AF_TASK_FRAME_MIN_SCRATCH;
+    if (usable < needed)
+      usable = (needed + 65535u) & ~(size_t)65535u;
+    size_t total = usable + AF_TASK_FRAME_GUARD;
+    unsigned char *base = mmap(NULL, total, PROT_READ | PROT_WRITE,
+                               MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (base == MAP_FAILED) {
       fprintf(stderr, "AFlat async runtime: unable to allocate task frame\n");
       abort();
     }
-    task->frame = replacement;
-    task->frame_size = frame_size;
+    if (mprotect(base, AF_TASK_FRAME_GUARD, PROT_NONE) != 0) {
+      fprintf(stderr, "AFlat async runtime: unable to guard task frame\n");
+      abort();
+    }
+    task->frame = base;
+    task->frame_size = total;
+    task->frame_top = base + total - 16;
+    task->frame_locals = extent;
+    if (extent != 0)
+      memcpy(task->frame_top - extent, stack_floor, extent);
+  } else if (task->frame_locals != extent) {
+    fprintf(stderr, "AFlat async runtime: task frame size changed\n");
+    abort();
   }
-  if (frame_size != 0)
-    memcpy(task->frame, (unsigned char *)frame_base - frame_size, frame_size);
-  task->state = state;
+  ((void **)task->frame_top)[0] = ((void **)stack_base)[0];
+  ((void **)task->frame_top)[1] = ((void **)stack_base)[1];
+  void *floor = task->frame_top - task->frame_locals;
+  __asm__ volatile("mov %0, %%rdx" ::"r"(floor) : "rdx");
+  return task->frame_top;
 }
 
-AF_ENTRY int af_task_restore_frame(void *frame_base, size_t frame_size) {
+AF_ENTRY int af_task_frame_state(void) {
   af_task *task = af_current_task;
   if (task == NULL)
     return 0;
   pthread_mutex_lock(&task->mutex);
   int state = task->state;
-  if (state != 0 && task->frame != NULL) {
-    size_t count =
-        task->frame_size < frame_size ? task->frame_size : frame_size;
-    memcpy((unsigned char *)frame_base - frame_size, task->frame, count);
-  }
   pthread_mutex_unlock(&task->mutex);
   return state;
 }
@@ -1076,8 +1157,7 @@ AF_ENTRY void af_task_invalid_state(uint64_t state) {
     af_finish(af_current_task, AF_TASK_FAILED, 0);
 }
 
-AF_ENTRY void af_task_await_suspend(void *opaque, int state, void *frame_base,
-                                    size_t frame_size) {
+AF_ENTRY void af_task_await_suspend(void *opaque, int state) {
   af_task *awaited = opaque;
   af_task *current = af_current_task;
   if (current == NULL || awaited == NULL || current == awaited) {
@@ -1085,7 +1165,7 @@ AF_ENTRY void af_task_await_suspend(void *opaque, int state, void *frame_base,
     abort();
   }
   pthread_mutex_lock(&current->mutex);
-  af_save_frame(current, state, frame_base, frame_size);
+  current->state = state;
   current->awaited = awaited;
   current->status =
       current->cancel_requested ? AF_TASK_CANCELLED : AF_TASK_WAITING;
@@ -1135,13 +1215,12 @@ AF_ENTRY uint64_t af_task_await_result(void) {
   return result;
 }
 
-AF_ENTRY void af_task_yield_suspend(int state, void *frame_base,
-                                    size_t frame_size) {
+AF_ENTRY void af_task_yield_suspend(int state) {
   af_task *task = af_current_task;
   if (task == NULL)
     abort();
   pthread_mutex_lock(&task->mutex);
-  af_save_frame(task, state, frame_base, frame_size);
+  task->state = state;
   if (task->cancel_requested) {
     task->status = AF_TASK_CANCELLED;
     pthread_mutex_unlock(&task->mutex);
@@ -1155,13 +1234,12 @@ AF_ENTRY void af_task_yield_suspend(int state, void *frame_base,
   pthread_mutex_unlock(&af_global_runtime.mutex);
 }
 
-AF_ENTRY void af_task_pause_suspend(int state, void *frame_base,
-                                    size_t frame_size) {
+AF_ENTRY void af_task_pause_suspend(int state) {
   af_task *task = af_current_task;
   if (task == NULL)
     abort();
   pthread_mutex_lock(&task->mutex);
-  af_save_frame(task, state, frame_base, frame_size);
+  task->state = state;
   if (task->cancel_requested) {
     task->status = AF_TASK_CANCELLED;
     pthread_mutex_unlock(&task->mutex);

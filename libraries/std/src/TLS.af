@@ -436,23 +436,6 @@ fn hosts_lookup(const uni_string host) -> i32 {
     return -1;
 };
 
-// Byte-vector holder for resolve_ipv4: its query/response
-// vectors are read after socket suspensions, and a vector that
-// lives in an async frame across a suspension can be corrupted
-// (observed Dec 2026); vectors held in heap-object fields are
-// not. See HttpsByteBuf in HTTPS.af for the same pattern.
-export shared class TlsByteBuf {
-    public vector::<byte> data = new vector::<byte>();
-
-    fn del() -> void {
-        if my.data != NULL { delete my.data; };
-    };
-
-    fn endScope() -> void {
-        my.del();
-    };
-};
-
 // Resolve a hostname to an IPv4 sockaddr word. Dotted-quad literals
 // skip DNS entirely; /etc/hosts is consulted next, then a single
 // UDP A query goes to the first nameserver in /etc/resolv.conf,
@@ -472,8 +455,7 @@ export async fn resolve_ipv4(const uni_string host, const i32 timeout_ms) -> res
         return res.reject::<i32>(new Error("tls: no nameserver found in /etc/resolv.conf"));
     };
     // Build the query.
-    const let querybuf = new TlsByteBuf();
-    const let query = querybuf.data;
+    const let query = vector::<byte>();
     const let id_bytes = crypto.random_bytes(2);
     if id_bytes.isErr() {
         return res.reject::<i32>(new Error("tls: randomness unavailable"));
@@ -484,8 +466,7 @@ export async fn resolve_ipv4(const uni_string host, const i32 timeout_ms) -> res
     put_u16(query, 0);
     put_u16(query, 0);
     put_u16(query, 0);
-    const let hostbuf = new TlsByteBuf();
-    const let host_bytes = hostbuf.data;
+    const let host_bytes = vector::<byte>();
     put_adr_bytes(host_bytes, host.cstr());
     mutable usize label_start = 0;
     const let hn = host_bytes.count();
@@ -549,8 +530,7 @@ export async fn resolve_ipv4(const uni_string host, const i32 timeout_ms) -> res
         af_free(scratch);
         return res.reject::<i32>(new Error("tls: DNS response missing or truncated"));
     };
-    const let respbuf = new TlsByteBuf();
-    const let resp = respbuf.data;
+    const let resp = vector::<byte>();
     put_bytes(resp, vec_from_adr(scratch, got));
     af_free(scratch);
     if (resp.get(0).unwrap() != query.get(0).unwrap()) | (resp.get(1).unwrap() != query.get(1).unwrap()) {
@@ -647,11 +627,17 @@ fn copy_into(const vector::<byte> dst, const vector::<byte> srcv) -> void {
 // public key copied into `info` for the CertificateVerify
 // check. Everything happens inside this synchronous call tree
 // (verify_entries recurses per certificate), and only plain
-// byte vectors cross back to the async caller — Certificate
-// objects that cross frame boundaries in the async runtime
-// lose inner fields (observed Dec 2026), and a parse result
-// must outlive the verification that reads its certificate
-// (see verify_entries).
+// byte vectors cross back to the async caller. The recursion
+// and the byte-domain hostname check are load-bearing, not
+// stylistic: a certificate parsed from a `local`-returned byte
+// vector inside a loop iteration loses its SAN strings by the
+// time the loop exits (a separate lifetime bug in local-return
+// handling, reproduced on the pre-frame-fix compiler as well;
+// the byte fields survive, which is why the chain check runs
+// on parsed fields but the hostname check runs on raw DER).
+// Keeping one parse result per recursion frame keeps every
+// certificate whole until the verification at the bottom has
+// run, the same reason x509_load_bundle's results stay valid.
 fn verify_entries(const vector::<byte> body, const usize cpos_in, const usize list_end, const vector::<Certificate> chain, const vector::<Certificate> roots, const i64 now, const LeafKeyInfo info) -> result::<bool> {
     if cpos_in + 3 > list_end {
         if chain.count() == 0 {
@@ -678,14 +664,10 @@ fn verify_entries(const vector::<byte> body, const usize cpos_in, const usize li
     };
     const let der = vec_slice(body, cpos, clen as wrap usize);
     // The parse result stays alive in THIS frame while the rest
-    // of the chain is parsed and verified in the recursion below:
-    // a certificate whose owning result is destroyed before the
-    // chain is verified loses field data (its TBS and SAN fields
-    // read back corrupted, observed Dec 2026 — a loop that let
-    // each iteration's result die before verification crashed
-    // inside the chain's signature check). Keeping one result
-    // per recursion frame keeps every certificate whole until
-    // the verification at the bottom has run.
+    // of the chain is parsed and verified in the recursion below
+    // (see the note above verify_entries): a loop that let each
+    // iteration's result die before verification read the
+    // leaf's SAN strings back empty.
     const let parsed = x.x509_parse(der);
     if parsed.isErr() {
         return res.reject::<bool>(new Error("tls: a certificate in the chain does not parse"));
@@ -698,7 +680,7 @@ fn verify_entries(const vector::<byte> body, const usize cpos_in, const usize li
         cpos = cpos + 2 + (xlen as wrap usize);
     };
     return verify_entries(body, cpos, list_end, chain, roots, now, info);
-};
+}
 
 fn verify_presented_chain(const vector::<byte> body, const vector::<Certificate> roots, const uni_string host, const i64 now, const LeafKeyInfo info) -> result::<bool> {
     if body.count() < 4 {
@@ -739,15 +721,11 @@ fn verify_presented_chain(const vector::<byte> body, const vector::<Certificate>
 
 
 
-
 // Handshake state shared between tls_connect and the
-// TlsConnection.runFlight method. Everything lives in
-// heap-owned fields of this object rather than in
-// tls_connect's local frame: that frame is large, and the
-// async runtime's handling of large frames is fragile
-// (observed Dec 2026 — locals added past a point corrupt the
-// frame's zero-init and cleanup). Small frames plus state in
-// heap objects is the shape that runs clean.
+// TlsConnection.runFlight method: the transcript hash input,
+// the handshake and application traffic secrets, and the
+// CertificateRequest context. One object so the flight's state
+// crosses the method boundary as a single argument.
 export shared class FlightCtx {
     public vector::<byte> transcript = new vector::<byte>();
     public vector::<byte> hs_secret = new vector::<byte>();
@@ -814,21 +792,6 @@ export shared class TlsConnection {
     mutable i32 msg_type = -1;
     mutable vector::<byte> msg_body = new vector::<byte>();
     mutable vector::<byte> msg_raw = new vector::<byte>();
-    // Staging buffer for the next outgoing record's payload.
-    // Callers copy their payload here with the synchronous
-    // stageTx() and then await sendRecord(): a vector local that
-    // lived in a caller's async frame across a suspension can
-    // arrive corrupted when passed as an async argument
-    // (observed Dec 2026; heap-object fields are unaffected), so
-    // record payloads cross the await boundary through this
-    // field instead.
-    mutable vector::<byte> tx = new vector::<byte>();
-    // Staging buffer for application data to send: sendApp()
-    // reads from here for the same reason sendRecord() reads
-    // tx — the caller's vector is copied in synchronously by
-    // stageApp() before the await.
-    mutable vector::<byte> tx_src = new vector::<byte>();
-
     fn init() -> Self {
         my.rec_buf = af_malloc(18437);
         my.send_secret = af_malloc(32);
@@ -854,8 +817,6 @@ export shared class TlsConnection {
         if my.recv_iv != NULL { af_free(my.recv_iv); };
         if my.app_buf != NULL { af_free(my.app_buf); };
         if my.hs_buf != NULL { af_free(my.hs_buf); };
-        if my.tx != NULL { delete my.tx; };
-        if my.tx_src != NULL { delete my.tx_src; };
         if my.msg_body != NULL { delete my.msg_body; };
         if my.msg_raw != NULL { delete my.msg_raw; };
     };
@@ -1118,8 +1079,7 @@ export shared class TlsConnection {
                         msg.push_back(24 as wrap byte);
                         put_u24(msg, 1);
                         put_bytes(msg, ku_body);
-                        my.stageTx(msg);
-                        const let sent = await my.sendRecord(22);
+                        const let sent = await my.sendRecord(22, msg);
                         if sent < 0 {
                             return sent;
                         };
@@ -1152,10 +1112,8 @@ export shared class TlsConnection {
                 mlen = mlen + (l3 as i32);
                 if avail >= 4 + mlen {
                     my.msg_type = (t_at as byte) as i32;
-                    // Fill the message fields in place; assigning a
-                    // local return value into a class field is the
-                    // ownership pattern that corrupted Certificate
-                    // fields in the X509 work.
+                    // Fill the message fields in place, reusing
+                    // their capacity across messages.
                     while my.msg_raw.count() > 0 {
                         my.msg_raw.pop_back();
                     };
@@ -1188,17 +1146,7 @@ export shared class TlsConnection {
     // Send one record. `payload` is the record content: a handshake
     // message for type 22, alert bytes for 21, application data for
     // 23. Encrypts once send keys are installed.
-    // Copy a record payload into the tx staging field (see the
-    // field's comment for why payloads are staged).
-    fn stageTx(const vector::<byte> src) -> void {
-        while my.tx.count() > 0 {
-            my.tx.pop_back();
-        };
-        put_bytes(my.tx, src);
-    };
-
-    async fn sendRecord(const i32 rtype) -> i32 {
-        const let payload = my.tx;
+    async fn sendRecord(const i32 rtype, const vector::<byte> payload) -> i32 {
         const long end = net.deadline(my.timeout_ms);
         const let plen = payload.count() as wrap i32;
         if !my.send_enc {
@@ -1261,28 +1209,17 @@ export shared class TlsConnection {
         return 0;
     };
 
-    // Copy application data into the tx_src staging field
-    // (synchronous; see the field's comment).
-    fn stageApp(const vector::<byte> src) -> void {
-        while my.tx_src.count() > 0 {
-            my.tx_src.pop_back();
-        };
-        put_bytes(my.tx_src, src);
-    };
-
-    // Send the staged application data, fragmented to the
-    // record limit.
-    async fn sendApp() -> i32 {
+    // Send application data, fragmented to the record limit.
+    async fn sendApp(const vector::<byte> src) -> i32 {
         mutable usize off = 0;
-        const let n = my.tx_src.count();
+        const let n = src.count();
         while off < n {
             mutable usize chunk = n - off;
             if chunk > 16384 {
                 chunk = 16384;
             };
-            const let part = vec_slice(my.tx_src, off, chunk);
-            my.stageTx(part);
-            const let r = await my.sendRecord(23);
+            const let part = vec_slice(src, off, chunk);
+            const let r = await my.sendRecord(23, part);
             if r < 0 {
                 return r;
             };
@@ -1337,8 +1274,7 @@ export shared class TlsConnection {
             const let alert = vector::<byte>();
             alert.push_back(1 as wrap byte);
             alert.push_back(0 as wrap byte);
-            my.stageTx(alert);
-            await my.sendRecord(21);
+            await my.sendRecord(21, alert);
         };
         if my.fd >= 0 {
             sys_close(my.fd);
@@ -1348,11 +1284,11 @@ export shared class TlsConnection {
 
     // The encrypted server flight: install the handshake keys,
     // process EncryptedExtensions / Certificate /
-    // CertificateRequest / CertificateVerify / Finished, send
-    // the client flight, and install the application keys. A
-    // method rather than a free function so the connection stays
-    // owned by tls_connect's frame throughout (passing it to an
-    // async free function consumes it there).
+    // CertificateRequest / CertificateVerify / Finished, and
+    // install the application keys. A method rather than a free
+    // function so the connection stays owned by tls_connect's
+    // frame throughout (passing it to an async free function
+    // consumes it there).
     async fn runFlight(const FlightCtx ctx, const vector::<Certificate> roots) -> result::<bool> {
         my.setKeys(false, ctx.s_hs);
         my.setKeys(true, ctx.c_hs);
@@ -1498,12 +1434,10 @@ export shared class TlsConnection {
             ctx.cert_req = true;
         };
         // The client flight (empty Certificate if asked, then
-        // Finished) is sent by tls_connect, not from here: an
-        // encrypted sendRecord issued from this method's frame
-        // after the full flight crashed in frame cleanup
-        // (observed Dec 2026), while the same send from
-        // tls_connect's frame — the shape the plaintext
-        // ClientHello uses — runs clean.
+        // Finished) is sent by tls_connect, which owns the
+        // handshake keys' installation order: the flight goes
+        // out under the handshake keys, and the application
+        // keys are installed only after it.
         return res.accept::<bool>(true);
     };
 };
@@ -1630,19 +1564,14 @@ fn build_client_hello(const uni_string host, const vector::<byte> random, const 
 
 // Connect to `host`:`port` and complete a TLS 1.3 handshake,
 // verifying the server's certificate chain against the root
-// bundle at `bundle_path` (PEM) and the hostname. The bundle is
-// loaded in this frame on purpose: Certificate objects that
-// cross frame boundaries — into the task from a synchronous
-// caller, or out of a synchronous helper's result — lose their
-// inner fields in the async runtime (observed Dec 2026). The
-// encrypted flight itself runs in TlsConnection.runFlight with
-// its state in a FlightCtx, keeping this frame small. On
-// success the connection is ready for sendApp/recvInto.
+// bundle at `bundle_path` (PEM) and the hostname. The encrypted
+// flight itself runs in TlsConnection.runFlight, with the
+// shared handshake state in a FlightCtx. On success the
+// connection is ready for sendApp/recvInto.
 export async fn tls_connect(const uni_string host, const i32 port, const uni_string bundle_path, const i32 timeout_ms) -> result::<TlsConnection> {
-    // Copy the hostname before the first suspension: a uni_string
-    // argument handed down a chain of async calls is not
-    // guaranteed to outlive the awaits (observed Dec 2026: the
-    // caller's temporary was overwritten mid-handshake).
+    // The connection keeps its own copy of the hostname: it is
+    // used for SNI, DNS, and certificate verification across
+    // the whole handshake.
     const let host_name = host.copy();
     const let loaded = x.x509_load_bundle(bundle_path.cstr());
     if loaded.isErr() {
@@ -1678,8 +1607,7 @@ export async fn tls_connect(const uni_string host, const i32 port, const uni_str
     const let pub = crypto.x25519_public(priv);
     const let hello = build_client_hello(host_name, rand_r.unwrap(), sess_r.unwrap(), pub);
     put_bytes(ctx.transcript, hello);
-    conn.stageTx(hello);
-    const let sent = await conn.sendRecord(22);
+    const let sent = await conn.sendRecord(22, hello);
     if sent < 0 {
         return res.reject::<TlsConnection>(new Error("tls: failed to send ClientHello"));
     };
@@ -1781,8 +1709,7 @@ export async fn tls_connect(const uni_string host, const i32 port, const uni_str
         cmsg.push_back(11 as wrap byte);
         put_u24(cmsg, cbody.count() as wrap i32);
         put_bytes(cmsg, cbody);
-        conn.stageTx(cmsg);
-        const let csent = await conn.sendRecord(22);
+        const let csent = await conn.sendRecord(22, cmsg);
         if csent < 0 {
             return res.reject::<TlsConnection>(new Error("tls: failed to send the client Certificate"));
         };
@@ -1795,8 +1722,7 @@ export async fn tls_connect(const uni_string host, const i32 port, const uni_str
     fin.push_back(20 as wrap byte);
     put_u24(fin, 32);
     put_bytes(fin, cvd);
-    conn.stageTx(fin);
-    const let fsent = await conn.sendRecord(22);
+    const let fsent = await conn.sendRecord(22, fin);
     if fsent < 0 {
         return res.reject::<TlsConnection>(new Error("tls: failed to send the client Finished"));
     };

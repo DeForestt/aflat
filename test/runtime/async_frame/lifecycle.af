@@ -1,0 +1,88 @@
+.needs <std>
+.needs <asm>
+.needs <Async.gs>
+import {accept, reject} from "Utils/result" under res;
+import Error from "Utils/Error";
+import result from "Utils/result";
+import {print} from "io" under io;
+
+// Regression: frame-local destructors run exactly once on the
+// completion and error paths of an async task, and a cancelled task
+// leaves the runtime healthy.
+//
+// The completion/error half is the HTTPS fd-leak shape: a value
+// constructed before a suspension must be destroyed exactly once when
+// the body returns -- normally or with an error -- never zero times
+// and never twice. The cancel half pins the runtime's long-standing
+// cancellation semantics, which this fix preserves: a task cancelled
+// while suspended is terminal-cancelled without resuming its body
+// (its frame is reclaimed by the runtime; AFlat-level destructors do
+// not run), and other tasks proceed unaffected.
+
+mutable i32 creates = 0;
+mutable i32 dels = 0;
+
+unique class Tracked {
+    i32 id = i;
+    fn init(const i32 i) -> Self {
+        creates = creates + 1;
+        return my;
+    };
+    fn del() -> void {
+        dels = dels + 1;
+    };
+};
+
+async fn completes() -> i32 {
+    const let t = new Tracked(1);
+    pause beginTimer(5);
+    return 0;
+};
+
+async fn fails() -> result::<i32> {
+    const let t = new Tracked(2);
+    pause beginTimer(5);
+    return res.reject::<i32>(new Error("lifecycle probe failure"));
+};
+
+async fn sleeper() -> i32 {
+    const let t = new Tracked(3);
+    pause beginTimer(60000);
+    return 0;
+};
+
+async fn drive() -> i32 {
+    const i32 a = await completes();
+    if (creates != 1) | (dels != 1) {
+        io.print(`lifecycle BAD after complete creates {creates} dels {dels}\n`);
+        return 1;
+    };
+    const let f = await fails();
+    if f.isOk() {
+        io.print("lifecycle BAD failure reported ok\n");
+        return 1;
+    };
+    if (creates != 2) | (dels != 2) {
+        io.print(`lifecycle BAD after error creates {creates} dels {dels}\n`);
+        return 1;
+    };
+    const let t3 = spawn sleeper();
+    pause beginTimer(100);
+    cancel t3;
+    pause beginTimer(100);
+    if (creates != 3) | (dels != 2) {
+        io.print(`lifecycle BAD after cancel creates {creates} dels {dels}\n`);
+        return 1;
+    };
+    const i32 b = await completes();
+    if (creates != 4) | (dels != 3) {
+        io.print(`lifecycle BAD after post-cancel creates {creates} dels {dels}\n`);
+        return 1;
+    };
+    io.print("async frame lifecycle ok\n");
+    return 0;
+};
+
+fn main() -> i32 {
+    return run drive();
+};

@@ -1,0 +1,57 @@
+.needs <std>
+.needs <asm>
+.needs <Async.gs>
+import vector from "Collections/Vector";
+import uni_string from "uni_string";
+import {print} from "io" under io;
+
+// Regression: owned arguments crossing a chain of async calls.
+//
+// Before the typed-frame fix, owned locals were consumed or
+// overwritten when an async function passed them into another async
+// call across a suspension -- a three-level chain carrying a vector
+// and a string segfaulted. Each level here pauses first, then hands
+// its owned values down; the bottom level checks the full contents.
+
+async fn level3(const vector::<byte> bytes, const uni_string word) -> i32 {
+    pause beginTimer(5);
+    mutable i32 sum = 0;
+    for mutable usize i = 0; i < bytes.count(); i = i + 1 {
+        sum = sum + (bytes.get(i).unwrap() as i32);
+    };
+    if sum != 100 {
+        io.print(`chain BAD sum {sum}\n`);
+        return 1;
+    };
+    if word.len() != 10 {
+        io.print(`chain BAD word len {word.len()}\n`);
+        return 1;
+    };
+    const byte first = word.at(0) as wrap byte;
+    const byte last = word.at(9) as wrap byte;
+    if (first != 'l' as wrap byte) | (last != 'w' as wrap byte) {
+        io.print("chain BAD word bytes\n");
+        return 1;
+    };
+    io.print("async frame chain ok\n");
+    return 0;
+};
+
+async fn level2(const vector::<byte> bytes, const uni_string word) -> i32 {
+    pause beginTimer(5);
+    return await level3(bytes, word);
+};
+
+async fn level1(const vector::<byte> bytes, const uni_string word) -> i32 {
+    pause beginTimer(5);
+    return await level2(bytes, word);
+};
+
+fn main() -> i32 {
+    const let bytes = vector::<byte>();
+    bytes.push_back(25 as wrap byte);
+    bytes.push_back(25 as wrap byte);
+    bytes.push_back(25 as wrap byte);
+    bytes.push_back(25 as wrap byte);
+    return run level1(bytes, uni_string("lowandslow"));
+};

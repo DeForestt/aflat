@@ -1,0 +1,50 @@
+.needs <std>
+.needs <asm>
+.needs <Async.gs>
+import {print} from "io" under io;
+
+// Regression: the address of a frame local is stable across a
+// suspension. Before the typed-frame fix, a task resumed on a
+// different native stack than it suspended on, so a pointer taken
+// into the frame before a pause dangled afterwards (the HTTPS work
+// had to move a sockaddr array onto the heap for exactly this
+// reason). Here the array lives in the frame the whole time: its
+// address is taken before the pause and used after the resume.
+
+async fn drive() -> i32 {
+    mutable byte[8] values;
+    for mutable i32 i = 0; i < 8; i = i + 1 {
+        values[i] = (i + 1) as wrap byte;
+    };
+    const adr before = values;
+    mutable i32 scalar = 41;
+    const adr scalarBefore = ?scalar;
+
+    pause beginTimer(5);
+
+    const adr after = values;
+    if before != after {
+        io.print("address BAD array moved across pause\n");
+        return 1;
+    };
+    const adr scalarAfter = ?scalar;
+    if scalarBefore != scalarAfter {
+        io.print("address BAD scalar moved across pause\n");
+        return 1;
+    };
+
+    // Write through the pointer taken before the pause; read back
+    // through the array after the resume.
+    const adr fifth = before + 5;
+    fifth =: 99 as wrap byte;
+    if values[5] != 99 as wrap byte {
+        io.print("address BAD values[5] changed\n");
+        return 1;
+    };
+    io.print("async frame address ok\n");
+    return 0;
+};
+
+fn main() -> i32 {
+    return run drive();
+};
