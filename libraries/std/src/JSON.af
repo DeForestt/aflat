@@ -215,7 +215,10 @@ unique union JSON {
         const char backspace = st.ascii(8);
         const char formFeed = st.ascii(12);
         for int i = 0; i < length; i++ {
-            const char c = st.str_at(value, i);
+            // length was computed once; str_at would rescan the whole
+            // C string just to recheck this already-bounded index.
+            const adr cursor = value + i;
+            const char c = cursor as char;
             if c == '"' {
                 builder.push_in_place(slash);
                 builder.push_in_place('"');
@@ -254,7 +257,10 @@ unique union JSON {
         const char formFeed = st.ascii(12);
         mutable int total = 0;
         for int i = 0; i < length; i++ {
-            const char c = st.str_at(value, i);
+            // length was computed once; str_at would rescan the whole
+            // C string just to recheck this already-bounded index.
+            const adr cursor = value + i;
+            const char c = cursor as char;
             if c == '"' | c == slash | c == backspace | c == '\n' | c == '\r' | c == formFeed | c == '\t' {
                 total = total + 2;
             } else {

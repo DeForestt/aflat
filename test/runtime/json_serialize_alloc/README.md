@@ -53,4 +53,7 @@ upstream bug is fixed, add the field back and re-pin.
 
 `main.af` pins deterministic per-workload allocation bounds
 (measured + headroom), exact output-length checksums, and zero
-retention. No wall-clock timing is asserted.
+retention. The long escaped-string fixture also compares serialized
+bytes exactly for both heap and local results, including escaped object
+keys, every supported escape, and raw UTF-8. No wall-clock timing
+is asserted.

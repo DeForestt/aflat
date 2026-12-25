@@ -3,6 +3,7 @@ import {print, printInt, printLong} from "io" under io;
 import uni_string from "uni_string";
 import JSON from "JSON";
 import {parse} from "JSON" under json;
+import {str_comp} from "strings" under st;
 import JsonSerializable from "JSON/Property";
 import json_field, TypedJsonProperty from "JSON/Property/Fields";
 
@@ -148,6 +149,32 @@ fn checkDto(const Dto dto) -> int {
     return failures;
 };
 
+// Pin byte-for-byte escaping on both key and value paths, including
+// a long escaped string, raw UTF-8, and every currently supported escape.
+// The local and heap stringify overloads must agree, with no per-byte
+// allocation even after replacing the repeated C-string length scan.
+fn checkEscaping() -> int {
+    const uni_string text = "{\"k\\\"\\\\\\b\\n\\r\\f\\té\":\"";
+    for mutable int i = 0; i < 1024; i = i + 1 {
+        text.append_raw("a\\\"\\\\\\b\\n\\r\\f\\té");
+    };
+    text.append_raw("\"}");
+    let doc = json.parse(text).unwrap();
+    const long a0 = af_total_allocations();
+    let heapText = doc.stringify();
+    const local uni_string localText = doc.stringify();
+    const long allocs = af_total_allocations() - a0;
+    mutable int failures = 0;
+    if heapText.len() != text.len() { failures = failures + 1; };
+    if localText.len() != text.len() { failures = failures + 1; };
+    if st.str_comp(heapText.cstr(), text.cstr()) != 1 { failures = failures + 1; };
+    if st.str_comp(localText.cstr(), text.cstr()) != 1 { failures = failures + 1; };
+    if allocs >= 6 { failures = failures + 1; };
+    delete heapText;
+    delete doc;
+    return failures;
+};
+
 fn main() -> int {
     mutable int failures = 0;
     let flatSrc = new uni_string("{\"id\":42,\"ok\":true,\"name\":\"abc\",\"missing\":null,\"ratio\":7}");
@@ -186,6 +213,7 @@ fn main() -> int {
     failures = failures + checkPretty(prettyDoc, 200, 167, 4);
     failures = failures + checkLocal(flat, 200, 57, 2);
     failures = failures + checkDto(dto);
+    failures = failures + checkEscaping();
 
     if af_live_blocks() - b0blocks != 0 { failures = failures + 1; };
     if af_live_bytes() - b0bytes != 0 { failures = failures + 1; };
