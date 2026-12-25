@@ -1,0 +1,90 @@
+.needs <std>
+import vector from "Collections/Vector";
+import {len} from "strings" under st;
+
+// Direct slot access is valid only after the vector owns the slot and
+// its lock is held. Pin primitive widths, both address contracts,
+// growth, checked failures, and the chain-returning overload.
+fn integerWidths(const bool unlocked) -> void {
+    let words = new vector::<usize>(1, unlocked);
+    const usize big = 4294967297 as wrap usize;
+    words.push_back(big).push_back(9);
+    assert(words.get(0).unwrap() == big, "usize full width");
+    assert(words.get(1).unwrap() == 9, "usize after growth");
+    words.set(0, 17).unwrap();
+    assert(words.get(0).unwrap() == 17, "usize scalar set");
+    assert(words.get(2).isNone(), "usize missing");
+    assert(words.set(2, 1).isErr(), "usize invalid set");
+    assert(words.count() == 2, "invalid set changed count");
+
+    let signed = new vector::<i64>(1, unlocked);
+    const i64 wide = -4294967297;
+    signed.push_back(wide).push_back(33);
+    assert(signed.get(0).unwrap() == wide, "i64 sign/width");
+    signed.set(1, wide).unwrap();
+    assert(signed.get(1).unwrap() == wide, "i64 set");
+
+    let bytes = new vector::<char>(1, unlocked);
+    bytes.push_back('a').push_back('z');
+    bytes.set(0, 'x').unwrap();
+    assert(bytes.get(0).unwrap() == 'x', "char set");
+    assert(bytes.get(1).unwrap() == 'z', "char adjacent unchanged");
+
+    let flags = new vector::<bool>(1, unlocked);
+    flags.push_back(true).push_back(false);
+    flags.set(1, true).unwrap();
+    assert(flags.get(0).unwrap(), "bool first");
+    assert(flags.get(1).unwrap(), "bool set");
+
+    let floats = new vector::<float>(1, unlocked);
+    floats.push_back(1.25).push_back(-2.5);
+    floats.set(0, 3.5).unwrap();
+    assert(floats.get(0).unwrap() == 3.5, "float set");
+    assert(floats.get(1).unwrap() == -2.5, "float adjacent");
+};
+
+fn addresses(const bool unlocked) -> void {
+    let values = new vector::<adr>(1, unlocked);
+    const adr first = "first";
+    const adr second = "second";
+    const adr third = "third";
+    values.push_back(first).push_back(second);
+    assert(values.get(0).unwrap() == first, "adr stores pointer, not pointed bytes");
+    assert(values.get(1).unwrap() == second, "adr growth");
+    values.set(0, ?third).unwrap();
+    assert(values.get(0).unwrap() == third, "adr address-source set");
+    assert(st.len(values.get(0).unwrap()) == 5, "adr points at original text");
+    assert(values.get(2).isNone(), "adr missing");
+};
+
+fn allocationAndBounds(const bool unlocked) -> void {
+    let values = new vector::<int>(64, unlocked);
+    const long before = af_total_allocations();
+    for mutable int i=0; i < 64; i=i+1 {
+        values.push_back(i);
+    };
+    for mutable usize i=0; i < 64; i=i+1 {
+        assert(values.get(i).unwrap() == (i as wrap int), "preallocated value");
+    };
+    assert(af_total_allocations() == before, "primitive push/get allocated within capacity");
+    assert(values.get(64).isNone(), "get at count");
+    assert(values.get(-1 as wrap usize).isNone(), "get wrapped negative");
+    assert(values.set(64, 99).isErr(), "set at count");
+    values.push_back(64);
+    assert(values.get(64).unwrap() == 64, "growth after rejection");
+    assert(values.get(63).unwrap() == 63, "growth preserved previous slot");
+};
+
+fn main() -> int {
+    const int b0 = af_live_blocks();
+    const long bytes0 = af_live_bytes();
+    integerWidths(false);
+    integerWidths(true);
+    addresses(false);
+    addresses(true);
+    allocationAndBounds(false);
+    allocationAndBounds(true);
+    assert(af_live_blocks() == b0, "primitive vectors retained blocks");
+    assert(af_live_bytes() == bytes0, "primitive vectors retained bytes");
+    return 0;
+};

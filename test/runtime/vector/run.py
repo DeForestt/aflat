@@ -27,7 +27,8 @@ def main():
         (project / "bin").mkdir()
         (project / "aflat.cfg").write_text("[build]\nmain = main\n")
         for suite in ["allocations.af", "main.af", "owned.af", "copied.af",
-                      "shared.af", "map_heap.af", "heapify.af", "failures.af"]:
+                      "shared.af", "map_heap.af", "heapify.af", "failures.af",
+                      "hotpaths.af", "hotpaths_threaded.af"]:
             shutil.copyfile(HERE / suite, project / "src/main.af")
             subprocess.run([ROOT / "bin/aflat", "--no-cache", "build"],
                            cwd=project, check=True, timeout=180, preexec_fn=limits)
