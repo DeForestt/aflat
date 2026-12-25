@@ -1,0 +1,480 @@
+.needs <std>
+import {print, printInt, printLong} from "io" under io;
+import option from "Utils/option";
+import {Some, None} from "Utils/option" under opt;
+import result from "Utils/result";
+import {accept} from "Utils/result" under res;
+import Error from "Utils/Error";
+
+// Regression suite for two owned-local lifetime bugs:
+//
+// 1. Reassigning an owned local never destroyed the value it
+//    replaced: every reassignment leaked one allocation (an
+//    option<char> cursor local -- the JSON parser shape -- leaked
+//    one 8-byte box per token). Assignment now destroys the
+//    replaced value exactly once, for every owned kind, on every
+//    control-flow shape, while self-assignment and assignment
+//    after a sell stay safe.
+//
+// 2. A plain alias binding (`let b = a;`) inherited the source's
+//    ownership flags, so the alias's scope exit destroyed the
+//    value a second time (double del/free for unique values, a
+//    second endScope for shared ones, and an option owner left
+//    reading a destroyed/None payload). A plain lvalue initializer
+//    now aliases without owning, matching plain assignment; the
+//    selling form ($a) and loan bindings are unchanged.
+//
+// Every case asserts a zero live allocator delta AND the exact
+// destructor/endScope counts, so a fix that leaks, double
+// destroys, or destroys the wrong value fails. The binary runs
+// twice: once normally and once under MALLOC_PERTURB_=165.
+
+mutable int thingDels = 0;
+unique class Thing {
+    int n = v;
+    fn init(const int v) -> Self {
+        return my;
+    };
+    fn get() -> int { return my.n; };
+    fn del() -> void { thingDels = thingDels + 1; };
+};
+
+unique union Wrap {
+    Has(Thing),
+    Empty
+};
+
+mutable int sharedEnds = 0;
+shared class SBox {
+    int n = v;
+    fn init(const int v) -> Self {
+        return my;
+    };
+    fn get() -> int { return my.n; };
+    fn endScope() -> void {
+        sharedEnds = sharedEnds + 1;
+        af_free(my);
+    };
+};
+
+unique class Holder {
+    mutable Thing thing = $t;
+    fn init(const Thing &&t) -> Self {
+        return my;
+    };
+};
+
+fn tok(const int i) -> option::<char> {
+    return opt.Some::<char>('x');
+};
+
+fn tokThing(const int v) -> option::<Thing> {
+    return opt.Some::<Thing>(new Thing(v));
+};
+
+fn thingRes(const int v) -> result::<Thing> {
+    return res.accept::<Thing>(new Thing(v));
+};
+
+fn combine(const Thing t, const int add) -> Thing {
+    return new Thing(t.get() + add);
+};
+
+// ---- Bug 1: reassignment destroys the replaced value ----
+
+fn reassignClass() -> int {
+    mutable let x = new Thing(0);
+    for mutable int i = 0; i < 100; i = i + 1 { x = new Thing(i); };
+    const int r = x.get();
+    delete x;
+    return r;
+};
+
+fn reassignOption() -> int {
+    mutable let cur = tok(0);
+    mutable int n = 0;
+    for mutable int i = 0; i < 100; i = i + 1 {
+        cur = tok(i);
+        match cur {
+            Some(c) => n = n + 1,
+            None => n = 0
+        };
+    };
+    return n;
+};
+
+fn reassignUnion() -> int {
+    mutable let w = new Wrap->Has(new Thing(0));
+    for mutable int i = 0; i < 100; i = i + 1 { w = new Wrap->Has(new Thing(i)); };
+    mutable int r = 0;
+    match w {
+        Has(t) => r = t.get(),
+        Empty => r = -1
+    };
+    delete w;
+    return r;
+};
+
+fn reassignResult() -> int {
+    mutable let r0 = thingRes(0);
+    for mutable int i = 0; i < 100; i = i + 1 { r0 = thingRes(i); };
+    mutable int r = 0;
+    match r0 {
+        Ok(t) => r = t.get(),
+        Err(e) => r = -1
+    };
+    delete r0;
+    return r;
+};
+
+fn reassignShared() -> int {
+    mutable let s = new SBox(0);
+    for mutable int i = 0; i < 100; i = i + 1 { s = new SBox(i); };
+    return s.get();
+};
+
+fn selfAssign() -> int {
+    mutable let x = new Thing(7);
+    x = x;
+    const int r = x.get();
+    delete x;
+    return r;
+};
+
+fn reassignAfterSell() -> int {
+    mutable let x = new Thing(1);
+    const let y = $x;
+    x = new Thing(2);
+    const int r = x.get() + y.get();
+    delete x;
+    delete y;
+    return r;
+};
+
+fn reassignCond(const bool early) -> int {
+    mutable let x = new Thing(0);
+    for mutable int i = 0; i < 100; i = i + 1 {
+        if i % 2 == 0 { x = new Thing(i); };
+        if early & (i == 50) { const int r = x.get(); delete x; return r; };
+    };
+    const int r = x.get();
+    delete x;
+    return r;
+};
+
+fn reassignLoopExits() -> int {
+    mutable let x = new Thing(0);
+    mutable int n = 0;
+    for mutable int i = 0; i < 100; i = i + 1 {
+        if i % 3 == 0 { continue; };
+        x = new Thing(i);
+        n = n + 1;
+        if i == 77 { break; };
+    };
+    const int r = x.get() + n;
+    delete x;
+    return r;
+};
+
+fn reassignRhsReads() -> int {
+    mutable let x = new Thing(1);
+    for mutable int i = 0; i < 100; i = i + 1 { x = combine(x, 1); };
+    const int r = x.get();
+    delete x;
+    return r;
+};
+
+fn reassignField() -> int {
+    const let h = new Holder(new Thing(0));
+    for mutable int i = 0; i < 100; i = i + 1 { h.thing = new Thing(i); };
+    const int r = h.thing.get();
+    delete h;
+    return r;
+};
+
+// stack-storage controls: these were already correct through the
+// stack cleanup registry and must not gain a second destruction
+fn reassignLocalClass() -> int {
+    mutable local let x = Thing(0);
+    for mutable int i = 0; i < 100; i = i + 1 { x = Thing(i); };
+    return x.get();
+};
+
+fn reassignPlainStack() -> int {
+    mutable let x = Thing(0);
+    for mutable int i = 0; i < 100; i = i + 1 { x = Thing(i); };
+    return x.get();
+};
+
+// ---- Bug 2: a plain alias binding is not a second owner ----
+
+fn aliasUnique() -> int {
+    let a = new Thing(5);
+    mutable int r = 0;
+    if true {
+        let b = a;
+        r = b.get();
+    };
+    r = r + a.get();
+    return r;
+};
+
+fn aliasShared() -> int {
+    let a = new SBox(6);
+    mutable int r = 0;
+    if true {
+        let b = a;
+        r = b.get();
+    };
+    r = r + a.get();
+    return r;
+};
+
+fn aliasOption() -> int {
+    let a = tokThing(3);
+    mutable int r = 0;
+    if true {
+        let b = a;
+        match b {
+            Some(t) => r = t.get(),
+            None => r = -1
+        };
+    };
+    match a {
+        Some(t) => r = r + t.get(),
+        None => r = -1
+    };
+    return r;
+};
+
+fn aliasThenDelete() -> int {
+    mutable int r = 0;
+    if true {
+        let a = new Thing(9);
+        let b = a;
+        r = b.get();
+        delete a;
+    };
+    return r;
+};
+
+fn sellInit() -> int {
+    let a = new Thing(7);
+    let b = $a;
+    return b.get();
+};
+
+fn loanBind() -> int {
+    let a = new Thing(8);
+    mutable int r = 0;
+    if true {
+        const loan Thing b = a;
+        r = b.get();
+    };
+    r = r + a.get();
+    return r;
+};
+
+// assignment-form aliasing: the target's old value is destroyed,
+// the target becomes a non-owning alias of the source
+fn assignAliasClass() -> int {
+    let a = new Thing(5);
+    mutable let b = new Thing(6);
+    b = a;
+    return b.get() + a.get();
+};
+
+fn assignAliasOption() -> int {
+    let a = tokThing(5);
+    mutable let b = tokThing(6);
+    b = a;
+    mutable int r = 0;
+    match b {
+        Some(t) => r = t.get(),
+        None => r = -1
+    };
+    match a {
+        Some(t) => r = r + t.get(),
+        None => r = -1
+    };
+    return r;
+};
+
+// Bare declaration assigned in both branches, then reassigned
+// (the HTTP Server.dispatch shape): the declaration zero-initializes
+// the slot, so the sibling branch's first assignment destroys a
+// well-defined NULL -- never the slot's uninitialized contents --
+// while the reassignment after the branches destroys the live value.
+fn bareShape(const bool tail) -> int {
+    mutable int acc = 0;
+    for mutable int i = 0; i < 50; i = i + 1 {
+        mutable result::<Thing> response;
+        if tail {
+            const let path = `val-{i}`;
+            acc = acc + path.len();
+            response = thingRes(i);
+        } else {
+            response = thingRes(i + 1000);
+        };
+        mutable int got = 0;
+        match response {
+            Ok(t) => got = t.get(),
+            Err(e) => got = -1
+        };
+        acc = acc + got;
+        response = thingRes(7);
+    };
+    return acc;
+};
+
+// ---- harness ----
+
+mutable int failures = 0;
+
+fn check(const adr name, const bool ok, const long blocks, const long bytes,
+         const int dels, const int ends) -> void {
+    io.print(name);
+    io.print(" blocks="); io.printLong(blocks);
+    io.print(" bytes="); io.printLong(bytes);
+    io.print(" thingDels="); io.printInt(dels);
+    io.print(" sharedEnds="); io.printInt(ends);
+    if ok & (blocks == 0) & (bytes == 0) {
+        io.print(" ok\n");
+    } else {
+        io.print(" FAIL\n");
+        failures = failures + 1;
+    };
+};
+
+fn verdict(const adr name, const int expectValue, const int got,
+       const int expectDels, const int expectEnds, const long b0,
+       const long y0, const int d0, const int e0) -> void {
+    const bool ok = (got == expectValue) & ((thingDels - d0) == expectDels) &
+                    ((sharedEnds - e0) == expectEnds);
+    check(name, ok, af_live_blocks() - b0, af_live_bytes() - y0,
+          thingDels - d0, sharedEnds - e0);
+};
+
+fn main() -> int {
+    // warm up one-time initialization before the first snapshot
+    reassignClass(); reassignOption(); reassignUnion(); reassignResult();
+    reassignShared(); aliasUnique(); aliasShared(); aliasOption();
+    thingDels = 0; sharedEnds = 0;
+
+    mutable long b0 = 0;
+    mutable long y0 = 0;
+    mutable int d0 = 0;
+    mutable int e0 = 0;
+    mutable int got = 0;
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = reassignClass();
+    verdict("reassign-class", 99, got, 101, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = reassignOption();
+    verdict("reassign-option", 100, got, 0, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = reassignUnion();
+    verdict("reassign-union", 99, got, 101, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = reassignResult();
+    verdict("reassign-result", 99, got, 101, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = reassignShared();
+    verdict("reassign-shared", 99, got, 0, 101, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = selfAssign();
+    verdict("self-assign", 7, got, 1, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = reassignAfterSell();
+    verdict("reassign-after-sell", 3, got, 2, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = reassignCond(true);
+    verdict("reassign-cond-early", 50, got, 27, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = reassignCond(false);
+    verdict("reassign-cond-full", 98, got, 51, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = reassignLoopExits();
+    verdict("reassign-loop-exits", 129, got, 53, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = reassignRhsReads();
+    verdict("reassign-rhs-reads", 101, got, 101, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = reassignField();
+    verdict("reassign-field", 99, got, 101, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = reassignLocalClass();
+    verdict("reassign-local-class", 99, got, 101, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = reassignPlainStack();
+    verdict("reassign-plain-stack", 99, got, 101, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = 0;
+    for mutable int i = 0; i < 100; i = i + 1 { got = aliasUnique(); };
+    verdict("alias-unique", 10, got, 100, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = 0;
+    for mutable int i = 0; i < 100; i = i + 1 { got = aliasShared(); };
+    verdict("alias-shared", 12, got, 0, 100, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = 0;
+    for mutable int i = 0; i < 100; i = i + 1 { got = aliasOption(); };
+    verdict("alias-option", 6, got, 100, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = 0;
+    for mutable int i = 0; i < 100; i = i + 1 { got = aliasThenDelete(); };
+    verdict("alias-then-delete", 9, got, 100, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = 0;
+    for mutable int i = 0; i < 100; i = i + 1 { got = sellInit(); };
+    verdict("sell-init", 7, got, 100, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = 0;
+    for mutable int i = 0; i < 100; i = i + 1 { got = loanBind(); };
+    verdict("loan-bind", 16, got, 100, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = 0;
+    for mutable int i = 0; i < 100; i = i + 1 { got = assignAliasClass(); };
+    verdict("assign-alias-class", 10, got, 200, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = 0;
+    for mutable int i = 0; i < 100; i = i + 1 { got = assignAliasOption(); };
+    verdict("assign-alias-option", 10, got, 200, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = bareShape(true);
+    verdict("bare-shape-tail", 1515, got, 100, 0, b0, y0, d0, e0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes(); d0 = thingDels; e0 = sharedEnds;
+    got = bareShape(false);
+    verdict("bare-shape-exact", 51225, got, 100, 0, b0, y0, d0, e0);
+
+    if failures == 0 {
+        io.print("OWNED_ASSIGNMENT PASS\n");
+        return 0;
+    };
+    io.print("OWNED_ASSIGNMENT FAILURES="); io.printInt(failures); io.print("\n");
+    return 1;
+};

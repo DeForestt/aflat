@@ -101,6 +101,29 @@ gen::GenerationResult const Declare::generate(gen::CodeGenerator &generator) {
             gen::scope::ScopeManager::getInstance()->currentScope();
         symbol->stackObjectOffset = mod;
       }
+      // A bare declaration of an owned kind (unique/shared class or
+      // union -- gen::Union derives from gen::Class) leaves its
+      // pointer slot holding whatever the stack had there. Assignment
+      // now destroys the value a reassignment replaces, and branch
+      // state for ownership is generation-ordered rather than
+      // path-sensitive: the first assignment generated inside one
+      // branch can observe the owned flag set by a sibling branch's
+      // assignment and would destroy this slot's uninitialized
+      // contents on the path where the sibling never ran. Zero the
+      // slot so "no value yet" is a well-defined NULL that every
+      // cleanup path already skips. (Class fields need no store:
+      // instance storage is zero-initialized at construction, and
+      // globals live in .bss.)
+      if (!directStackAggregate && !this->local && this->type.arraySize <= 1 &&
+          resolvedEntry != nullptr &&
+          dynamic_cast<gen::Class *>(*resolvedEntry) != nullptr) {
+        auto *zero = new asmc::Mov();
+        zero->logicalLine = this->logicalLine;
+        zero->size = asmc::QWord;
+        zero->from = "$0";
+        zero->to = "-" + std::to_string(mod) + "(%rbp)";
+        file.text << zero;
+      }
       auto def = new asmc::Define();
       def->logicalLine = this->logicalLine;
       def->name = this->ident;

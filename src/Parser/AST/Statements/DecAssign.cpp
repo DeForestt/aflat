@@ -361,6 +361,30 @@ gen::GenerationResult const DecAssign::generate(gen::CodeGenerator &generator) {
       s->usable = false;
       s->refCount--;
 
+      // A plain lvalue initializer aliases its source: the source
+      // keeps ownership, so the new binding must not become a second
+      // owner -- its scope exit would destroy the same value again
+      // (double del/free for unique values, a second endScope for
+      // shared ones). Assign applies this same correction to plain
+      // assignments; it was missing here, so `let b = a;` silently
+      // co-owned a's value. A selling initializer ($a) transfers
+      // ownership for real, and a converted initializer produces a
+      // new value; both keep the generated ownership. Stack-storage
+      // values are governed by the stack cleanup registry, not by
+      // these flags, and are left alone.
+      if (!initConverted) {
+        auto *initVar = dynamic_cast<ast::Var *>(this->expr);
+        if (initVar != nullptr && !initVar->selling &&
+            expr.storageOrigin != gen::StorageOrigin::Stack) {
+          auto *srcEntry = generator.typeList()[expr.type];
+          if (srcEntry != nullptr &&
+              dynamic_cast<gen::Class *>(*srcEntry) != nullptr) {
+            expr.owned = false;
+            expr.needsDrop = false;
+          }
+        }
+      }
+
       auto mov2 = new asmc::Mov();
       mov2->logicalLine = this->logicalLine;
       auto isConcreteSize = [](asmc::Size size) {
