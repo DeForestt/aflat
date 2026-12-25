@@ -1,0 +1,120 @@
+.needs <std>
+import {print, printInt} from "io" under io;
+import uni_string from "uni_string";
+import option from "Utils/option";
+
+mutable int failures = 0;
+
+fn check(const bool cond, const adr label) -> void {
+    if !cond {
+        failures = failures + 1;
+        io.print("FAIL ");
+        io.print(label);
+        io.print("\n");
+    };
+};
+
+fn expectAt(const uni_string s, const int index, const char want, const adr label) -> void {
+    check(s.at(index) == want, label);
+    match s.try_at(index) {
+        Some(c) => check(c == want, label),
+        None => check(false, label)
+    };
+};
+
+fn expectNone(const uni_string s, const int index, const adr label) -> void {
+    match s.try_at(index) {
+        Some(c) => check(false, label),
+        None => check(true, label)
+    };
+    check(s.at(index) == '\0', label);
+};
+
+fn cloneStr(const uni_string s) -> uni_string {
+    return new uni_string(s.cstr());
+};
+
+fn main() -> int {
+    // Empty string: everything is out of bounds.
+    let empty = new uni_string("");
+    expectNone(empty, 0, "empty at 0");
+    expectNone(empty, -1, "empty at -1");
+    expectNone(empty, 5, "empty at 5");
+
+    // Basic indexing and both ends of the range.
+    let abc = new uni_string("abc");
+    expectAt(abc, 0, 'a', "abc[0]");
+    expectAt(abc, 1, 'b', "abc[1]");
+    expectAt(abc, 2, 'c', "abc[2]");
+    expectNone(abc, 3, "abc[3] == len");
+    expectNone(abc, 100, "abc[100]");
+    expectNone(abc, -1, "abc[-1]");
+
+    // Byte indexing over raw UTF-8: U+00E9 encodes as two bytes, so
+    // the string below has length 3 (bytes, not codepoints) and at()
+    // must return the individual bytes -- the same bytes a direct
+    // load from the buffer produces.
+    let utf = new uni_string("é");
+    utf.push_in_place('z');
+    check(utf.len() == 3, "utf len is bytes");
+    check(utf.at(0) == (utf.cstr() as char), "utf[0] is first byte");
+    check(utf.at(1) == ((utf.cstr() + 1) as char), "utf[1] is second byte");
+    check(utf.at(0) != '\0' & utf.at(1) != '\0', "utf bytes are nonzero");
+    expectAt(utf, 2, 'z', "utf[2]");
+
+    // Indexing stays correct after growth past the initial capacity.
+    let grown = new uni_string("xy");
+    for mutable int i = 0; i < 500; i = i + 1 { grown.push_in_place('q'); };
+    check(grown.len() == 502, "grown len");
+    expectAt(grown, 0, 'x', "grown[0]");
+    expectAt(grown, 1, 'y', "grown[1]");
+    expectAt(grown, 2, 'q', "grown[2]");
+    expectAt(grown, 501, 'q', "grown[501]");
+    expectNone(grown, 502, "grown[502] == len");
+
+    // Append keeps earlier bytes addressable.
+    let app = new uni_string("ab");
+    app.append(new uni_string("cd"));
+    expectAt(app, 2, 'c', "append[2]");
+    expectAt(app, 3, 'd', "append[3]");
+    expectNone(app, 4, "append[4] == len");
+
+    // A copied string indexes its own bytes.
+    let original = new uni_string("copy");
+    let dup = cloneStr(original);
+    expectAt(dup, 0, 'c', "copy[0]");
+    expectAt(dup, 3, 'y', "copy[3]");
+    expectNone(dup, 4, "copy[4] == len");
+
+    // After clear, the string is empty again.
+    let cleared = new uni_string("gone");
+    cleared.clear();
+    check(cleared.len() == 0, "clear len");
+    expectNone(cleared, 0, "clear at 0");
+
+    // THE CONTRACT: indexing is length-delimited over the stored
+    // size. An embedded NUL is an ordinary byte; bytes after it are
+    // visible to at()/try_at(). (Before the constant-time fix, at()
+    // delegated to strings.str_at, whose first-NUL length made every
+    // byte at and after the NUL read as '\0'.)
+    let emb = new uni_string("");
+    emb.push_in_place('a');
+    emb.push_in_place('\0');
+    emb.push_in_place('b');
+    check(emb.len() == 3, "embedded len");
+    expectAt(emb, 0, 'a', "embedded[0]");
+    expectAt(emb, 2, 'b', "embedded[2] after NUL is visible");
+    match emb.try_at(1) {
+        Some(c) => check(c == '\0', "embedded[1] is the NUL byte itself"),
+        None => check(false, "embedded[1] must be Some")
+    };
+
+    if failures == 0 {
+        io.print("UNI_STRING_AT PASS\n");
+        return 0;
+    };
+    io.print("UNI_STRING_AT FAILURES=");
+    io.printInt(failures);
+    io.print("\n");
+    return 1;
+};

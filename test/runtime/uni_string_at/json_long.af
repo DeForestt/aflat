@@ -1,0 +1,79 @@
+.needs <std>
+import {print, printInt, printLong} from "io" under io;
+import uni_string from "uni_string";
+import {parse} from "JSON" under json;
+import {len} from "strings" under st;
+
+// A 16 KiB string field, parsed repeatedly: correct decoded length,
+// and zero retained allocations afterwards. On the pre-fix toolchain
+// (uni_string.at rescanning the input on every character) this shape
+// is the quadratic worst case; the run.py harness also reports the
+// wall time so the scaling stays visible.
+fn buildDoc(const int n) -> uni_string {
+    let doc = new uni_string("{\"s\":\"");
+    for mutable int i = 0; i < n; i = i + 1 { doc.push_in_place('a'); };
+    doc.append(new uni_string("\"}"));
+    return doc;
+};
+
+fn main() -> int {
+    mutable int failures = 0;
+    let doc = buildDoc(16384);
+    const long b0 = af_live_bytes();
+    const int c0 = af_live_blocks();
+    mutable long total = 0;
+    for mutable int i = 0; i < 50; i = i + 1 {
+        let obj = json.parse(doc).unwrap();
+        match obj.get("s") {
+            Some(v) => {
+                match v.asString() {
+                    Ok(s) => total = total + st.len(s),
+                    Err(e) => failures = failures + 1
+                };
+            },
+            None => failures = failures + 1
+        };
+        delete obj;
+    };
+    if total != 819200 { failures = failures + 1; };
+    const long bytes = af_live_bytes() - b0;
+    const int blocks = af_live_blocks() - c0;
+    if bytes != 0 | blocks != 0 { failures = failures + 1; };
+
+    // An embedded NUL inside a JSON string: with length-delimited
+    // indexing the cursor sees every byte, so the document parses
+    // and the parser stays in sync -- the field after the string is
+    // still found. (On the pre-fix toolchain this input errored as
+    // "unterminated", an artifact of first-NUL indexing. The stored
+    // string VALUE is C-string-backed and truncates at the NUL;
+    // that representation limit predates this change.)
+    let bad = new uni_string("{\"s\":\"a");
+    bad.push_in_place('\0');
+    bad.append(new uni_string("b\",\"id\":7}"));
+    match json.parse(bad) {
+        Ok(obj) => {
+            match obj.get("id") {
+                Some(v) => {
+                    match v.asNumber() {
+                        Ok(n) => { if n != 7 { failures = failures + 1; }; },
+                        Err(_) => failures = failures + 1
+                    };
+                },
+                None => failures = failures + 1
+            };
+            delete obj;
+        },
+        Err(_) => failures = failures + 1
+    };
+
+    io.print("total="); io.printLong(total);
+    io.print(" blocks="); io.printInt(blocks);
+    io.print(" bytes="); io.printLong(bytes);
+    io.print(" failures="); io.printInt(failures);
+    io.print("\n");
+    if failures == 0 {
+        io.print("UNI_STRING_AT_JSON PASS\n");
+        return 0;
+    };
+    return 1;
+};
