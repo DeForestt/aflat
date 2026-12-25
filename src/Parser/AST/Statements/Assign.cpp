@@ -458,6 +458,97 @@ gen::GenerationResult const Assign::generate(gen::CodeGenerator &generator) {
       expr.owned = false;
   }
 
+  // Reassignment replaces the value an owning local or an owning
+  // field currently holds. That replaced value must be destroyed
+  // exactly once -- the same destruction scope exit would have run
+  // for it -- or every reassignment leaks it (one block per
+  // reassignment for every owned kind: unique class, unique union,
+  // option, result, shared class). The old pointer is staged in a
+  // hidden slot before the store and destroyed after it, so a
+  // right-hand side that reads the target still sees the old value.
+  // A runtime pointer comparison after the store skips the
+  // destruction when the stored value IS the old value
+  // (self-assignment, or assignment of an alias of the same object),
+  // where destroying would kill the value the target now holds.
+  // Bare declarations of owned kinds zero their slot at declaration
+  // (see Declare), so a first assignment on a path where the target
+  // was never assigned reads a NULL "old value" and destroys
+  // nothing, even though the ownership flags are generation-ordered
+  // across sibling branches.
+  // Construction-time initialization (override), reference rebinding,
+  // and element stores are excluded; their targets hold no live
+  // owned value to replace.
+  gen::Symbol destroyOldState;
+  asmc::File *destroyOldFile = nullptr;
+  std::string destroyOldSlot;
+  bool destroyOldValue = false;
+  // A literal self-assignment (`x = x`) of an owning local stores
+  // the same object back: the runtime guard below skips the
+  // destruction, and the ownership state must also be preserved --
+  // the plain-lvalue correction would otherwise strip ownership
+  // from the target and leak the shell at scope exit.
+  const auto *rhsPlainVar = dynamic_cast<ast::Var *>(this->expr);
+  const bool selfAssign = rhsPlainVar != nullptr && !rhsPlainVar->selling &&
+                          rhsPlainVar->Ident == this->Ident &&
+                          rhsPlainVar->modList.count == 0 && fieldDepth == 0 &&
+                          !rhsConverted;
+  const bool replaceEligible =
+      !this->override && !this->reference && !this->to &&
+      this->indices.count == 0 && !overloadedAssignment &&
+      !symbol->type.isReference && !symbol->type.isLoan;
+  if (replaceEligible && fieldDepth == 0 && this->Ident != "my") {
+    // Root local: the live scope binding carries the current
+    // ownership state. (A global target is not found here; globals
+    // are corporately owned for the program's duration.)
+    gen::Symbol *live =
+        bindingIdent.empty()
+            ? nullptr
+            : gen::scope::ScopeManager::getInstance()->get(bindingIdent);
+    if (live != nullptr && live->storageOrigin != gen::StorageOrigin::Stack &&
+        (live->owned || live->needsDrop) && live->sold == -1 &&
+        !live->returned) {
+      ast::Type slotType(symbol->type.typeName, asmc::QWord);
+      const int offset =
+          gen::scope::ScopeManager::getInstance()->assign("", slotType, false);
+      destroyOldState = *live;
+      destroyOldState.byteMod = offset;
+      destroyOldFile = generator.deScope(destroyOldState);
+      if (destroyOldFile != nullptr) {
+        destroyOldSlot = "-" + std::to_string(offset) + "(%rbp)";
+        destroyOldValue = true;
+      }
+    }
+  } else if (replaceEligible && fieldDepth > 0 && !symbol->local) {
+    // Owning field of unique type: the field owns whatever it
+    // points at. Instance storage is zero-initialized, so the
+    // replaced value is NULL (which the emitted cleanup skips) or a
+    // live owned object. Shared-typed fields follow the shared
+    // lifecycle model (hand-written endScope) and are not destroyed
+    // here.
+    auto *fieldEntry = generator.typeList()[symbol->type.typeName];
+    auto *fieldClass = fieldEntry == nullptr
+                           ? nullptr
+                           : dynamic_cast<gen::Class *>(*fieldEntry);
+    if (fieldClass != nullptr && fieldClass->uniqueType) {
+      ast::Type slotType(symbol->type.typeName, asmc::QWord);
+      const int offset =
+          gen::scope::ScopeManager::getInstance()->assign("", slotType, false);
+      destroyOldState = *symbol;
+      destroyOldState.byteMod = offset;
+      destroyOldState.owned = true;
+      destroyOldState.needsDrop = false;
+      destroyOldState.storageOrigin = gen::StorageOrigin::Heap;
+      destroyOldState.sold = -1;
+      destroyOldState.returned = false;
+      destroyOldState.transferred = false;
+      destroyOldFile = generator.deScope(destroyOldState);
+      if (destroyOldFile != nullptr) {
+        destroyOldSlot = "-" + std::to_string(offset) + "(%rbp)";
+        destroyOldValue = true;
+      }
+    }
+  }
+
   if (assignsOwnershipBearingField && !expr.owned && !assignsNull) {
     generator.alert("cannot bind unowned value of type `" + expr.type +
                         "` to ownership-bearing field `" + this->Ident + "." +
@@ -563,11 +654,53 @@ gen::GenerationResult const Assign::generate(gen::CodeGenerator &generator) {
     mov->size = symbol->type.size;
     mov->from = generator.registers()["%rbx"]->get(symbol->type.size);
   }
+  if (destroyOldValue) {
+    // Stage the value being replaced before the store overwrites
+    // it. %rcx is scratch here: the value being stored rides in
+    // %rbx (mov2/mov below), and the field-address register (%r14)
+    // stays live until the pops after the store.
+    auto *saveOld = new asmc::Mov();
+    saveOld->logicalLine = this->logicalLine;
+    saveOld->size = asmc::QWord;
+    saveOld->from = output;
+    saveOld->to = generator.registers()["%rcx"]->get(asmc::QWord);
+    file.text << saveOld;
+    auto *stashOld = new asmc::Mov();
+    stashOld->logicalLine = this->logicalLine;
+    stashOld->size = asmc::QWord;
+    stashOld->from = generator.registers()["%rcx"]->get(asmc::QWord);
+    stashOld->to = destroyOldSlot;
+    file.text << stashOld;
+  }
   file.text << mov2;
   if (assignWiden)
     generator.emitIntegerExtension(file, "%rbx", *assignSrcInfo,
                                    *assignDstInfo);
   file.text << mov;
+  if (destroyOldValue) {
+    // Destroy the replaced value unless the store just wrote the
+    // same object back (self-assignment or an alias of it): %rbx
+    // still holds the value that was stored.
+    const std::string skipLabel =
+        ".assign_keep_" + std::to_string(generator.labelCount()++);
+    auto *cmpOld = new asmc::Cmp();
+    cmpOld->logicalLine = this->logicalLine;
+    cmpOld->size = asmc::QWord;
+    cmpOld->from = destroyOldSlot;
+    cmpOld->to = generator.registers()["%rbx"]->get(asmc::QWord);
+    file.text << cmpOld;
+    auto *skipJump = new asmc::Je();
+    skipJump->logicalLine = this->logicalLine;
+    skipJump->to = skipLabel;
+    file.text << skipJump;
+    file << *destroyOldFile;
+    delete destroyOldFile;
+    destroyOldFile = nullptr;
+    auto *skipTarget = new asmc::Label();
+    skipTarget->logicalLine = this->logicalLine;
+    skipTarget->label = skipLabel;
+    file.text << skipTarget;
+  }
   if (pop != nullptr) {
     file.text << pop;
   }
@@ -579,11 +712,14 @@ gen::GenerationResult const Assign::generate(gen::CodeGenerator &generator) {
     gen::scope::ScopeManager::getInstance()->get(fin->symbol);
   }
   const bool targetOwnsValue = expr.owned && !symbol->type.isLoan;
-  fin->owned = targetOwnsValue;
-  fin->needsDrop = expr.needsDrop && !symbol->type.isLoan;
-  fin->storageOrigin = expr.storageOrigin;
-  fin->storageScope = expr.storageScope;
-  fin->sold = -1;
+  const bool preserveSelfState = selfAssign && destroyOldValue;
+  if (!preserveSelfState) {
+    fin->owned = targetOwnsValue;
+    fin->needsDrop = expr.needsDrop && !symbol->type.isLoan;
+    fin->storageOrigin = expr.storageOrigin;
+    fin->storageScope = expr.storageScope;
+    fin->sold = -1;
+  }
   // Field symbols are shared class-layout metadata, not per-instance runtime
   // bindings. Do not leak assignment ownership state into other methods or
   // instances of the class.
@@ -597,7 +733,7 @@ gen::GenerationResult const Assign::generate(gen::CodeGenerator &generator) {
       liveBinding = generator.GlobalSymbolTable().search<std::string>(
           gen::utils::searchSymbol, bindingIdent);
     }
-    if (liveBinding != nullptr) {
+    if (liveBinding != nullptr && !preserveSelfState) {
       liveBinding->owned = targetOwnsValue;
       liveBinding->needsDrop = expr.needsDrop && !symbol->type.isLoan;
       liveBinding->storageOrigin = expr.storageOrigin;

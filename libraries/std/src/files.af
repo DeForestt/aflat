@@ -285,7 +285,7 @@ export fn createFile(immutable adr fileName) -> File! {
     file.it = true;
     const int test = file.file;
     if(test < 0) {
-        const let extra = file;
+        const let extra = $file;
         af_free($extra);
         return res.reject::<File>(new FileError(test));
     };
@@ -314,7 +314,7 @@ export fn openFile(immutable adr fileName) -> File! {
     file.it = true;
     const int test = file.file;
     if(test < 0){
-        const let extra = file;
+        const let extra = $file;
         af_free($extra);
         return res.reject::<File>(new FileError(test));
     };
