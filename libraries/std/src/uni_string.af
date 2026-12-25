@@ -149,12 +149,19 @@ unique class uni_string {
         return my.size;
     };
 
+    // Indexing is length-delimited over the stored size: an embedded
+    // NUL is an ordinary byte, not the end of the string. (cstr() is
+    // the NUL-terminated interop view; the raw adr helpers in strings
+    // remain terminator-based.) The byte is loaded directly from the
+    // buffer: the stored size already bounds the access, so routing
+    // through strings.str_at would rescan the whole C string on every
+    // call and make indexed access O(n) instead of O(1).
     safe fn at(immutable int index) -> char {
         if (!my.in_bounds(index)) {
             return '\0';
         };
-        const adr buff = my.buf;
-        return st.str_at(buff, index);
+        const adr cursor = my.buf + index;
+        return cursor as char;
     };
 
     safe fn try_at(immutable int index) -> option::<char> {
