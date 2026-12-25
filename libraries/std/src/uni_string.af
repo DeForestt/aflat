@@ -26,6 +26,17 @@ unique class uni_string {
         my.copy_from(buffer);
     };
 
+    // Empty string with no backing buffer yet: the field defaults
+    // (buf NULL, size 0, capacity 0) are already a valid empty
+    // string, and the first append or reserve() allocates the buffer
+    // at its final size. Lets a builder that knows its final size up
+    // front (JSON.stringify is one) skip the throwaway starter
+    // buffer a "" construction allocates. cstr() is NULL until the
+    // first allocation, exactly as the field defaults leave it.
+    fn init() {
+        return my;
+    };
+
     fn __from__(immutable string s) {
         my.buf = NULL;
         my.size = 0;
@@ -213,6 +224,15 @@ unique class uni_string {
         my.buf =: '\0';
         my.size = 0;
         my.iter = 0;
+    };
+
+    // Grow the backing buffer so it can hold at least `required`
+    // bytes without reallocating. A builder that knows its final
+    // size up front (JSON.stringify is one) pays a single allocation
+    // instead of a doubling chain of af_realloc growth. Never shrinks
+    // and never changes the current content.
+    fn reserve(const int required) -> void {
+        my.ensure_capacity(required);
     };
 
     safe fn in_bounds(immutable int index) -> bool {

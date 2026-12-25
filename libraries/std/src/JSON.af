@@ -17,6 +17,7 @@ import Box from "Memory";
 import {wrap} from "Memory" under box;
 import Error from "Utils/Error";
 import {async_thread_disposable} from "concurrency" under task;
+import LockGuard from "concurrency";
 
 private fn parseInBackground(const uni_string jsonStr) -> JSON!;
 private fn stringifyInBackground(const JSON value, const int indent) -> uni_string;
@@ -243,6 +244,84 @@ unique union JSON {
         return;
     };
 
+    // Number of bytes escapeStringInto emits for `value`: one per
+    // character, two for the characters it escapes. Mirrors
+    // escapeStringInto exactly; used only to size the builder.
+    private fn escapedSize(const adr value) -> int {
+        const int length = st.len(value);
+        const char slash = '\\';
+        const char backspace = st.ascii(8);
+        const char formFeed = st.ascii(12);
+        mutable int total = 0;
+        for int i = 0; i < length; i++ {
+            const char c = st.str_at(value, i);
+            if c == '"' | c == slash | c == backspace | c == '\n' | c == '\r' | c == formFeed | c == '\t' {
+                total = total + 2;
+            } else {
+                total = total + 1;
+            };
+        };
+        return total;
+    };
+
+    // Exact number of bytes stringifyInto emits for this value at
+    // the given pretty indent (0 = compact), mirroring stringifyInto
+    // branch for branch. stringify() reserves the builder to this
+    // size once, so a serialization pays one buffer allocation
+    // instead of a doubling chain of af_realloc growth. The emitted
+    // bytes come from stringifyInto alone; if the two ever drift,
+    // the only cost is a regrowth reallocation, never wrong output.
+    private fn serializedSize(const int indent) -> int {
+        const bool pretty = indent > 0;
+        const int nextIndent = if pretty indent + 1 else 0;
+        match my {
+            String(s) => return my.escapedSize(s) + 2,
+            Number(n) => {
+                const char[16] digits;
+                st.int_toString(n, digits);
+                return st.len(digits);
+            },
+            Boolean(b) => return if b 4 else 5,
+            List(list) => {
+                let total = 2;
+                let first = true;
+                foreach item in list {
+                    if first {
+                        first = false;
+                    } else {
+                        total = total + 1;
+                    };
+                    if pretty total = total + 1 + (indent * 2);
+                    total = total + item.get().serializedSize(nextIndent);
+                };
+                if pretty & !first total = total + 1 + ((indent - 1) * 2);
+                return total;
+            },
+            Object(map) => {
+                let total = 2;
+                let first = true;
+                const local LockGuard __iterationGuard = map.localIterationGuard();
+                foreach entry in map {
+                    if first {
+                        first = false;
+                    } else {
+                        total = total + 1;
+                    };
+                    if pretty total = total + 1 + (indent * 2) + 1;
+                    total = total + my.escapedSize(entry.key) + 3;
+                    total = total + entry.value.get().serializedSize(nextIndent);
+                };
+                if pretty & !first total = total + 1 + ((indent - 1) * 2);
+                return total;
+            },
+            Borrowed(raw) => {
+                const loan JSON borrowed = raw$JSON;
+                return borrowed.serializedSize(indent);
+            },
+            Null => return 4
+        };
+    };
+
     private fn appendIndent(const uni_string builder, const int indent) -> void {
         for int i = 0; i < indent; i++ {
             builder.append_raw("  ");
@@ -292,7 +371,7 @@ unique union JSON {
             Object(map) => {
                 builder.push_in_place('{');
                 let first = true;
-                const let __iterationGuard = map.iterationGuard();
+                const local LockGuard __iterationGuard = map.localIterationGuard();
                 foreach entry in map {
                     if first {
                         first = false;
@@ -330,10 +409,30 @@ unique union JSON {
     };
 
     fn stringify(const int indent) -> uni_string {
-        const uni_string builder = "";
+        const uni_string builder = new uni_string();
         const int initialIndent = if indent > 0 indent else 0;
+        builder.reserve(my.serializedSize(initialIndent) + 1);
         my.stringifyInto(builder, initialIndent);
         return $builder;
+    };
+
+    // Additive local-returning overloads (DeForestt, Dec 25 2026):
+    // same output, but the result uni_string is a stack value, so a
+    // caller that binds it `local` pays only the single reserved
+    // buffer allocation instead of buffer + heap object. Callers
+    // must bind these `local` and must NOT delete the result; the
+    // heap overloads above stay for the established bind-and-delete
+    // pattern.
+    fn stringify() -> local uni_string {
+        return my.stringify(0);
+    };
+
+    fn stringify(const int indent) -> local uni_string {
+        const let builder = uni_string();
+        const int initialIndent = if indent > 0 indent else 0;
+        builder.reserve(my.serializedSize(initialIndent) + 1);
+        my.stringifyInto(builder, initialIndent);
+        return builder;
     };
 
     /** Schedule compact serialization as a native task. */

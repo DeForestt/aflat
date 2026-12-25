@@ -1,0 +1,201 @@
+.needs <std>
+import {print, printInt, printLong} from "io" under io;
+import uni_string from "uni_string";
+import JSON from "JSON";
+import {parse} from "JSON" under json;
+import JsonSerializable from "JSON/Property";
+import json_field, TypedJsonProperty from "JSON/Property/Fields";
+
+class Dto signs JsonSerializable {
+    @json_field
+    adr name = "";
+
+    @json_field
+    int age = 0;
+
+    @json_field
+    bool member = false;
+
+    fn init() -> Self {
+        return my;
+    };
+};
+
+// JSON stringify must cost exactly the returned value's
+// allocations: the returned uni_string object plus its single
+// reserved buffer (2 allocations), with ZERO per-node cost --
+// object and list nodes of any size or depth allocate nothing.
+// Before this work the same workloads measured 11 (flat) to 1,211
+// (wide) allocations per stringify: the builder grew by doubling
+// af_realloc from a 16-byte starter buffer, every map entry paid a
+// heap-boxed option from unordered_map.next(), and every object
+// node paid two heap LockGuards from unordered_map.iterationGuard()
+// (one for the size pass, one for the write pass). The write path
+// now reserves the builder exactly once (a private serializedSize
+// pass mirrors stringifyInto), next() returns a local option, and
+// both passes bind the additive localIterationGuard() -- a local
+// LockGuard released at scope exit. The heap iterationGuard() and
+// its bind-and-delete caller pattern are untouched.
+//
+// The local overloads (stringify() -> local uni_string) cost 1:
+// the buffer alone, which is the floor for an owned, dynamically
+// sized string result.
+//
+// The per-workload bounds below sit at 2x the measured costs
+// (flat 2, wide 2, deep 2, longstr 2, pretty 2, local 1) and far
+// below every pre-fix workload, so they catch a regression to
+// per-node or growth-chain allocation without being brittle. The
+// DTO bound (85 for serialize + stringify, measured 77) pins the
+// tree-building cost of serialize() returning a JSON tree on
+// unordered_map/Box; a hand-built tree with the same three set()s
+// measures the identical 77, so serialize() itself adds zero.
+// Allocation counts are deterministic; no timing is asserted.
+// Retention must stay at zero blocks/bytes.
+//
+// The DTO has no uni_string field: the uni_string @json_field
+// path is a documented pre-existing bug (Dec 5 findings) whose
+// serialized bytes are allocation-layout-dependent ("name",
+// "label", or null observed for the same assigned value; a
+// 200-iteration serialize loop over a 4-field DTO segfaults
+// inside that read under this branch's layout). Its output is
+// not deterministic, so it cannot be pinned here; the 4-field
+// shape is measured single-shot in the PR body instead.
+fn check(const JSON doc, const adr name, const int iters, const int wantLen, const int boundPer) -> int {
+    mutable int failures = 0;
+    const long a0 = af_total_allocations();
+    mutable long total = 0;
+    for mutable int i = 0; i < iters; i = i + 1 {
+        let s = doc.stringify();
+        total = total + s.len();
+        delete s;
+    };
+    const long allocs = af_total_allocations() - a0;
+    if total != (wantLen as long) * iters { failures = failures + 1; };
+    if allocs >= boundPer * iters { failures = failures + 1; };
+    io.print(name);
+    io.print(" allocs=");
+    io.printLong(allocs);
+    io.print(" checksum=");
+    io.printLong(total);
+    io.print("\n");
+    return failures;
+};
+
+fn checkPretty(const JSON doc, const int iters, const int wantLen, const int boundPer) -> int {
+    mutable int failures = 0;
+    const long a0 = af_total_allocations();
+    mutable long total = 0;
+    for mutable int i = 0; i < iters; i = i + 1 {
+        let s = doc.stringify(1);
+        total = total + s.len();
+        delete s;
+    };
+    const long allocs = af_total_allocations() - a0;
+    if total != (wantLen as long) * iters { failures = failures + 1; };
+    if allocs >= boundPer * iters { failures = failures + 1; };
+    io.print("pretty");
+    io.print(" allocs=");
+    io.printLong(allocs);
+    io.print(" checksum=");
+    io.printLong(total);
+    io.print("\n");
+    return failures;
+};
+
+fn checkLocal(const JSON doc, const int iters, const int wantLen, const int boundPer) -> int {
+    mutable int failures = 0;
+    const long a0 = af_total_allocations();
+    mutable long total = 0;
+    for mutable int i = 0; i < iters; i = i + 1 {
+        const local uni_string s = doc.stringify();
+        total = total + s.len();
+    };
+    const long allocs = af_total_allocations() - a0;
+    if total != (wantLen as long) * iters { failures = failures + 1; };
+    if allocs >= boundPer * iters { failures = failures + 1; };
+    io.print("local");
+    io.print(" allocs=");
+    io.printLong(allocs);
+    io.print(" checksum=");
+    io.printLong(total);
+    io.print("\n");
+    return failures;
+};
+
+// The DTO checksum (43 bytes) is the exact serialize() output for
+// this DTO: {"name":"deforestt","member":true,"age":33} up to key
+// order (the length is order-independent).
+fn checkDto(const Dto dto) -> int {
+    mutable int failures = 0;
+    const long a0 = af_total_allocations();
+    mutable long total = 0;
+    for mutable int i = 0; i < 200; i = i + 1 {
+        let j = dto.serialize();
+        let s = j.stringify();
+        total = total + s.len();
+        delete s;
+        delete j;
+    };
+    const long allocs = af_total_allocations() - a0;
+    if total != 43 * 200 { failures = failures + 1; };
+    if allocs >= 85 * 200 { failures = failures + 1; };
+    io.print("dto");
+    io.print(" allocs=");
+    io.printLong(allocs);
+    io.print(" checksum=");
+    io.printLong(total);
+    io.print("\n");
+    return failures;
+};
+
+fn main() -> int {
+    mutable int failures = 0;
+    let flatSrc = new uni_string("{\"id\":42,\"ok\":true,\"name\":\"abc\",\"missing\":null,\"ratio\":7}");
+    let flat = json.parse(flatSrc).unwrap();
+    let deepSrc = new uni_string("");
+    for mutable int i = 0; i < 40; i = i + 1 { deepSrc.append(new uni_string("{\"a\":")); };
+    deepSrc.append(new uni_string("7"));
+    for mutable int i = 0; i < 40; i = i + 1 { deepSrc.append(new uni_string("}")); };
+    let deep = json.parse(deepSrc).unwrap();
+    let wideSrc = new uni_string("[");
+    for mutable int i = 0; i < 200; i = i + 1 {
+        if i > 0 { wideSrc.push_in_place(','); };
+        wideSrc.append(new uni_string("{\"a\":1,\"b\":true,\"c\":\"xy\",\"d\":null}"));
+    };
+    wideSrc.push_in_place(']');
+    let wide = json.parse(wideSrc).unwrap();
+    let longSrc = new uni_string("{\"s\":\"");
+    for mutable int i = 0; i < 16384; i = i + 1 { longSrc.push_in_place('a'); };
+    longSrc.append(new uni_string("\"}"));
+    let longDoc = json.parse(longSrc).unwrap();
+    let prettySrc = new uni_string("{\"a\":[1,2,{\"b\":\"x\",\"c\":[true,null]}],\"d\":{\"e\":{\"f\":\"hello\"}},\"g\":[]}");
+    let prettyDoc = json.parse(prettySrc).unwrap();
+
+    let dto = new Dto();
+    dto.name = "deforestt";
+    dto.age = 33;
+    dto.member = true;
+
+    const int b0blocks = af_live_blocks();
+    const long b0bytes = af_live_bytes();
+
+    failures = failures + check(flat, "flat", 200, 57, 4);
+    failures = failures + check(wide, "wide", 50, 7001, 4);
+    failures = failures + check(deep, "deep", 200, 241, 4);
+    failures = failures + check(longDoc, "longstr", 50, 16392, 4);
+    failures = failures + checkPretty(prettyDoc, 200, 167, 4);
+    failures = failures + checkLocal(flat, 200, 57, 2);
+    failures = failures + checkDto(dto);
+
+    if af_live_blocks() - b0blocks != 0 { failures = failures + 1; };
+    if af_live_bytes() - b0bytes != 0 { failures = failures + 1; };
+
+    io.print("failures=");
+    io.printInt(failures);
+    io.print("\n");
+    if failures == 0 {
+        io.print("JSON_SERIALIZE_ALLOC PASS\n");
+        return 0;
+    };
+    return 1;
+};
