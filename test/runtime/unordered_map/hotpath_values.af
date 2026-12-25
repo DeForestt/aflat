@@ -1,0 +1,37 @@
+.needs <std>
+import unordered_map from "Collections/unordered_map";
+import option from "Utils/option";
+
+// Replacing a primitive pointer or usize must assign the stored
+// scalar itself, never copy bytes through an address.
+fn addressValues() -> void {
+    let map = new unordered_map::<int,adr>();
+    const adr first = "first";
+    const adr second = "second";
+    map.set(1, first);
+    const long a0 = af_total_allocations();
+    map.set(1, second);
+    const local option::<adr> hit = map.get(1);
+    assert(hit.unwrap() == second, "address value identity");
+    assert(af_total_allocations() == a0, "address replacement allocated");
+    assert(map.count() == 1, "address replacement count");
+    delete map;
+};
+
+fn usizeValues() -> void {
+    let map = new unordered_map::<int,usize>();
+    map.set(1, 2 as wrap usize);
+    const usize wide = 4294967297 as wrap usize;
+    const long a0 = af_total_allocations();
+    map.set(1, wide);
+    const local option::<usize> hit = map.get(1);
+    assert(hit.unwrap() == wide, "usize value full width");
+    assert(af_total_allocations() == a0, "usize replacement allocated");
+    delete map;
+};
+
+fn main() -> int {
+    addressValues();
+    usizeValues();
+    return 0;
+};

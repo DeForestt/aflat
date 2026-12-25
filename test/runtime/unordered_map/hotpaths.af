@@ -1,0 +1,69 @@
+.needs <std>
+import unordered_map from "Collections/unordered_map";
+import option from "Utils/option";
+
+// Explicit local bindings should elide the option box, while an
+// ordinary heap binding must remain valid and explicitly deletable.
+fn integerFastPaths() -> void {
+    let map = new unordered_map::<int,int>();
+    for mutable int i=0; i < 2048; i=i+1 { map.set(i,i+1); };
+    assert(map.count() == 2048, "grown count");
+    const long heap0 = af_total_allocations();
+    let heap = map.get(2);
+    assert(heap.unwrap() == 3, "heap option preserved");
+    assert(af_total_allocations() - heap0 == 1, "heap get allocates only option");
+    delete heap;
+    const long a0 = af_total_allocations();
+    const int b0 = af_live_blocks();
+    const long bytes0 = af_live_bytes();
+    for mutable int i=0; i < 2048; i=i+1 {
+        const local option::<int> hit = map.get(i);
+        assert(hit.unwrap() == i+1, "local hit");
+        const local option::<int> called = map(i);
+        assert(called.unwrap() == i+1, "local call hit");
+        const local option::<int> miss = map.get(i+2048);
+        assert(miss.isNone(), "local miss");
+        assert(map.has(i), "has hit");
+        assert(!map.has(i+2048), "has miss");
+        map.set(i,i+7);
+    };
+    assert(af_total_allocations() == a0, "local get/has/primitive update allocated");
+    assert(af_live_blocks() == b0, "hot path retained blocks");
+    assert(af_live_bytes() == bytes0, "hot path retained bytes");
+    for mutable int i=0; i < 2048; i=i+1 {
+        const local option::<int> hit = map.get(i);
+        assert(hit.unwrap() == i+7, "updated value");
+    };
+    map.clear();
+    assert(map.count() == 0, "clear count");
+    assert(!map.has(1), "clear removed value");
+    map.set(9,8);
+    assert(map.get(9).unwrap() == 8, "reuse after clear");
+    delete map;
+};
+
+fn rawAddressKeys() -> void {
+    let map = new unordered_map::<adr,int>();
+    map.set("abc", 1);
+    const long a0 = af_total_allocations();
+    const int b0 = af_live_blocks();
+    for mutable int i=0; i < 200; i=i+1 {
+        map.set("abc", i);
+        const local option::<int> hit = map.get("abc");
+        assert(hit.unwrap() == i, "adr key primitive overwrite");
+        const local option::<int> miss = map.get("missing");
+        assert(miss.isNone(), "adr key local miss");
+        assert(map.has("abc"), "adr has hit");
+        assert(!map.has("missing"), "adr has miss");
+    };
+    assert(af_total_allocations() == a0, "adr updates/lookups allocated");
+    assert(af_live_blocks() == b0, "adr hot path retained blocks");
+    assert(map.count() == 1, "adr update count");
+    delete map;
+};
+
+fn main() -> int {
+    integerFastPaths();
+    rawAddressKeys();
+    return 0;
+};
