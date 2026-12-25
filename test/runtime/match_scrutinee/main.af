@@ -1,0 +1,238 @@
+.needs <std>
+import {print, printInt, printLong} from "io" under io;
+import option from "Utils/option";
+import {Some, None} from "Utils/option" under opt;
+import result from "Utils/result";
+import {accept} from "Utils/result" under res;
+import Error from "Utils/Error";
+
+// Regression suite for the owned match-scrutinee leak: matching directly
+// on an owned temporary (`match token()`) never destroyed the scrutinee
+// box, while binding it to a local first (`let v = token(); match v`)
+// did. Every case below runs 100 times between allocator snapshots and
+// must leave a zero live delta; value checks guard against the fix
+// destroying values that are still in use.
+
+unique class Thing {
+    int n = v;
+    fn init(const int v) -> Self {
+        return my;
+    };
+    fn get() -> int { return my.n; };
+};
+
+unique class Cursor {
+    mutable int pos = p;
+    fn init(const int p) -> Self {
+        return my;
+    };
+    fn next() -> option::<char> {
+        my.pos = my.pos + 1;
+        if my.pos > 3 return opt.None::<char>();
+        return opt.Some::<char>('x');
+    };
+};
+
+fn token() -> option::<char> {
+    return opt.Some::<char>('t');
+};
+
+fn thingRes() -> result::<Thing> {
+    return res.accept::<Thing>(new Thing(9));
+};
+
+// direct match on a temporary, early return from the arm
+fn earlyTemporary() -> bool {
+    match token() {
+        Some(c) => { if c == 't' return true; },
+        None => return false
+    };
+    return false;
+};
+
+// direct match on a temporary, normal fallthrough
+fn fallTemporary() -> bool {
+    mutable bool ok = false;
+    match token() {
+        Some(c) => ok = c == 't',
+        None => ok = false
+    };
+    return ok;
+};
+
+// bound-local control: the pattern that always worked
+fn boundTemporary() -> bool {
+    let value = token();
+    match value {
+        Some(c) => { if c == 't' return true; },
+        None => return false
+    };
+    return false;
+};
+
+// a named local scrutinee must survive the match: no destruction at
+// match end, still usable afterwards, destroyed once at scope exit
+fn localSurvives() -> bool {
+    let value = token();
+    mutable bool seen = false;
+    match value {
+        Some(c) => seen = c == 't',
+        None => seen = false
+    };
+    return seen & (value.unwrap() == 't');
+};
+
+// a borrowed scrutinee (a loan parameter) must not be destroyed
+fn inspectParam(const option::<char> o) -> bool {
+    match o {
+        Some(c) => { if c == 't' return true; },
+        None => return false
+    };
+    return false;
+};
+
+fn paramCase() -> bool {
+    let value = token();
+    const bool ok = inspectParam(value);
+    return ok & (value.unwrap() == 't');
+};
+
+// a union constructor expression as the scrutinee
+fn ctorScrutinee() -> bool {
+    mutable bool ok = false;
+    match opt.Some::<char>('t') {
+        Some(c) => ok = c == 't',
+        None => ok = false
+    };
+    return ok;
+};
+
+// consuming match: the arm moves the heap payload out of the
+// scrutinee; the moved payload must not be freed by match teardown
+fn consumeCase() -> bool {
+    mutable bool ok = false;
+    match $thingRes() {
+        Ok(&&t) => { ok = t.get() == 9; delete t; },
+        Err(&&e) => { ok = false; delete e; }
+    };
+    return ok;
+};
+
+// match inside a loop: fallthrough, continue, and break exits
+fn loopCase() -> int {
+    mutable int total = 0;
+    for mutable int i = 0; i < 100; i = i + 1 {
+        match token() {
+            Some(c) => {
+                if i % 3 == 0 { continue; };
+                if i == 50 { break; };
+                total = total + 1;
+            },
+            None => total = total + 1000
+        };
+    };
+    return total;
+};
+
+// match inside a loop: early return from an arm
+fn loopReturnCase() -> bool {
+    for mutable int i = 0; i < 100; i = i + 1 {
+        match token() {
+            Some(c) => { if c == 't' return true; },
+            None => return false
+        };
+    };
+    return false;
+};
+
+// method-call scrutinee (the JSON parser shape): the receiver is a
+// local, every call result is a temporary
+fn cursorCase() -> int {
+    const let cur = new Cursor(0);
+    mutable int count = 0;
+    while true {
+        match cur.next() {
+            Some(c) => count = count + 1,
+            None => break
+        };
+    };
+    delete cur;
+    return count;
+};
+
+mutable int failures = 0;
+
+fn check(const adr name, const bool ok, const long blocks, const long bytes) -> void {
+    io.print(name);
+    io.print(" blocks="); io.printLong(blocks);
+    io.print(" bytes="); io.printLong(bytes);
+    if ok & (blocks == 0) & (bytes == 0) {
+        io.print(" ok\n");
+    } else {
+        io.print(" FAIL\n");
+        failures = failures + 1;
+    };
+};
+
+fn main() -> int {
+    // warm up one-time initialization before the first snapshot
+    earlyTemporary(); boundTemporary(); cursorCase();
+
+    mutable long b0 = af_live_blocks();
+    mutable long y0 = af_live_bytes();
+    mutable bool ok = true;
+    for mutable int i = 0; i < 100; i = i + 1 { ok = earlyTemporary() & ok; };
+    check("early-return", ok, af_live_blocks() - b0, af_live_bytes() - y0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes();
+    ok = true;
+    for mutable int i = 0; i < 100; i = i + 1 { ok = fallTemporary() & ok; };
+    check("fallthrough", ok, af_live_blocks() - b0, af_live_bytes() - y0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes();
+    ok = true;
+    for mutable int i = 0; i < 100; i = i + 1 { ok = boundTemporary() & ok; };
+    check("bound-local", ok, af_live_blocks() - b0, af_live_bytes() - y0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes();
+    ok = true;
+    for mutable int i = 0; i < 100; i = i + 1 { ok = localSurvives() & ok; };
+    check("local-survives", ok, af_live_blocks() - b0, af_live_bytes() - y0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes();
+    ok = true;
+    for mutable int i = 0; i < 100; i = i + 1 { ok = paramCase() & ok; };
+    check("borrowed-param", ok, af_live_blocks() - b0, af_live_bytes() - y0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes();
+    ok = true;
+    for mutable int i = 0; i < 100; i = i + 1 { ok = ctorScrutinee() & ok; };
+    check("ctor-scrutinee", ok, af_live_blocks() - b0, af_live_bytes() - y0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes();
+    ok = true;
+    for mutable int i = 0; i < 100; i = i + 1 { ok = consumeCase() & ok; };
+    check("consuming", ok, af_live_blocks() - b0, af_live_bytes() - y0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes();
+    ok = true;
+    for mutable int i = 0; i < 100; i = i + 1 { ok = (loopCase() == 33) & ok; };
+    check("loop-break-continue", ok, af_live_blocks() - b0, af_live_bytes() - y0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes();
+    ok = true;
+    for mutable int i = 0; i < 100; i = i + 1 { ok = loopReturnCase() & ok; };
+    check("loop-early-return", ok, af_live_blocks() - b0, af_live_bytes() - y0);
+
+    b0 = af_live_blocks(); y0 = af_live_bytes();
+    ok = true;
+    for mutable int i = 0; i < 100; i = i + 1 { ok = (cursorCase() == 3) & ok; };
+    check("method-scrutinee", ok, af_live_blocks() - b0, af_live_bytes() - y0);
+
+    if failures == 0 {
+        io.print("MATCH_SCRUTINEE PASS\n");
+        return 0;
+    };
+    io.print("MATCH_SCRUTINEE FAILURES="); io.printInt(failures); io.print("\n");
+    return 1;
+};

@@ -86,6 +86,10 @@ jobs:
         run: python3 test/runtime/task_panic/run.py
       - name: Test ATest async overloads
         run: python3 test/runtime/atest_async/run.py
+      - name: Test match scrutinee cleanup
+        run: python3 test/runtime/match_scrutinee/run.py
+      - name: Test box lifecycle cleanup
+        run: python3 test/runtime/box_lifecycle/run.py
       - name: Test cross-module generic contract defaults
         run: python3 test/runtime/cross_module_dispatch/run.py
       - name: Test async HTTP server

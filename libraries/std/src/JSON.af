@@ -38,7 +38,15 @@ unique union JSON {
     fn get(const uni_string key) -> JSON? {
         match my {
             Object(map) => {
-                match map.get(key.cstr()) {
+                // Bind the lookup result to a named local before
+                // matching: matching the map.get temporary directly
+                // leaks the option block (1 block / 12 B per call)
+                // because the payload is a shared class, which the
+                // match-scrutinee owner enrollment does not cover.
+                // A named local's scope cleanup frees the option
+                // shell without touching the map's box.
+                let found = map.get(key.cstr());
+                match found {
                     Some(value) => {
                         const any borrowed = value.get();
                         const JSON proxy = new JSON->Borrowed(borrowed$adr);
@@ -58,12 +66,9 @@ unique union JSON {
     fn set(const uni_string key, const JSON &&value) -> bool! {
         match my {
             Object(map) => {
-                match map.get(key.cstr()) {
-                    Some(previous) => {
-                        my.deleteBox(previous);
-                    },
-                    None => {}
-                };
+                // Replacing an existing key destroys the replaced box
+                // through the map entry's own destructor; no manual
+                // pre-destroy is needed (or safe) here.
                 map.set(key.cstr(), new Box::<JSON>($value));
                 return true;
             },
@@ -138,15 +143,25 @@ unique union JSON {
     };
 
     private fn deleteBox(const Box::<JSON> value) -> int {
-        const JSON nested = value.get();
-        delete nested;
+        // `delete` runs Box's destructor, which destroys the boxed JSON
+        // (contents and allocation). The shell is released explicitly:
+        // the caller borrowed this box out of a list/map slot it is in
+        // the middle of tearing down, so no owner remains to free it.
+        // (`delete` sells `value`, so the shell is freed through the
+        // alias binding.)
+        const Box::<JSON> shell = value;
         delete value;
+        af_free(shell);
         return 0;
     };
 
     private fn deleteList(const vector::<Box::<JSON>> list) -> int {
         for usize i = 0; i < list.count(); i++ {
-            const Box::<JSON> value =
+            // Bind the element as a loan: a value binding would copy
+            // the box shell, and destroying the copy would leave the
+            // stored original leaked. Through the loan, deleteBox
+            // receives (and destroys) the stored box itself.
+            const loan Box::<JSON> value =
             list.get(i).expect("missing boxed JSON list value during cleanup"$adr);
             my.deleteBox(value);
         };
@@ -155,13 +170,10 @@ unique union JSON {
     };
 
     private fn deleteObject(const unordered_map::<adr,Box::<JSON>> map) -> int {
-        const let values = map.values();
-        for usize i = 0; i < values.count(); i++ {
-            const Box::<JSON> value =
-            values.get(i).expect("missing boxed JSON object value during cleanup"$adr);
-            my.deleteBox(value);
-        };
-        delete values;
+        // The map's own teardown destroys every entry: each entry's
+        // destructor deletes its box (whose destructor destroys the
+        // boxed JSON) and frees its key. Traversing the values manually
+        // as well would destroy every box twice.
         delete map;
         return 0;
     };
@@ -582,14 +594,28 @@ private fn parseNullValue(const ParseCursor value) -> JSON! {
     return parseError(value, "Invalid null literal (expected 'null')", startPos);
 };
 
+// Destroy the elements of a partially built list on a parse-error
+// path. The vector's own teardown frees only its storage, so the boxed
+// elements collected so far are destroyed here, through the same
+// loan/alias steps deleteList uses; the caller still owns the (now
+// empty) vector, whose scope exit releases its storage.
+private fn discardElements(const vector::<Box::<JSON>> elements) -> int {
+    for usize i = 0; i < elements.count(); i++ {
+        const loan Box::<JSON> value =
+        elements.get(i).expect("missing boxed JSON list value during cleanup"$adr);
+        const Box::<JSON> shell = value;
+        delete value;
+        af_free(shell);
+    };
+    return 0;
+};
+
 private fn parseArrayValue(const ParseCursor value) -> JSON! {
     const let elements = new vector::<Box::<JSON>>();
-    let v = value.peek();
-    while st.char_isWhiteSpace(v.or('n')) {
+    while st.char_isWhiteSpace(value.peek().or('n')) {
         value.next();
-        v = value.peek();
     };
-    if v.or('v') == ']' {
+    if value.peek().or('v') == ']' {
         value.next();
         return new JSON->List($elements);
     };
@@ -597,20 +623,29 @@ private fn parseArrayValue(const ParseCursor value) -> JSON! {
     while true {
         const let parsed = parseInternal(value)!;
         const let boxed = box.wrap($parsed);
+        // push_back copies the box's fields into the vector's storage;
+        // release the temporary shell that copy leaves behind. The
+        // alias is a loan so no second owner is registered for it.
+        const loan Box::<JSON> shell = boxed;
         elements.push_back($boxed);
+        af_free(shell);
 
-        while st.char_isWhiteSpace(value.peek().or('n')) v = value.next();
-        v = value.peek();
-        if v.isNone() {
+        while st.char_isWhiteSpace(value.peek().or('n')) {
+            value.next();
+        };
+        const let nextOpt = value.peek();
+        if nextOpt.isNone() {
+            discardElements(elements);
             return parseError(value, "Expected ',' or ']' in JSON array but reached end of input", value.len());
         };
-        const let nextChar = v.unwrap();
+        const let nextChar = nextOpt.unwrap();
         if nextChar == ',' {
             value.next();
         } else if nextChar == ']' {
             value.next();
             return new JSON->List($elements);
         } else {
+            discardElements(elements);
             return parseError(value, `Unexpected character '{nextChar}' in JSON array; expected ',' or ']'`, value.tell());
         };
     };
@@ -618,9 +653,8 @@ private fn parseArrayValue(const ParseCursor value) -> JSON! {
 
 private fn parseObjectValue(const ParseCursor value) -> JSON! {
     const let map = new unordered_map::<adr,Box::<JSON>>();
-    let v = value.peek();
     while true {
-        if v.or('v') == '}' {
+        if value.peek().or('v') == '}' {
             value.next();
             return new JSON->Object($map);
         };
@@ -647,16 +681,19 @@ private fn parseObjectValue(const ParseCursor value) -> JSON! {
         const let parsedVal = parseInternal(value)!;
         map.set(key, box.wrap($parsedVal));
         delete parsedKey;
-        while st.char_isWhiteSpace(value.peek().or('n')) v = value.next();
-        v = value.peek();
-        if v.isNone() {
+        while st.char_isWhiteSpace(value.peek().or('n')) {
+            value.next();
+        };
+        const let nextOpt = value.peek();
+        if nextOpt.isNone() {
             return parseError(value, "Expected ',' or '}' in JSON object but reached end of input", value.len());
         };
-        const let nextChar = v.unwrap();
+        const let nextChar = nextOpt.unwrap();
         if nextChar == ',' {
             value.next();
-            while st.char_isWhiteSpace(value.peek().or('n')) v = value.next();
-            v = value.peek();
+            while st.char_isWhiteSpace(value.peek().or('n')) {
+                value.next();
+            };
         } else if nextChar == '}' {
             value.next();
             return new JSON->Object($map);

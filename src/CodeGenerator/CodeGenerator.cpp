@@ -805,9 +805,11 @@ void gen::CodeGenerator::heapBox(Expr &expr, asmc::File &file) {
 //    and elision is applied uniformly at every emission site, so the write
 //    is unobservable. A union is trivial iff it has no user `del` and every
 //    payload type is del-free by the same rules.
-//  - Shared class: no lifecycle is synthesized; destruction is whatever
-//    `endScope` does, so the type is trivial iff it has no `endScope` at
-//    all (deScope already emits nothing in that case).
+//  - Shared class: destruction is whatever `endScope` does when the
+//    author wrote one, so a shared class with an `endScope` is never
+//    trivial. Without one, scope exit falls back to the synthesized
+//    `del` plus the shell free, so the field analysis below decides --
+//    the same rule as a unique class with a synthesized destructor.
 //
 // A user-defined `del` anywhere in the parent chain, a `dynamic` class, an
 // array field of non-primitive type, or any type that cannot be resolved
@@ -889,9 +891,10 @@ bool gen::CodeGenerator::isTriviallyDestructible(gen::Class *cls) {
         continue; // unit / const-expr variant: nothing to destroy
       result = delFreeType(*std::get<ast::Type *>(alias.value));
     }
-  } else if (!cls->uniqueType) {
-    // Shared: trivial iff no user lifecycle exists to run.
-    result = cls->nameTable["endScope"] == nullptr;
+  } else if (!cls->uniqueType && cls->nameTable["endScope"] != nullptr) {
+    // Shared with an author lifecycle: scope exit runs `endScope`,
+    // whose work is not analyzable here -- never trivial.
+    result = false;
   } else if (cls->hasExplicitDestructor) {
     result = false;
   } else {
