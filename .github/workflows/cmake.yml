@@ -124,6 +124,8 @@ jobs:
         run: python3 test/runtime/json_deserialize/run.py
       - name: Test JSON cursor allocation behavior
         run: python3 test/runtime/json_cursor_alloc/run.py
+      - name: Test JSON serialize allocation behavior
+        run: python3 test/runtime/json_serialize_alloc/run.py
       - name: Test string trim
         run: python3 test/runtime/strings/run.py
       - name: Test deque storage

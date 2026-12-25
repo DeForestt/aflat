@@ -914,7 +914,7 @@ unique class unordered_map {
         return entries;
     };
 
-    fn next() -> option::<&u_map_entry::<K, V>> {
+    fn next() -> local option::<&u_map_entry::<K, V>> {
         while my.iteratorBucket < my.capasity {
             const u_map_bucket::<K, V> bucket =
             my.buckets.get_unlocked(my.iteratorBucket).expect("searched for non-existing unordered_map bucket"$adr);
@@ -937,6 +937,20 @@ unique class unordered_map {
 
     fn iterationGuard() -> LockGuard {
         const LockGuard guard = my.mutex.guard();
+        my.iteratorBucket = 0;
+        my.iteratorEntry = 0;
+        return guard;
+    };
+
+    // Additive local-returning variant of iterationGuard(): same
+    // contract (the map mutex is held for the caller's scope and the
+    // iterator is rewound), but the guard is a stack value whose
+    // del() runs at scope exit, so it costs no allocation. Callers
+    // must bind it as a `local LockGuard` and must NOT delete it --
+    // the heap iterationGuard() above stays for the established
+    // bind-and-delete caller pattern, which a local return breaks.
+    fn localIterationGuard() -> local LockGuard {
+        const local LockGuard guard = my.mutex.guard();
         my.iteratorBucket = 0;
         my.iteratorEntry = 0;
         return guard;

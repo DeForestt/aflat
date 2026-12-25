@@ -41,7 +41,7 @@ shared class JsonSerializable {
     fn serialize() -> JSON {
         const let obj = json.Object(new unordered_map::<adr,Box::<JSON>>());
         foreach field in my.fields {
-            const JsonProperty current = field.get();
+            const loan JsonProperty current = field.get();
             obj.set(current.key, current.serialize()).expect("failed to set JSON field");
         };
         return obj;
@@ -59,7 +59,7 @@ shared class JsonSerializable {
             Err(_) => return new Error(`JsonSerializable: expected a JSON object`)
         };
         foreach field in my.fields {
-            const JsonProperty current = field.get();
+            const loan JsonProperty current = field.get();
             const let value = obj.get(current.key());
             if value.isSome() {
                 const let __loaded = my.loadField(current, value.expect("JSON field value"))!;
