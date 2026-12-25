@@ -1,0 +1,97 @@
+.needs <std>
+import uni_string from "uni_string";
+import {ascii, len, str_at} from "strings" under st;
+
+// uni_string is length-aware. at() indexes bytes within the stored
+// length, including bytes after an embedded NUL; raw C-string helpers
+// continue to stop at the first NUL.
+fn bounds() -> void {
+    const uni_string empty = "";
+    assert(empty.at(0) == '\0', "empty at");
+    assert(empty.at(-1) == '\0', "negative empty at");
+    assert(empty.try_at(0).isNone(), "empty try_at");
+
+    const uni_string word = "abc";
+    assert(word.len() == 3, "stored length");
+    assert(word.at(0) == 'a', "first byte");
+    assert(word.at(1) == 'b', "middle byte");
+    assert(word.at(2) == 'c', "last byte");
+    assert(word.at(-1) == '\0', "negative index");
+    assert(word.at(3) == '\0', "index at length");
+    assert(word.at(1000000) == '\0', "far beyond end");
+    assert(word.try_at(1).unwrap() == 'b', "try_at valid index");
+    assert(word.try_at(-1).isNone(), "try_at negative");
+    assert(word.try_at(3).isNone(), "try_at end");
+};
+
+fn embeddedNul() -> void {
+    const uni_string value = "ab";
+    value.push_in_place('\0');
+    value.push_in_place('c');
+    assert(value.len() == 4, "embedded NUL counts toward stored length");
+    assert(value.at(1) == 'b', "before NUL");
+    assert(value.at(2) == '\0', "embedded NUL");
+    assert(value.at(3) == 'c', "byte after NUL");
+    assert(value.at(4) == '\0', "after stored length");
+    const let nul = value.try_at(2);
+    assert(nul.isSome(), "NUL is an in-bounds byte");
+    assert(nul.unwrap() == '\0', "try_at NUL");
+    assert(value.try_at(3).unwrap() == 'c', "try_at after NUL");
+    assert(value.try_at(4).isNone(), "try_at after stored length");
+    assert(st.len(value.cstr()) == 2, "raw C-string length still terminator-based");
+    assert(st.str_at(value.cstr(), 3) == '\0', "raw str_at still terminator-based");
+    value.reset_iter();
+    assert(value.next().unwrap() == 'a', "iterator first");
+    assert(value.next().unwrap() == 'b', "iterator second");
+    assert(value.next().unwrap() == '\0', "iterator NUL");
+    assert(value.peek().unwrap() == 'c', "peek after NUL");
+    assert(value.next().unwrap() == 'c', "iterator after NUL");
+    assert(value.next().isNone(), "iterator EOF");
+};
+
+fn growthCopyAndClear() -> void {
+    const uni_string value = "a";
+    for mutable int i = 0; i < 4096; i = i + 1 {
+        value.push_in_place('x');
+    };
+    value.append_raw("yz");
+    assert(value.len() == 4099, "length after reallocating and appending");
+    assert(value.at(0) == 'a', "first after growth");
+    assert(value.at(2048) == 'x', "middle after growth");
+    assert(value.at(4097) == 'y', "append first");
+    assert(value.at(4098) == 'z', "append last");
+    assert(value.at(4099) == '\0', "bounds after growth");
+    const let copied = value.clone();
+    value.clear();
+    assert(value.len() == 0, "length after clearing");
+    assert(value.at(0) == '\0', "no stale byte after clear");
+    assert(copied.at(4098) == 'z', "independent clone after clear");
+    value.copy_from("new");
+    assert(value.at(0) == 'n', "copied first");
+    assert(value.at(2) == 'w', "copied last");
+    assert(value.at(3) == '\0', "copied end");
+};
+
+fn acceptOwned(const uni_string &&value) -> void {
+    assert(value.at(0) == 'm', "moved first");
+    assert(value.at(3) == 'e', "moved last");
+    assert(value.at(4) == '\0', "moved end");
+};
+
+fn utf8AndMove() -> void {
+    const uni_string utf8 = "é";
+    assert(utf8.len() == 2, "UTF-8 byte length");
+    assert(utf8.at(0) == st.ascii(195), "UTF-8 first byte");
+    assert(utf8.at(1) == st.ascii(169), "UTF-8 second byte");
+    assert(utf8.at(2) == '\0', "UTF-8 bounds");
+    const uni_string value = "move";
+    acceptOwned($value);
+};
+
+fn main() -> int {
+    bounds();
+    embeddedNul();
+    growthCopyAndClear();
+    utf8AndMove();
+    return 0;
+};

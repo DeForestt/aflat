@@ -356,6 +356,17 @@ fn main() -> int{
             test.assertTrue(value.at(9999) == 'x');
         });
 
+        test.it("should index uni_string by stored byte length", fn () {
+            const uni_string value = "ab";
+            value.push_in_place('\0');
+            value.push_in_place('c');
+            test.assertEqual(value.len(), 4);
+            test.assertTrue(value.at(2) == '\0');
+            test.assertTrue(value.at(3) == 'c');
+            test.assertTrue(value.at(-1) == '\0');
+            test.assertTrue(value.at(4) == '\0');
+        });
+
         test.it("should convert to upper and lower", fn () {
             string s = "AfLaT";
             test.assertTrue(s.toLower() == "aflat");

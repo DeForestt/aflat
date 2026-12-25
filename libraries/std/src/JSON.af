@@ -561,6 +561,11 @@ private fn parseStringValue(const ParseCursor value) -> JSON! {
                 } else if c == '\"' {
                     const JSON parsed = String(builder.cstr());
                     return $parsed;
+                } else if c == '\0' {
+                    // uni_string.at() can now see the closing quote past
+                    // an embedded NUL. Reject the raw NUL rather than
+                    // accepting a string truncated by String(cstr()).
+                    return parseError(value, "Unescaped NUL in string literal", value.tell() - 1);
                 } else if c == '\n' | c == '\r' {
                     const int newlinePos = if value.tell() > 0 value.tell() - 1 else 0;
                     return parseError(value, "Unescaped newline in string literal", newlinePos);

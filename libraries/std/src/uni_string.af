@@ -149,12 +149,15 @@ unique class uni_string {
         return my.size;
     };
 
+    // Index the stored byte length, not the raw C-string length.
+    // The latter would rescan the buffer for every read and hide bytes
+    // after an embedded NUL. cstr() remains a NUL-terminated view.
     safe fn at(immutable int index) -> char {
         if (!my.in_bounds(index)) {
             return '\0';
         };
-        const adr buff = my.buf;
-        return st.str_at(buff, index);
+        const adr cursor = my.buf + index;
+        return cursor as char;
     };
 
     safe fn try_at(immutable int index) -> option::<char> {
