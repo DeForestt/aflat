@@ -1,0 +1,59 @@
+.needs <std>
+import {print, printInt, printLong} from "io" under io;
+import uni_string from "uni_string";
+import {parse} from "JSON" under json;
+import {len} from "strings" under st;
+
+// The JSON ParseCursor's next()/peek() must not allocate per
+// character. They return local option::<char>: with a plain
+// option::<char> return, every character read heap-boxes an option
+// (measured on this workload: 824,100 allocations for 50 parses of a
+// 16 KiB string field -- ~16,500 per parse, scaling with input
+// length). With local returns the same workload allocates 4,350
+// total (~87 per parse), all of it for the JSON values themselves,
+// independent of input length.
+//
+// The bound below (500 allocations per parse) sits ~6x above the
+// measured fixed cost and ~33x below the per-character-boxing cost,
+// so it catches a regression to plain option returns without being
+// brittle. Allocation counts are deterministic; no timing is
+// asserted. Retention must stay at zero blocks/bytes.
+fn main() -> int {
+    mutable int failures = 0;
+    let doc = new uni_string("{\"s\":\"");
+    for mutable int i = 0; i < 16384; i = i + 1 { doc.push_in_place('a'); };
+    doc.append(new uni_string("\"}"));
+
+    const long a0 = af_total_allocations();
+    const long b0 = af_live_bytes();
+    const int c0 = af_live_blocks();
+    mutable long total = 0;
+    for mutable int i = 0; i < 50; i = i + 1 {
+        let obj = json.parse(doc).unwrap();
+        match obj.get("s") {
+            Some(v) => {
+                match v.asString() {
+                    Ok(s) => total = total + st.len(s),
+                    Err(_) => failures = failures + 1
+                };
+            },
+            None => failures = failures + 1
+        };
+        delete obj;
+    };
+    const long allocs = af_total_allocations() - a0;
+    if total != 819200 { failures = failures + 1; };
+    if allocs >= 25000 { failures = failures + 1; };
+    if af_live_bytes() - b0 != 0 { failures = failures + 1; };
+    if af_live_blocks() - c0 != 0 { failures = failures + 1; };
+
+    io.print("checksum="); io.printLong(total);
+    io.print(" allocs="); io.printLong(allocs);
+    io.print(" failures="); io.printInt(failures);
+    io.print("\n");
+    if failures == 0 {
+        io.print("JSON_CURSOR_ALLOC PASS\n");
+        return 0;
+    };
+    return 1;
+};
