@@ -25,7 +25,7 @@ def main():
         (project / "src").mkdir()
         (project / "bin").mkdir()
         (project / "aflat.cfg").write_text("[build]\nmain = main\n")
-        for suite in ["trim.af", "str_at.af"]:
+        for suite in ["trim.af", "str_at.af", "uni_string_at.af", "json_string_at.af"]:
             shutil.copyfile(HERE / suite, project / "src/main.af")
             subprocess.run([ROOT / "bin/aflat", "--no-cache", "build"],
                            cwd=project, check=True, timeout=180, preexec_fn=limits)

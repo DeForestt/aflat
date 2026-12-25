@@ -1,0 +1,41 @@
+.needs <std>
+import uni_string from "uni_string";
+import JSON from "JSON";
+import {parse} from "JSON" under json;
+import {len, str_comp} from "strings" under st;
+
+// When indexed access can read bytes after an embedded NUL, the parser
+// must still reject a raw NUL in a quoted string instead of accepting
+// a closing quote after it and returning a silently truncated value.
+fn rawNulRejected() -> void {
+    const uni_string text = "\"ab";
+    text.push_in_place('\0');
+    text.push_in_place('c');
+    text.push_in_place('\"');
+    let parsed = json.parse(text);
+    assert(parsed.isErr(), "raw NUL in JSON string rejected");
+};
+
+fn validStrings() -> void {
+    const uni_string text = "\"";
+    for mutable int i = 0; i < 16384; i = i + 1 {
+        text.push_in_place('x');
+    };
+    text.push_in_place('\"');
+    let parsed = json.parse(text).unwrap();
+    const adr decoded = parsed.asString().unwrap();
+    assert(st.len(decoded) == 16384, "long JSON string length");
+    const adr last = decoded + 16383;
+    assert(last as char == 'x', "long JSON string last byte");
+
+    const uni_string escaped = "\"a\\n\\t\\\"é\"";
+    let escapedDoc = json.parse(escaped).unwrap();
+    const adr escapedBytes = escapedDoc.asString().unwrap();
+    assert(st.str_comp(escapedBytes, "a\n\t\"é") == 1, "escaped and UTF-8 JSON");
+};
+
+fn main() -> int {
+    validStrings();
+    rawNulRejected();
+    return 0;
+};
