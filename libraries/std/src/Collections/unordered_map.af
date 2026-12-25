@@ -288,6 +288,17 @@ shared class u_map_bucket {
         return new u_map_entry::<K, V>(key, $value);
     };
 
+    // A scalar replacement has no destructor or transfer to perform.
+    // Preserve the existing owned key and change just the value in place.
+    when (V is primitive)
+    fn replace(const usize index, const V &&value) -> bool {
+        const generic slot = my.entries.__slot_ptr__(index);
+        const u_map_entry::<K, V> entry = slot;
+        entry.value = value;
+        return false;
+    };
+
+    when (V is not primitive)
     fn replace(const usize index, const V &&value) -> bool {
         const u_map_entry::<K, V> entry =
         my.entries.get(index).expect("searched for non-existing unordered_map entry"$adr);
@@ -319,6 +330,31 @@ shared class u_map_bucket {
         // only the temporary heap shell; the bucket owns the copied fields.
         af_free(entry);
         return true;
+    };
+
+    // All callers already hold the map mutex; no slot-derived loan
+    // escapes. Existence must not construct or copy a value.
+    fn contains(const K key) -> bool {
+        const usize scanCount = my.entries.__count_raw__();
+        for usize i = 0; i < scanCount; i++ {
+            const generic slot = my.entries.__slot_ptr__(i);
+            const u_map_entry::<K, V> entry = slot;
+            if my.matches(entry.key, key) { return true; };
+        };
+        return false;
+    };
+
+    when (V is primitive)
+    fn getLocal(const K key) -> local option::<V> {
+        const usize scanCount = my.entries.__count_raw__();
+        for usize i = 0; i < scanCount; i++ {
+            const generic slot = my.entries.__slot_ptr__(i);
+            const u_map_entry::<K, V> entry = slot;
+            if my.matches(entry.key, key) {
+                return opt.Some::<V>(entry.value);
+            };
+        };
+        return opt.None::<V>();
     };
 
     when (K is adr and V is primitive)
@@ -549,8 +585,8 @@ unique class unordered_map {
     // any internal path. Audit of every access to my.buckets and to
     // each bucket's entries vector, Dec 2026: count/set/get/_call/
     // has/keys/values/entries/clear/toString all take my.mutex
-    // before touching storage (has/_call/toString re-enter it --
-    // the native lock is recursive); grow() is called only from
+    // before touching storage (_call delegates to get; toString
+    // re-enters through keys); grow() is called only from
     // set(), already holding it; clone() reaches storage only
     // through keys()/get()/set(). next() takes no guard itself: its
     // contract is iterationGuard(), which hands the caller this
@@ -724,10 +760,9 @@ unique class unordered_map {
                 const u_map_entry::<K, V> entry =
                 oldBucket.entryAt(j).expect("searched for non-existing unordered_map entry"$adr);
                 const usize index = my.indexIn(entry.key, newCapasity);
-                const u_map_bucket::<K, V> newBucket =
-                newBuckets.get(index).expect("searched for non-existing unordered_map bucket"$adr);
+                const generic slot = newBuckets.__slot_ptr__(index);
+                const u_map_bucket::<K, V> newBucket = slot;
                 newBucket.adopt(entry);
-                newBuckets.set(index, newBucket);
             };
         };
         for usize i = 0; i < my.capasity; i++ {
@@ -770,17 +805,19 @@ unique class unordered_map {
     };
 
     safe fn count() -> usize {
-        const LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.mutex.guard();
         return my.count;
     };
 
     fn set(const K key, const V &&value) -> loan Self {
-        const LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.mutex.guard();
         const usize index = my.index(key);
-        const u_map_bucket::<K, V> bucket =
-        my.buckets.get(index).expect("searched for non-existing unordered_map bucket"$adr);
+        // index is inside the initialized bucket vector; the map
+        // mutex prevents it from moving until the add is complete.
+        // The shared bucket binding is the inline slot, not a copy.
+        const generic slot = my.buckets.__slot_ptr__(index);
+        const u_map_bucket::<K, V> bucket = slot;
         const bool added = bucket.add(key, $value);
-        my.buckets.set(index, bucket);
         if added {
             my.count = my.count + 1;
             my.growIfNeeded();
@@ -789,12 +826,14 @@ unique class unordered_map {
     };
 
     sink fn set(const K key, const V &&value) -> Self {
-        const LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.mutex.guard();
         const usize index = my.index(key);
-        const u_map_bucket::<K, V> bucket =
-        my.buckets.get(index).expect("searched for non-existing unordered_map bucket"$adr);
+        // index is inside the initialized bucket vector; the map
+        // mutex prevents it from moving until the add is complete.
+        // The shared bucket binding is the inline slot, not a copy.
+        const generic slot = my.buckets.__slot_ptr__(index);
+        const u_map_bucket::<K, V> bucket = slot;
         const bool added = bucket.add(key, $value);
-        my.buckets.set(index, bucket);
         if added {
             my.count = my.count + 1;
             my.growIfNeeded();
@@ -804,16 +843,28 @@ unique class unordered_map {
 
     when (K is adr and V is primitive)
     fn get(const adr key) -> option::<V> {
-        const LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.mutex.guard();
         const usize index = my.index(key);
-        const u_map_bucket::<K, V> bucket =
-        my.buckets.get(index).expect("searched for non-existing unordered_map bucket"$adr);
+        const generic slot = my.buckets.__slot_ptr__(index);
+        const u_map_bucket::<K, V> bucket = slot;
         return bucket.get(key);
+    };
+
+    // Additive local result: explicitly local bindings avoid the
+    // option box. The heap overload remains for ordinary bind/delete
+    // callers, exactly as with iterationGuard/localIterationGuard.
+    when (K is adr and V is primitive)
+    fn get(const adr key) -> local option::<V> {
+        const local LockGuard __guard = my.mutex.guard();
+        const usize index = my.index(key);
+        const generic slot = my.buckets.__slot_ptr__(index);
+        const u_map_bucket::<K, V> bucket = slot;
+        return bucket.getLocal(key);
     };
 
     when (K is adr and V is not primitive and V has __copy__)
     fn get(const adr key) -> option::<V> {
-        const LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.mutex.guard();
         const usize index = my.index(key);
         const u_map_bucket::<K, V> bucket =
         my.buckets.get(index).expect("searched for non-existing unordered_map bucket"$adr);
@@ -822,7 +873,7 @@ unique class unordered_map {
 
     when (K is adr and V is not primitive and V missing __copy__)
     fn get(const adr key) -> option::<&V> {
-        const LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.mutex.guard();
         const usize index = my.index(key);
         const u_map_bucket::<K, V> bucket =
         my.buckets.get(index).expect("searched for non-existing unordered_map bucket"$adr);
@@ -831,16 +882,25 @@ unique class unordered_map {
 
     when (K is not adr and V is primitive)
     fn get(const K key) -> option::<V> {
-        const LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.mutex.guard();
         const usize index = my.index(key);
-        const u_map_bucket::<K, V> bucket =
-        my.buckets.get(index).expect("searched for non-existing unordered_map bucket"$adr);
+        const generic slot = my.buckets.__slot_ptr__(index);
+        const u_map_bucket::<K, V> bucket = slot;
         return bucket.get(key);
+    };
+
+    when (K is not adr and V is primitive)
+    fn get(const K key) -> local option::<V> {
+        const local LockGuard __guard = my.mutex.guard();
+        const usize index = my.index(key);
+        const generic slot = my.buckets.__slot_ptr__(index);
+        const u_map_bucket::<K, V> bucket = slot;
+        return bucket.getLocal(key);
     };
 
     when (K is not adr and V is not primitive and V has __copy__)
     fn get(const K key) -> option::<V> {
-        const LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.mutex.guard();
         const usize index = my.index(key);
         const u_map_bucket::<K, V> bucket =
         my.buckets.get(index).expect("searched for non-existing unordered_map bucket"$adr);
@@ -849,7 +909,7 @@ unique class unordered_map {
 
     when (K is not adr and V is not primitive and V missing __copy__)
     fn get(const K key) -> option::<&V> {
-        const LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.mutex.guard();
         const usize index = my.index(key);
         const u_map_bucket::<K, V> bucket =
         my.buckets.get(index).expect("searched for non-existing unordered_map bucket"$adr);
@@ -858,29 +918,34 @@ unique class unordered_map {
 
     when (V is primitive)
     fn _call(const K key) -> option::<V> {
-        const LockGuard __guard = my.mutex.guard();
+        return my.get(key);
+    };
+
+    when (V is primitive)
+    fn _call(const K key) -> local option::<V> {
         return my.get(key);
     };
 
     when (V is not primitive and V has __copy__)
     fn _call(const K key) -> option::<V> {
-        const LockGuard __guard = my.mutex.guard();
         return my.get(key);
     };
 
     when (V is not primitive and V missing __copy__)
     fn _call(const K key) -> option::<&V> {
-        const LockGuard __guard = my.mutex.guard();
         return my.get(key);
     };
 
     fn has(const K key) -> bool {
-        const LockGuard __guard = my.mutex.guard();
-        return my.get(key).isSome();
+        const local LockGuard __guard = my.mutex.guard();
+        const usize index = my.index(key);
+        const generic slot = my.buckets.__slot_ptr__(index);
+        const u_map_bucket::<K, V> bucket = slot;
+        return bucket.contains(key);
     };
 
     fn keys() -> vector::<K> {
-        const LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.mutex.guard();
         const let keys = new vector::<K>();
         for usize i = 0; i < my.buckets.count(); i++ {
             const u_map_bucket::<K, V> bucket =
@@ -891,7 +956,7 @@ unique class unordered_map {
     };
 
     fn values() -> vector::<V> {
-        const LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.mutex.guard();
         const let values = new vector::<V>();
         for usize i = 0; i < my.buckets.count(); i++ {
             const u_map_bucket::<K, V> bucket =
@@ -902,7 +967,7 @@ unique class unordered_map {
     };
 
     fn entries() -> vector::<u_map_pair::<K, V>> {
-        const LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.mutex.guard();
         // Reserved to the exact count up front: the single pass below
         // fills the vector without a single growth reallocation.
         const let entries = new vector::<u_map_pair::<K, V>>(my.count);
@@ -961,12 +1026,11 @@ unique class unordered_map {
     };
 
     fn clear() -> void {
-        const LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.mutex.guard();
         for usize i = 0; i < my.buckets.count(); i++ {
             const u_map_bucket::<K, V> bucket =
             my.buckets.get(i).expect("searched for non-existing unordered_map bucket"$adr);
             bucket.clear();
-            my.buckets.set(i, bucket);
         };
         my.count = 0;
         my.iteratorBucket = 0;
@@ -997,7 +1061,7 @@ unique class unordered_map {
     };
 
     fn toString() -> string {
-        const LockGuard __guard = my.mutex.guard();
+        const local LockGuard __guard = my.mutex.guard();
         return `unordered_map(keys={my.keys()})`;
     };
 };
