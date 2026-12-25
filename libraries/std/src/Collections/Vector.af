@@ -88,14 +88,19 @@ unique class vector {
         return my.reserve(capacity);
     };
 
+    // Primitive slots have no destructor or ownership transfer.
+    // The vector guard serializes its private storage, and the
+    // growth/live-count checks below establish the slot bounds.
+    // Bypass raw_buffer's duplicate lock, bounds check and result.
+    // Copy the bytes of value (including adr itself, not its pointee).
     when (T is primitive)
     fn push_back(const T value) -> loan Self {
         const local LockGuard __guard = my.lockGuard();
-        my.make_room().expect("Failed to grow vector"$adr);
-        when(T is adr and T is not usize)
-        my.storage.write(my.count, ?value).unwrap();
-        when(T is not adr or T is usize)
-        my.storage.write(my.count, value).unwrap();
+        if my.count >= my.size { my.make_room().expect("Failed to grow vector"$adr); };
+        const adr destination = my.storage.__slot_ptr__(my.count);
+        const int rawTypeSize = T;
+        const usize typeSize = rawTypeSize as wrap usize;
+        af_memcpy(destination, ?value, typeSize);
         my.count = my.count + 1;
         return my;
     };
@@ -103,11 +108,11 @@ unique class vector {
     when (T is primitive)
     sink fn push_back(const T value) -> Self {
         const local LockGuard __guard = my.lockGuard();
-        my.make_room().expect("Failed to grow vector"$adr);
-        when(T is adr and T is not usize)
-        my.storage.write(my.count, ?value).unwrap();
-        when(T is not adr or T is usize)
-        my.storage.write(my.count, value).unwrap();
+        if my.count >= my.size { my.make_room().expect("Failed to grow vector"$adr); };
+        const adr destination = my.storage.__slot_ptr__(my.count);
+        const int rawTypeSize = T;
+        const usize typeSize = rawTypeSize as wrap usize;
+        af_memcpy(destination, ?value, typeSize);
         my.count = my.count + 1;
         return my;
     };
@@ -370,11 +375,9 @@ unique class vector {
     fn get(const usize index) -> local option::<T> {
         const local LockGuard __guard = my.lockGuard();
         if index >= my.count { return opt.None::<T>(); };
-        const local result::<T> value = my.storage.read(index);
-        match $value {
-            Ok(element) => return opt.Some::<T>(element),
-            Err(_) => return opt.None::<T>()
-        };
+        // index is live and storage cannot move while the guard is held.
+        const adr slot = my.storage.__slot_ptr__(index);
+        return opt.Some::<T>(slot as T);
     };
 
     when (T is not primitive and T has __copy__)
@@ -620,7 +623,10 @@ unique class vector {
         if index >= my.count {
             return res.reject::<bool>(new Error("Index out of bounds"));
         };
-        my.storage.replace(index, value).unwrap();
+        const adr destination = my.storage.__slot_ptr__(index);
+        const int rawTypeSize = T;
+        const usize typeSize = rawTypeSize as wrap usize;
+        af_memcpy(destination, ?value, typeSize);
         return res.accept(true);
     };
 

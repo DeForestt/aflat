@@ -1,0 +1,57 @@
+.needs <std>
+.needs <Async.gs>
+import vector from "Collections/Vector";
+import {async_thread} from "concurrency" under task;
+
+// Simultaneous appends repeatedly move storage. A direct read/write
+// must remain inside the vector lock, including the growth path.
+fn appendRange(const vector::<int> values, const int base) -> int {
+    for mutable int i=0; i < 2048; i=i+1 {
+        values.push_back(base+i);
+        if values.get(0).isNone() { return 1; };
+    };
+    return 0;
+};
+
+fn updateRange(const vector::<int> values, const usize base) -> int {
+    for mutable usize i=0; i < 2048; i=i+1 {
+        const usize index = base+i;
+        if values.set(index, index as wrap int).isErr() { return 1; };
+        if values.get(index).unwrap() != (index as wrap int) { return 2; };
+    };
+    return 0;
+};
+
+async fn drive() -> int {
+    const let values = new vector::<int>(1);
+    const let a = task.async_thread::<int>(appendRange, values, 0);
+    const let b = task.async_thread::<int>(appendRange, values, 2048);
+    const let c = task.async_thread::<int>(appendRange, values, 4096);
+    const let d = task.async_thread::<int>(appendRange, values, 6144);
+    spawn a; spawn b; spawn c; spawn d;
+    mutable int rc = await a + await b + await c + await d;
+    assert(rc == 0, "threaded append read");
+    assert(values.count() == 8192, "threaded append count");
+    let seen = new vector::<int>(8192);
+    for mutable int i=0; i < 8192; i=i+1 { seen.push_back(0); };
+    for mutable usize i=0; i < 8192; i=i+1 {
+        const int value = values.get(i).unwrap();
+        assert(value >= 0, "threaded append negative");
+        assert(value < 8192, "threaded append out of range");
+        const usize index = value as wrap usize;
+        assert(seen.get(index).unwrap() == 0, "threaded append duplicate");
+        seen.set(index, 1).unwrap();
+    };
+    const let e = task.async_thread::<int>(updateRange, values, 0);
+    const let f = task.async_thread::<int>(updateRange, values, 2048);
+    const let g = task.async_thread::<int>(updateRange, values, 4096);
+    const let h = task.async_thread::<int>(updateRange, values, 6144);
+    spawn e; spawn f; spawn g; spawn h;
+    rc = await e + await f + await g + await h;
+    assert(rc == 0, "threaded set/read");
+    for mutable usize i=0; i < 8192; i=i+1 {
+        assert(values.get(i).unwrap() == (i as wrap int), "threaded final value");
+    };
+    return 0;
+};
+fn main() -> int { return run drive(); };
