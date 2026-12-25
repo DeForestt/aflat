@@ -588,11 +588,14 @@ TEST_CASE("nested unordered_map methods keep their emitted bodies",
   const std::string asmText = buffer.str();
   fs::remove_all(dir);
 
-  const std::string vectorGet =
+  const std::string bucketVectorPrefix =
       "pub_Collections$Vector$vector__std__generic__start__Collections$"
       "unordered_map$u_map_bucket__std__generic__start__"
       "adr__std__generic__separator__int__std__generic__end____std__generic__"
-      "end___get:";
+      "end___";
+  const std::string checkedBucketGet = bucketVectorPrefix + "get:";
+  const std::string bucketGetUnlocked =
+      bucketVectorPrefix + "get_unlocked:";
   const std::string optionNone = "call\toption.None_ovl1.__std__loan__"
                                  "Collections$unordered_map$u_map_bucket";
   const std::string optionSome = "call\toption.Some_ovl3.__std__loan__"
@@ -610,11 +613,17 @@ TEST_CASE("nested unordered_map methods keep their emitted bodies",
                                       "Collections$unordered_map$u_map_entry";
 
   REQUIRE(result);
-  const auto vectorGetPos = asmText.find(vectorGet);
-  REQUIRE(vectorGetPos != std::string::npos);
-  const auto nextFunction = asmText.find("\npub_", vectorGetPos + 1);
-  REQUIRE(asmText.find(optionNone, vectorGetPos) < nextFunction);
-  REQUIRE(asmText.find(optionSome, vectorGetPos) < nextFunction);
+  // Primitive lookup, has and set access the already-checked bucket
+  // slot directly under the map mutex. They must not instantiate the
+  // redundant checked vector.get() method. Iteration/teardown still
+  // use the unlocked, borrow-based accessor and must keep its
+  // loan-generic Some/None bodies.
+  REQUIRE(asmText.find(checkedBucketGet) == std::string::npos);
+  const auto bucketGetPos = asmText.find(bucketGetUnlocked);
+  REQUIRE(bucketGetPos != std::string::npos);
+  const auto nextFunction = asmText.find("\npub_", bucketGetPos + 1);
+  REQUIRE(asmText.find(optionNone, bucketGetPos) < nextFunction);
+  REQUIRE(asmText.find(optionSome, bucketGetPos) < nextFunction);
   const auto entryVectorGetPos = asmText.find(entryVectorGet);
   REQUIRE(entryVectorGetPos != std::string::npos);
   const auto afterEntryVectorGet =
