@@ -3535,8 +3535,7 @@ long irSizeBytes(asmc::Size s) {
 // 0 = none, 1 = use, 2 = def, 3 = use+def, -1 = disqualifying access
 // (partial width, float, address-of, or a shape this pass must not
 // rewrite). sizeOut receives the access width in bytes when known.
-int irSlotAccess(asmc::Instruction *inst, const std::string &S,
-                 long &sizeOut) {
+int irSlotAccess(asmc::Instruction *inst, const std::string &S, long &sizeOut) {
   sizeOut = 8;
   if (auto *p = dynamic_cast<asmc::Mov *>(inst)) {
     if (p->from != S && p->to != S)
@@ -3613,8 +3612,8 @@ bool irNameIsAsyncish(const std::string &name) {
   for (char c : name)
     low.push_back(
         static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
-  for (const char *bad : {"async", "task", "frame", "suspend", "yield",
-                          "coroutine", "future"})
+  for (const char *bad :
+       {"async", "task", "frame", "suspend", "yield", "coroutine", "future"})
     if (low.find(bad) != std::string::npos)
       return true;
   return false;
@@ -3772,7 +3771,8 @@ void runIRPassOnSegment(std::vector<asmc::Instruction *> &insts,
     candIdx[candOffs[i]] = i;
   const int nb = static_cast<int>(cfg.blocks.size());
   std::vector<std::vector<char>> blkUse(nb, std::vector<char>(nc, 0)),
-      blkDef(nb, std::vector<char>(nc, 0)), liveIn(nb, std::vector<char>(nc, 0)),
+      blkDef(nb, std::vector<char>(nc, 0)),
+      liveIn(nb, std::vector<char>(nc, 0)),
       liveOut(nb, std::vector<char>(nc, 0));
   for (int b = 0; b < nb; ++b) {
     for (std::size_t k = cfg.blocks[b].start; k < cfg.blocks[b].end; ++k) {
@@ -3883,8 +3883,7 @@ void runIRPassOnSegment(std::vector<asmc::Instruction *> &insts,
   std::sort(eligible.begin(), eligible.end(), [&](long a, long b) {
     return slots[a].loopScore > slots[b].loopScore;
   });
-  const std::size_t kPromote =
-      std::min(eligible.size(), freeRegs.size());
+  const std::size_t kPromote = std::min(eligible.size(), freeRegs.size());
   if (kPromote == 0)
     return;
   std::map<long, std::string> assignment; // offset -> register
@@ -3959,9 +3958,8 @@ void runIRPassOnSegment(std::vector<asmc::Instruction *> &insts,
 void runIRPasses(std::vector<asmc::Instruction *> &insts) {
   const ModuleInfo info = analyzeModule(insts);
   const long before = irStats.promoted;
-  forEachSegmentFresh(insts, [&](const FuncSeg &seg) {
-    runIRPassOnSegment(insts, seg, info);
-  });
+  forEachSegmentFresh(
+      insts, [&](const FuncSeg &seg) { runIRPassOnSegment(insts, seg, info); });
   if (irStats.promoted == before)
     irStats.skipped += 1;
   printIRStatsDelta();
