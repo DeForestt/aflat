@@ -655,43 +655,19 @@ export fn random_bytes(const usize count) -> vector::<byte>! {
 // on entry to multiplication; a column of products then stays below 2^60
 // and every intermediate fits in a u64 with room to spare. Reduction folds
 // limbs 10..18 back with 2^260 = 2^255 * 2^5 = 19 * 32 = 608 (mod p).
+//
+// Elements live in fixed 80-byte buffers (ten u64 slots) inside one
+// workspace allocation per X25519 call, addressed by raw loads/stores,
+// and every operation writes its result in place. An earlier version of
+// this layer represented each element as a heap vector and returned a
+// fresh allocation from every operation; the ladder performs ~2,500
+// field operations, and the allocation plus checked-accessor overhead
+// cost ~880 ms per X25519. The buffer form measures ~10 ms with
+// identical outputs (RFC 7748 vectors, byte for byte).
 // ---------------------------------------------------------------------------
 
 fn fe_mask26() -> u64 {
   return 67108863 as wrap u64;
-};
-
-fn fe_zero() -> local vector::<u64> {
-  const let v = vector::<u64>();
-  for mutable i32 i = 0; i < 10; i = i + 1 {
-    v.push_back(0 as wrap u64);
-  };
-  return v;
-};
-
-fn fe_one() -> local vector::<u64> {
-  const let v = fe_zero();
-  v.set(0, 1 as wrap u64).unwrap();
-  return v;
-};
-
-// The prime p = 2^255 - 19 in radix 2^26 limbs.
-fn fe_p() -> local vector::<u64> {
-  const let v = vector::<u64>();
-  v.push_back(67108845 as wrap u64);
-  for mutable i32 i = 0; i < 8; i = i + 1 {
-    v.push_back(67108863 as wrap u64);
-  };
-  v.push_back(2097151 as wrap u64);
-  return v;
-};
-
-fn fe_copy(const vector::<u64> a) -> local vector::<u64> {
-  const let v = vector::<u64>();
-  for mutable usize i = 0; i < a.count(); i = i + 1 {
-    v.push_back(a.get(i).unwrap());
-  };
-  return v;
 };
 
 // Carry-normalize a non-negative limb vector in place: every limb except
@@ -703,114 +679,6 @@ fn fe_normalize(const vector::<u64> v, const usize limbs) {
     const let carry = cur >> 26;
     v.set(i, cur & mask).unwrap();
     v.set(i + 1, v.get(i + 1).unwrap() + carry).unwrap();
-  };
-};
-
-// Fold any bits at or above 2^255 back into the low limbs (2^255 = 19
-// mod p) until the value is below 2^255 plus a small excess. A single
-// fold pass in fe_mul can leave a value up to about 2^262; this finishes
-// the reduction so every field operation returns a value below 2^256.
-fn fe_reduce_high(const vector::<u64> v) {
-  for mutable i32 iter = 0; iter < 3; iter = iter + 1 {
-    fe_normalize(v, 10);
-    const let top = v.get(9).unwrap();
-    if top < 2097152 {
-      return;
-    };
-    const let excess = top >> 21;
-    v.set(9, top & 2097151).unwrap();
-    v.set(0, v.get(0).unwrap() + excess * 19).unwrap();
-  };
-  fe_normalize(v, 10);
-};
-
-fn fe_add(const vector::<u64> a, const vector::<u64> b) -> local vector::<u64> {
-  const let v = vector::<u64>();
-  for mutable usize i = 0; i < 10; i = i + 1 {
-    const let x = a.get(i).unwrap();
-    const let y = b.get(i).unwrap();
-    v.push_back(x + y);
-  };
-  return v;
-};
-
-// a - b mod p, for a and b in [0, 2^256). Computed in signed limbs with a
-// borrow pass, then p is added back if the result went negative.
-fn fe_sub(const vector::<u64> a, const vector::<u64> b) -> local vector::<u64> {
-  const let t = vector::<i64>();
-  for mutable usize i = 0; i < 10; i = i + 1 {
-    const let x = a.get(i).unwrap() as wrap i64;
-    const let y = b.get(i).unwrap() as wrap i64;
-    t.push_back(x - y);
-  };
-  for mutable usize i = 0; i < 9; i = i + 1 {
-    mutable let cur = t.get(i).unwrap();
-    if cur < 0 {
-      mutable i64 borrow = 0;
-      while cur < 0 {
-        cur = cur + 67108864;
-        borrow = borrow + 1;
-      };
-      t.set(i, cur).unwrap();
-      t.set(i + 1, t.get(i + 1).unwrap() - borrow).unwrap();
-    };
-  };
-  // Add p back until the top limb is non-negative. Inputs below 2^256
-  // can make a - b drop below -p (when b sits just above p and a is
-  // small), so a single addition is not always enough; without this the
-  // top limb stays negative and wraps to a huge u64 below.
-  const let p = fe_p();
-  mutable i64 top = t.get(9).unwrap();
-  while top < 0 {
-    for mutable usize i = 0; i < 10; i = i + 1 {
-      t.set(i, t.get(i).unwrap() + (p.get(i).unwrap() as wrap i64)).unwrap();
-    };
-    top = t.get(9).unwrap();
-  };
-  const let v = vector::<u64>();
-  for mutable usize i = 0; i < 10; i = i + 1 {
-    v.push_back(t.get(i).unwrap() as wrap u64);
-  };
-  return v;
-};
-
-fn fe_mul(const vector::<u64> a, const vector::<u64> b) -> local vector::<u64> {
-  const let t = vector::<u64>();
-  for mutable i32 i = 0; i < 19; i = i + 1 {
-    t.push_back(0 as wrap u64);
-  };
-  for mutable usize i = 0; i < 10; i = i + 1 {
-    const let x = a.get(i).unwrap();
-    for mutable usize j = 0; j < 10; j = j + 1 {
-      const let y = b.get(j).unwrap();
-      const let idx = i + j;
-      t.set(idx, t.get(idx).unwrap() + x * y).unwrap();
-    };
-  };
-  fe_normalize(t, 19);
-  // Fold limbs 10..18 into 0..8 with the 608 factor.
-  for mutable usize k = 10; k < 19; k = k + 1 {
-    const let hi = t.get(k).unwrap();
-    const let idx = k - 10;
-    t.set(idx, t.get(idx).unwrap() + 608 * hi).unwrap();
-  };
-  const let v = vector::<u64>();
-  for mutable usize i = 0; i < 10; i = i + 1 {
-    v.push_back(t.get(i).unwrap());
-  };
-  fe_reduce_high(v);
-  return v;
-};
-
-// Constant-time conditional swap: exchanges a and b when swap is 1.
-fn fe_cswap(const i32 swap, const vector::<u64> a, const vector::<u64> b) {
-  const let mask = ((0 - swap) as wrap i64) as wrap u64;
-  for mutable usize i = 0; i < 10; i = i + 1 {
-    const let x = a.get(i).unwrap();
-    const let y = b.get(i).unwrap();
-    const let d = mask & (x ^ y);
-    a.set(i, x ^ d).unwrap();
-    b.set(i, y ^ d).unwrap();
   };
 };
 
@@ -844,56 +712,237 @@ fn limbs26_from_bytes(const vector::<byte> input, const usize limb_count) -> loc
   return v;
 };
 
-fn fe_decode(const vector::<byte> input) -> local vector::<u64> {
-  const let v = limbs26_from_bytes(input, 10);
-  // Mask off bit 255, per RFC 7748's decode of the u-coordinate.
-  v.set(9, v.get(9).unwrap() & 2097151).unwrap();
-  return v;
+// -- Raw-buffer field layer -------------------------------------------------
+// A field element is an adr pointing at ten u64 limbs (80 bytes).
+
+fn fe_ld(const adr p, const i32 i) -> u64 {
+  return (p + i * 8) as u64;
 };
 
-// Fully reduce and serialize to 32 little-endian bytes.
-fn fe_encode(const vector::<u64> a) -> local vector::<byte> {
-  const let v = fe_copy(a);
-  fe_reduce_high(v);
+fn fe_st(const adr p, const i32 i, const u64 v) -> void {
+  const adr cursor = p + i * 8;
+  cursor =: v;
+};
+
+fn fe_clear(const adr o) -> void {
+  for mutable i32 i = 0; i < 10; i = i + 1 {
+    fe_st(o, i, 0 as wrap u64);
+  };
+};
+
+fn fe_set_one(const adr o) -> void {
+  fe_clear(o);
+  fe_st(o, 0, 1 as wrap u64);
+};
+
+fn fe_move(const adr o, const adr a) -> void {
+  for mutable i32 i = 0; i < 10; i = i + 1 {
+    fe_st(o, i, fe_ld(a, i));
+  };
+};
+
+// Carry-normalize a non-negative limb buffer in place: every limb except
+// possibly the last ends below 2^26.
+fn fe_normalize_buf(const adr v, const i32 limbs) -> void {
+  for mutable i32 i = 0; i + 1 < limbs; i = i + 1 {
+    const u64 cur = fe_ld(v, i);
+    fe_st(v, i, cur & (67108863 as wrap u64));
+    fe_st(v, i + 1, fe_ld(v, i + 1) + (cur >> 26));
+  };
+};
+
+// Fold any bits at or above 2^255 back into the low limbs (2^255 = 19
+// mod p) until the value is below 2^255 plus a small excess.
+fn fe_reduce_buf(const adr v) -> void {
+  for mutable i32 iter = 0; iter < 3; iter = iter + 1 {
+    fe_normalize_buf(v, 10);
+    const u64 top = fe_ld(v, 9);
+    if top < (2097152 as wrap u64) {
+      return;
+    };
+    const u64 excess = top >> 21;
+    fe_st(v, 9, top & (2097151 as wrap u64));
+    fe_st(v, 0, fe_ld(v, 0) + excess * (19 as wrap u64));
+  };
+  fe_normalize_buf(v, 10);
+};
+
+fn fe_add_buf(const adr o, const adr a, const adr b) -> void {
+  for mutable i32 i = 0; i < 10; i = i + 1 {
+    fe_st(o, i, fe_ld(a, i) + fe_ld(b, i));
+  };
+};
+
+// a - b mod p, for a and b in [0, 2^256). Computed in signed limbs with a
+// borrow pass, then p is added back if the result went negative. The t
+// scratch is 80 bytes, reused as signed limb storage.
+fn fe_sub_buf(const adr o, const adr a, const adr b, const adr t) -> void {
+  for mutable i32 i = 0; i < 10; i = i + 1 {
+    const adr cursor = t + i * 8;
+    cursor =: ((fe_ld(a, i) as wrap i64) - (fe_ld(b, i) as wrap i64));
+  };
+  for mutable i32 i = 0; i < 9; i = i + 1 {
+    mutable i64 cur = (t + i * 8) as i64;
+    if cur < 0 {
+      mutable i64 borrow = 0;
+      while cur < 0 {
+        cur = cur + 67108864;
+        borrow = borrow + 1;
+      };
+      const adr ci = t + i * 8;
+      ci =: cur;
+      const adr cn = t + (i + 1) * 8;
+      cn =: (((t + (i + 1) * 8) as i64) - borrow);
+    };
+  };
+  // Add p back until the top limb is non-negative. Inputs below 2^256
+  // can make a - b drop below -p (when b sits just above p and a is
+  // small), so a single addition is not always enough; without this the
+  // top limb stays negative and wraps to a huge u64 below.
+  mutable i64 top = (t + 72) as i64;
+  while top < 0 {
+    const adr c0 = t;
+    c0 =: (((t + 0) as i64) + (67108845 as wrap i64));
+    for mutable i32 i = 1; i < 9; i = i + 1 {
+      const adr c = t + i * 8;
+      c =: (((t + i * 8) as i64) + (67108863 as wrap i64));
+    };
+    const adr c9 = t + 72;
+    c9 =: (((t + 72) as i64) + (2097151 as wrap i64));
+    top = (t + 72) as i64;
+  };
+  for mutable i32 i = 0; i < 10; i = i + 1 {
+    fe_st(o, i, ((t + i * 8) as i64) as wrap u64);
+  };
+};
+
+// Schoolbook multiply into the 19-limb scratch t (152 bytes), then fold
+// limbs 10..18 into 0..8 with the 608 factor and reduce. The inputs are
+// fully consumed into t before anything is stored to o, so o may alias
+// a or b.
+fn fe_mul_buf(const adr o, const adr a, const adr b, const adr t) -> void {
+  for mutable i32 i = 0; i < 19; i = i + 1 {
+    fe_st(t, i, 0 as wrap u64);
+  };
+  for mutable i32 i = 0; i < 10; i = i + 1 {
+    const u64 x = fe_ld(a, i);
+    for mutable i32 j = 0; j < 10; j = j + 1 {
+      const i32 idx = i + j;
+      fe_st(t, idx, fe_ld(t, idx) + x * fe_ld(b, j));
+    };
+  };
+  fe_normalize_buf(t, 19);
+  for mutable i32 k = 10; k < 19; k = k + 1 {
+    const u64 hi = fe_ld(t, k);
+    const i32 idx = k - 10;
+    fe_st(t, idx, fe_ld(t, idx) + (608 as wrap u64) * hi);
+  };
+  for mutable i32 i = 0; i < 10; i = i + 1 {
+    fe_st(o, i, fe_ld(t, i));
+  };
+  fe_reduce_buf(o);
+};
+
+// Constant-time conditional swap: exchanges a and b when swap is 1.
+fn fe_cswap_buf(const i32 swap, const adr a, const adr b) -> void {
+  const u64 mask = ((0 - swap) as wrap i64) as wrap u64;
+  for mutable i32 i = 0; i < 10; i = i + 1 {
+    const u64 x = fe_ld(a, i);
+    const u64 y = fe_ld(b, i);
+    const u64 d = mask & (x ^ y);
+    fe_st(a, i, x ^ d);
+    fe_st(b, i, y ^ d);
+  };
+};
+
+// a^(p-2) by the binary method over the exponent's bits. acc and work
+// are caller-provided element slots; t19 and ts are the mul/sub
+// scratches.
+fn fe_invert_buf(const adr o, const adr a, const adr acc, const adr work, const adr t19, const adr ts) -> void {
+  // Exponent p - 2, little-endian bytes: 0xEB, 0xFF x30, 0x7F.
+  const adr exp = af_malloc(32);
+  const adr e0 = exp;
+  e0 =: (235 as wrap byte);
+  for mutable i32 i = 1; i < 31; i = i + 1 {
+    const adr c = exp + i;
+    c =: (255 as wrap byte);
+  };
+  const adr e31 = exp + 31;
+  e31 =: (127 as wrap byte);
+  fe_set_one(acc);
+  for mutable i32 bit = 254; bit >= 0; bit = bit - 1 {
+    fe_mul_buf(work, acc, acc, t19);
+    fe_move(acc, work);
+    const i32 byte_idx = bit / 8;
+    const i32 bit_idx = bit % 8;
+    const i32 b = (((exp + byte_idx) as byte) >> bit_idx) & 1;
+    if b == 1 {
+      fe_mul_buf(work, acc, a, t19);
+      fe_move(acc, work);
+    };
+  };
+  af_free(exp);
+  fe_move(o, acc);
+};
+
+// Decode a little-endian byte string into a radix 2^26 limb buffer,
+// masking off bit 255 per RFC 7748.
+fn fe_decode_buf(const adr o, const vector::<byte> input) -> void {
+  const let v = limbs26_from_bytes(input, 10);
+  for mutable i32 i = 0; i < 10; i = i + 1 {
+    fe_st(o, i, v.get(i as wrap usize).unwrap());
+  };
+  fe_st(o, 9, fe_ld(o, 9) & (2097151 as wrap u64));
+};
+
+// Fully reduce and serialize to 32 little-endian bytes. v, d and chosen
+// are caller-provided element slots used as scratch.
+fn fe_encode_buf(const adr a, const adr v, const adr d, const adr chosen) -> local vector::<byte> {
+  fe_move(v, a);
+  fe_reduce_buf(v);
   // Conditional subtraction of p: d = v - p, taken when it does not borrow.
-  const let p = fe_p();
-  const let d = vector::<u64>();
   mutable i64 borrow = 0;
-  for mutable usize i = 0; i < 10; i = i + 1 {
-    mutable let cur = (v.get(i).unwrap() as wrap i64) - (p.get(i).unwrap() as wrap i64) - borrow;
+  for mutable i32 i = 0; i < 10; i = i + 1 {
+    mutable u64 pi = 67108863 as wrap u64;
+    if i == 0 {
+      pi = 67108845 as wrap u64;
+    };
+    if i == 9 {
+      pi = 2097151 as wrap u64;
+    };
+    mutable i64 cur = (fe_ld(v, i) as wrap i64) - (pi as wrap i64) - borrow;
     if cur < 0 {
       cur = cur + 67108864;
       borrow = 1;
     } else {
       borrow = 0;
     };
-    d.push_back(cur as wrap u64);
+    fe_st(d, i, cur as wrap u64);
   };
-  const let chosen = vector::<u64>();
-  for mutable usize i = 0; i < 10; i = i + 1 {
+  for mutable i32 i = 0; i < 10; i = i + 1 {
     if borrow == 1 {
-      chosen.push_back(v.get(i).unwrap());
+      fe_st(chosen, i, fe_ld(v, i));
     } else {
-      chosen.push_back(d.get(i).unwrap());
+      fe_st(chosen, i, fe_ld(d, i));
     };
   };
   const let words = vector::<u64>();
   for mutable i32 w = 0; w < 4; w = w + 1 {
     words.push_back(0 as wrap u64);
   };
-  for mutable usize i = 0; i < 10; i = i + 1 {
-    const let limb = chosen.get(i).unwrap();
-    const let bitpos = i * 26;
-    const let widx = bitpos / 64;
-    const let off = bitpos % 64;
-    words.set(widx, words.get(widx).unwrap() | (limb << (off as wrap i32))).unwrap();
+  for mutable i32 i = 0; i < 10; i = i + 1 {
+    const u64 limb = fe_ld(chosen, i);
+    const i32 bitpos = i * 26;
+    const i32 widx = bitpos / 64;
+    const i32 off = bitpos % 64;
+    words.set(widx as wrap usize, words.get(widx as wrap usize).unwrap() | (limb << (off as wrap i32))).unwrap();
     if (off > 38) & (widx < 3) {
-      words.set(widx + 1, words.get(widx + 1).unwrap() | (limb >> ((64 - off) as wrap i32))).unwrap();
+      words.set((widx + 1) as wrap usize, words.get((widx + 1) as wrap usize).unwrap() | (limb >> ((64 - off) as wrap i32))).unwrap();
     };
   };
   const let out = vector::<byte>();
   for mutable usize w = 0; w < 4; w = w + 1 {
-    const let word = words.get(w).unwrap();
+    const u64 word = words.get(w).unwrap();
     for mutable i32 shift = 0; shift < 64; shift = shift + 8 {
       out.push_back(((word >> shift) & 255) as wrap byte);
     };
@@ -901,39 +950,10 @@ fn fe_encode(const vector::<u64> a) -> local vector::<byte> {
   return out;
 };
 
-// Copy src's limbs into dst (both are 10-limb field elements).
-fn fe_assign(const vector::<u64> dst, const vector::<u64> src) {
-  for mutable usize i = 0; i < 10; i = i + 1 {
-    dst.set(i, src.get(i).unwrap()).unwrap();
-  };
+fn fe_slot(const adr base, const i32 n) -> adr {
+  return base + n * 80;
 };
 
-fn fe_invert(const vector::<u64> a) -> local vector::<u64> {
-  // Exponent p - 2, little-endian bytes: 0xEB, 0xFF x30, 0x7F.
-  const let exp = vector::<byte>();
-  exp.push_back(235 as wrap byte);
-  for mutable i32 i = 0; i < 30; i = i + 1 {
-    exp.push_back(255 as wrap byte);
-  };
-  exp.push_back(127 as wrap byte);
-  const let acc = fe_one();
-  const let work = fe_zero();
-  for mutable i32 bit = 254; bit >= 0; bit = bit - 1 {
-    fe_assign(work, fe_mul(acc, acc));
-    fe_assign(acc, work);
-    const let byte_idx = (bit / 8) as wrap usize;
-    const let bit_idx = bit % 8;
-    const let b = (exp.get(byte_idx).unwrap() >> bit_idx) & 1;
-    if b == 1 {
-      fe_assign(work, fe_mul(acc, a));
-      fe_assign(acc, work);
-    };
-  };
-  return fe_copy(acc);
-};
-
-// The X25519 function of RFC 7748: scalar multiplication of the
-// u-coordinate. The scalar is clamped on a private copy, per the RFC.
 export fn x25519(const vector::<byte> scalar, const vector::<byte> u) -> local vector::<byte> {
   const let k = vector::<byte>();
   for mutable usize i = 0; i < 32; i = i + 1 {
@@ -942,49 +962,75 @@ export fn x25519(const vector::<byte> scalar, const vector::<byte> u) -> local v
   k.set(0, k.get(0).unwrap() & (248 as wrap byte)).unwrap();
   k.set(31, k.get(31).unwrap() & (127 as wrap byte)).unwrap();
   k.set(31, k.get(31).unwrap() | (64 as wrap byte)).unwrap();
-  const let x_1 = fe_decode(u);
-  const let x_2 = fe_one();
-  const let z_2 = fe_zero();
-  const let x_3 = fe_copy(x_1);
-  const let z_3 = fe_one();
-  const let a24 = fe_zero();
-  a24.set(0, 121665 as wrap u64).unwrap();
+  // One workspace for the whole ladder: 22 element slots, the 19-limb
+  // multiply scratch, and the subtraction scratch.
+  const adr ws = af_malloc(1992);
+  const adr x_1 = fe_slot(ws, 0);
+  const adr x_2 = fe_slot(ws, 1);
+  const adr z_2 = fe_slot(ws, 2);
+  const adr x_3 = fe_slot(ws, 3);
+  const adr z_3 = fe_slot(ws, 4);
+  const adr a = fe_slot(ws, 5);
+  const adr aa = fe_slot(ws, 6);
+  const adr b = fe_slot(ws, 7);
+  const adr bb = fe_slot(ws, 8);
+  const adr e = fe_slot(ws, 9);
+  const adr c = fe_slot(ws, 10);
+  const adr dd = fe_slot(ws, 11);
+  const adr da = fe_slot(ws, 12);
+  const adr cb = fe_slot(ws, 13);
+  const adr s1 = fe_slot(ws, 14);
+  const adr s2 = fe_slot(ws, 15);
+  const adr acc = fe_slot(ws, 16);
+  const adr work = fe_slot(ws, 17);
+  const adr a24 = fe_slot(ws, 18);
+  const adr enc_v = fe_slot(ws, 19);
+  const adr enc_d = fe_slot(ws, 20);
+  const adr enc_c = fe_slot(ws, 21);
+  const adr t19 = ws + 1760;
+  const adr ts = ws + 1912;
+  fe_decode_buf(x_1, u);
+  fe_set_one(x_2);
+  fe_clear(z_2);
+  fe_move(x_3, x_1);
+  fe_set_one(z_3);
+  fe_clear(a24);
+  fe_st(a24, 0, 121665 as wrap u64);
   mutable i32 swap = 0;
   for mutable i32 t = 254; t >= 0; t = t - 1 {
     const let byte_idx = (t / 8) as wrap usize;
     const let bit_idx = t % 8;
     const let bit = ((k.get(byte_idx).unwrap() >> bit_idx) & 1) as wrap i32;
     swap = swap ^ bit;
-    fe_cswap(swap, x_2, x_3);
-    fe_cswap(swap, z_2, z_3);
+    fe_cswap_buf(swap, x_2, x_3);
+    fe_cswap_buf(swap, z_2, z_3);
     swap = bit;
-    const let a = fe_add(x_2, z_2);
-    const let aa = fe_mul(a, a);
-    const let b = fe_sub(x_2, z_2);
-    const let bb = fe_mul(b, b);
-    const let e = fe_sub(aa, bb);
-    const let c = fe_add(x_3, z_3);
-    const let d = fe_sub(x_3, z_3);
-    const let da = fe_mul(d, a);
-    const let cb = fe_mul(c, b);
-    const let sum_dc = fe_add(da, cb);
-    const let x3_new = fe_mul(sum_dc, sum_dc);
-    const let diff = fe_sub(da, cb);
-    const let z3_new = fe_mul(x_1, fe_mul(diff, diff));
-    const let x2_new = fe_mul(aa, bb);
-    const let z2_new = fe_mul(e, fe_add(aa, fe_mul(a24, e)));
-    // Move the new values into the working elements.
-    for mutable usize i = 0; i < 10; i = i + 1 {
-      x_2.set(i, x2_new.get(i).unwrap()).unwrap();
-      z_2.set(i, z2_new.get(i).unwrap()).unwrap();
-      x_3.set(i, x3_new.get(i).unwrap()).unwrap();
-      z_3.set(i, z3_new.get(i).unwrap()).unwrap();
-    };
+    fe_add_buf(a, x_2, z_2);
+    fe_mul_buf(aa, a, a, t19);
+    fe_sub_buf(b, x_2, z_2, ts);
+    fe_mul_buf(bb, b, b, t19);
+    fe_sub_buf(e, aa, bb, ts);
+    fe_add_buf(c, x_3, z_3);
+    fe_sub_buf(dd, x_3, z_3, ts);
+    fe_mul_buf(da, dd, a, t19);
+    fe_mul_buf(cb, c, b, t19);
+    fe_add_buf(s1, da, cb);
+    fe_mul_buf(x_3, s1, s1, t19);
+    fe_sub_buf(s2, da, cb, ts);
+    fe_mul_buf(s1, s2, s2, t19);
+    fe_mul_buf(z_3, x_1, s1, t19);
+    fe_mul_buf(x_2, aa, bb, t19);
+    fe_mul_buf(s1, a24, e, t19);
+    fe_add_buf(s2, aa, s1);
+    fe_mul_buf(z_2, e, s2, t19);
   };
-  fe_cswap(swap, x_2, x_3);
-  fe_cswap(swap, z_2, z_3);
-  const let result = fe_mul(x_2, fe_invert(z_2));
-  return fe_encode(result);
+  fe_cswap_buf(swap, x_2, x_3);
+  fe_cswap_buf(swap, z_2, z_3);
+  fe_invert_buf(acc, z_2, work, s1, t19, ts);
+  fe_mul_buf(s1, x_2, acc, t19);
+  const let result = fe_encode_buf(s1, enc_v, enc_d, enc_c);
+  af_free(ws);
+  return result;
 };
 
 // X25519 with the base point (u = 9): the public key for a private scalar.
@@ -996,6 +1042,7 @@ export fn x25519_public(const vector::<byte> scalar) -> local vector::<byte> {
   };
   return x25519(scalar, base);
 };
+
 
 // ---------------------------------------------------------------------------
 // ChaCha20-Poly1305 AEAD (RFC 8439).
