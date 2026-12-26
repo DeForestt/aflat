@@ -1750,68 +1750,181 @@ fn mont_minv(const u64 m0) -> u64 {
   return negated & bn_mask32();
 };
 
-// R^2 mod m with R = 2^(32n), n = limb count of m: start from 1 and
-// double 64n times, subtracting m whenever the value reaches it
-// (valid because the running value stays below m, so twice it is
-// below 2m and one subtraction re-reduces).
-fn mont_r2(const vector::<u64> m) -> local vector::<u64> {
-  const let x = vector::<u64>();
-  x.push_back(1 as wrap u64);
-  const let steps = 64 * m.count();
-  for mutable usize i = 0; i < steps; i = i + 1 {
-    const let doubled = bn_add(x, x);
-    bn_assign(x, doubled);
-    if bn_cmp(x, m) >= 0 {
-      const let reduced = bn_sub(x, m);
-      bn_assign(x, reduced);
-    };
-  };
-  return x;
+// ---------------------------------------------------------------------------
+// Raw-buffer bignum core.
+//
+// The vector bignum above represents every number as a heap vector of
+// 32-bit limbs and returns a fresh allocation from every operation,
+// with a bounds-checked get()/unwrap() per limb access. That shape is
+// fine for one-off arithmetic, but modular exponentiation runs
+// millions of limb operations: an RSA-2048 verification exponent cost
+// ~400 ms, a full-size exponent ~11 s, and an ECDSA P-256 verification
+// (built on the same operations) ~1.5 s. The functions below run the
+// same algorithms — schoolbook multiply, Montgomery reduction — over
+// fixed raw buffers of u64 slots holding 32-bit limbs, in place, with
+// the modulus length fixed per call. Conversion between the two forms
+// happens only at the public boundary.
+// ---------------------------------------------------------------------------
+
+fn bb_ld(const adr p, const i32 i) -> u64 {
+  return (p + i * 8) as u64;
 };
 
-// (a * b * R^{-1}) mod m for a, b < m, m odd. a and b may be plain or
-// Montgomery-form values; the result matches their form.
-fn mont_mul(const vector::<u64> m, const u64 minv, const vector::<u64> a, const vector::<u64> b) -> local vector::<u64> {
-  const let n = m.count();
-  const let t = bn_mul(a, b);
-  const let twice_n = 2 * n;
-  const let target = twice_n + 2;
-  mutable usize have = t.count();
-  while have < target {
-    t.push_back(0 as wrap u64);
-    have = have + 1;
+fn bb_st(const adr p, const i32 i, const u64 v) -> void {
+  const adr cursor = p + i * 8;
+  cursor =: v;
+};
+
+fn bb_from_bn(const adr dst, const vector::<u64> v, const i32 n) -> void {
+  for mutable i32 i = 0; i < n; i = i + 1 {
+    bb_st(dst, i, bn_limb(v, i as wrap usize));
   };
-  const let mask = bn_mask32();
-  for mutable usize i = 0; i < n; i = i + 1 {
-    const let ti = t.get(i).unwrap();
-    const let u = (ti * minv) & mask;
-    mutable u64 carry = 0 as wrap u64;
-    for mutable usize j = 0; j < n; j = j + 1 {
-      const let mj = m.get(j).unwrap();
-      const let product = u * mj;
-      const let cur = t.get(i + j).unwrap();
-      const let sum = product + cur + carry;
-      t.set(i + j, sum & mask).unwrap();
-      carry = sum >> 32;
-    };
-    mutable usize k = i + n;
-    while carry != 0 {
-      const let cur = t.get(k).unwrap();
-      const let sum = cur + carry;
-      t.set(k, sum & mask).unwrap();
-      carry = sum >> 32;
-      k = k + 1;
-    };
-  };
+};
+
+fn bb_to_bn(const adr src, const i32 n) -> local vector::<u64> {
   const let out = vector::<u64>();
-  for mutable usize i = 0; i <= n; i = i + 1 {
-    out.push_back(t.get(n + i).unwrap());
+  for mutable i32 i = 0; i < n; i = i + 1 {
+    out.push_back(bb_ld(src, i));
   };
   bn_trim(out);
-  if bn_cmp(out, m) >= 0 {
-    return bn_sub(out, m);
-  };
   return out;
+};
+
+fn bb_cmp(const adr a, const adr b, const i32 n) -> i32 {
+  mutable i32 i = n - 1;
+  while i >= 0 {
+    const u64 x = bb_ld(a, i);
+    const u64 y = bb_ld(b, i);
+    if x < y {
+      return -1;
+    };
+    if x > y {
+      return 1;
+    };
+    i = i - 1;
+  };
+  return 0;
+};
+
+fn bb_is_zero(const adr a, const i32 n) -> bool {
+  for mutable i32 i = 0; i < n; i = i + 1 {
+    if bb_ld(a, i) != 0 {
+      return false;
+    };
+  };
+  return true;
+};
+
+fn bb_zero(const adr o, const i32 n) -> void {
+  for mutable i32 i = 0; i < n; i = i + 1 {
+    bb_st(o, i, 0 as wrap u64);
+  };
+};
+
+fn bb_copy(const adr o, const adr a, const i32 n) -> void {
+  for mutable i32 i = 0; i < n; i = i + 1 {
+    bb_st(o, i, bb_ld(a, i));
+  };
+};
+
+// o = a - b over n limbs, assuming a >= b. o may alias a or b.
+fn bb_sub(const adr o, const adr a, const adr b, const i32 n) -> void {
+  const u64 mask = bn_mask32();
+  mutable u64 borrow = 0;
+  for mutable i32 i = 0; i < n; i = i + 1 {
+    const u64 x = bb_ld(a, i);
+    const u64 y = bb_ld(b, i) + borrow;
+    borrow = 0;
+    if x < y {
+      borrow = 1;
+    };
+    bb_st(o, i, (x - y) & mask);
+  };
+};
+
+// o = a + b over n limbs; returns the carry out (0 or 1). o may alias.
+fn bb_add(const adr o, const adr a, const adr b, const i32 n) -> u64 {
+  const u64 mask = bn_mask32();
+  mutable u64 carry = 0;
+  for mutable i32 i = 0; i < n; i = i + 1 {
+    const u64 sum = bb_ld(a, i) + bb_ld(b, i) + carry;
+    bb_st(o, i, sum & mask);
+    carry = sum >> 32;
+  };
+  return carry;
+};
+
+// R^2 mod m with R = 2^(32n): start from 1 and double 64n times,
+// subtracting m whenever the value reaches it (valid because the
+// running value stays below m, so twice it is below 2m and one
+// subtraction re-reduces). Works at width n+1 against the zero-extended
+// modulus mext; the result is below m, so its top limb ends at zero.
+fn bb_mont_r2(const adr mext, const i32 n, const adr out) -> void {
+  bb_zero(out, n + 1);
+  bb_st(out, 0, 1 as wrap u64);
+  const i32 steps = 64 * n;
+  for mutable i32 s = 0; s < steps; s = s + 1 {
+    bb_add(out, out, out, n + 1);
+    if bb_cmp(out, mext, n + 1) >= 0 {
+      bb_sub(out, out, mext, n + 1);
+    };
+  };
+};
+
+// (a * b * R^{-1}) mod m for a, b < m, m odd — the buffer form of
+// mont_mul. a and b may be plain or Montgomery-form values; the result
+// matches their form. t is scratch of 2n+2 limbs. The inputs are fully
+// consumed into t before anything is stored to o, so o may alias a
+// or b. mext is m zero-extended to n+1 limbs, for the final
+// conditional subtraction at width n+1.
+fn bb_mont_mul(const adr m, const adr mext, const u64 minv, const i32 n, const adr a, const adr b, const adr t, const adr o) -> void {
+  const u64 mask = bn_mask32();
+  bb_zero(t, 2 * n + 2);
+  for mutable i32 i = 0; i < n; i = i + 1 {
+    const u64 ai = bb_ld(a, i);
+    if ai != 0 {
+      mutable u64 carry = 0;
+      for mutable i32 j = 0; j < n; j = j + 1 {
+        const i32 idx = i + j;
+        const u64 product = ai * bb_ld(b, j);
+        const u64 sum = product + bb_ld(t, idx) + carry;
+        bb_st(t, idx, sum & mask);
+        carry = sum >> 32;
+      };
+      mutable i32 k = i + n;
+      while carry != 0 {
+        const u64 sum = bb_ld(t, k) + carry;
+        bb_st(t, k, sum & mask);
+        carry = sum >> 32;
+        k = k + 1;
+      };
+    };
+  };
+  for mutable i32 i = 0; i < n; i = i + 1 {
+    const u64 u = (bb_ld(t, i) * minv) & mask;
+    if u != 0 {
+      mutable u64 carry = 0;
+      for mutable i32 j = 0; j < n; j = j + 1 {
+        const i32 idx = i + j;
+        const u64 product = u * bb_ld(m, j);
+        const u64 sum = product + bb_ld(t, idx) + carry;
+        bb_st(t, idx, sum & mask);
+        carry = sum >> 32;
+      };
+      mutable i32 k = i + n;
+      while carry != 0 {
+        const u64 sum = bb_ld(t, k) + carry;
+        bb_st(t, k, sum & mask);
+        carry = sum >> 32;
+        k = k + 1;
+      };
+    };
+  };
+  const adr hi = t + n * 8;
+  if (bb_ld(t, 2 * n) != 0) | (bb_cmp(hi, m, n) >= 0) {
+    bb_sub(hi, hi, mext, n + 1);
+  };
+  bb_copy(o, hi, n);
 };
 
 // base^exp mod m by square-and-multiply over the exponent's bits,
@@ -1830,22 +1943,45 @@ export fn bn_modexp(const vector::<u64> base, const vector::<u64> exp, const vec
   const let b = bn_mod(base, m);
   const let m0 = m.get(0).unwrap();
   if (m0 & 1) == 1 {
-    const let minv = mont_minv(m0);
-    const let r2 = mont_r2(m);
-    const let result = mont_mul(m, minv, one, r2);
-    const let bmont = mont_mul(m, minv, b, r2);
+    // Odd modulus: Montgomery path on raw buffers. One workspace:
+    // mb (n), mext (n+1), r2 (n+1), bb (n), res (n), t (2n+2).
+    const i32 n = m.count() as wrap i32;
+    const adr ws = af_malloc(((7 * n + 4) * 8) as wrap usize);
+    const adr mb = ws;
+    const adr mext = ws + n * 8;
+    const adr r2 = mext + (n + 1) * 8;
+    const adr bb = r2 + (n + 1) * 8;
+    const adr res = bb + n * 8;
+    const adr t = res + n * 8;
+    bb_from_bn(mb, m, n);
+    bb_from_bn(mext, m, n + 1);
+    bb_from_bn(bb, b, n);
+    const u64 minv = mont_minv(m0);
+    bb_mont_r2(mext, n, r2);
+    // res = 1 in Montgomery form: mont_mul(1, r2). res doubles as the
+    // plain-one input (mont_mul consumes its inputs before storing).
+    bb_zero(res, n);
+    bb_st(res, 0, 1 as wrap u64);
+    bb_mont_mul(mb, mext, minv, n, res, r2, t, res);
+    // bb = base in Montgomery form.
+    bb_mont_mul(mb, mext, minv, n, bb, r2, t, bb);
     const let bits = bn_bit_length(exp);
     mutable usize i = bits;
     while i > 0 {
       i = i - 1;
-      const let squared = mont_mul(m, minv, result, result);
-      bn_assign(result, squared);
+      bb_mont_mul(mb, mext, minv, n, res, res, t, res);
       if bn_bit(exp, i) == 1 {
-        const let grown = mont_mul(m, minv, result, bmont);
-        bn_assign(result, grown);
+        bb_mont_mul(mb, mext, minv, n, res, bb, t, res);
       };
     };
-    return mont_mul(m, minv, result, one);
+    // Out of Montgomery form: mont_mul(res, 1), with r2's slot reused
+    // as the plain one.
+    bb_zero(r2, n);
+    bb_st(r2, 0, 1 as wrap u64);
+    bb_mont_mul(mb, mext, minv, n, res, r2, t, res);
+    const let out = bb_to_bn(res, n);
+    af_free(ws);
+    return out;
   };
   const let result = bn_clone(one);
   const let bits = bn_bit_length(exp);
@@ -2134,197 +2270,251 @@ fn p256_gy() -> local vector::<u64> {
 };
 
 // a + b mod p for a, b < p.
-fn p256_add(const vector::<u64> a, const vector::<u64> b, const vector::<u64> p) -> local vector::<u64> {
-  const let sum = bn_add(a, b);
-  if bn_cmp(sum, p) >= 0 {
-    return bn_sub(sum, p);
-  };
-  return sum;
-};
+// ---------------------------------------------------------------------------
+// P-256 field and point arithmetic on raw buffers.
+//
+// A field element is 8 limbs in the bb layout; a point is 24 limbs
+// (Jacobian X, Y, Z at limb offsets 0, 8, 16), all in Montgomery form.
+// ctx is a 424-byte context: P (8 limbs) at 0, P zero-extended to 9
+// limbs at 64, -P^{-1} mod 2^32 at byte 136, R^2 mod P (9 limbs) at
+// 144, 1 in Montgomery form at 216, and the Montgomery scratch (18
+// limbs) at 280. tmp is 21 field slots of scratch. The vector form of
+// this section cost ~1.5 s per verification; the buffer form runs the
+// identical formulas (dbl-2001-b doubling, mixed Jacobian-affine
+// addition) in place.
+// ---------------------------------------------------------------------------
 
-// a - b mod p for a, b < p.
-fn p256_sub(const vector::<u64> a, const vector::<u64> b, const vector::<u64> p) -> local vector::<u64> {
-  if bn_cmp(a, b) >= 0 {
-    return bn_sub(a, b);
-  };
-  const let diff = bn_sub(p, b);
-  return bn_add(a, diff);
-};
-
-// a * c mod p for a small constant c, values in Montgomery form like
-// any other field element (the constant is NOT scaled: Montgomery
-// form is closed under plain addition and doubling).
-fn p256_scale2(const vector::<u64> a, const vector::<u64> p) -> local vector::<u64> {
-  return p256_add(a, a, p);
-};
-
-fn pt_coord(const vector::<u64> pt, const usize which) -> local vector::<u64> {
-  const let out = vector::<u64>();
-  for mutable usize i = 0; i < 8; i = i + 1 {
-    const let pt_index = which * 8 + i;
-    out.push_back(pt.get(pt_index).unwrap());
-  };
-  bn_trim(out);
-  return out;
-};
-
-fn pt_set_coord(const vector::<u64> pt, const usize which, const vector::<u64> value) {
-  for mutable usize i = 0; i < 8; i = i + 1 {
-    const let pt_index = which * 8 + i;
-    pt.set(pt_index, bn_limb(value, i)).unwrap();
+fn f256_add(const adr o, const adr a, const adr b, const adr p) -> void {
+  const u64 carry = bb_add(o, a, b, 8);
+  if (carry != 0) | (bb_cmp(o, p, 8) >= 0) {
+    bb_sub(o, o, p, 8);
   };
 };
 
-fn pt_infinity() -> local vector::<u64> {
-  const let pt = vector::<u64>();
-  for mutable usize i = 0; i < 24; i = i + 1 {
-    pt.push_back(0 as wrap u64);
+fn f256_sub(const adr o, const adr a, const adr b, const adr p) -> void {
+  const u64 mask = bn_mask32();
+  mutable u64 borrow = 0;
+  for mutable i32 i = 0; i < 8; i = i + 1 {
+    const u64 x = bb_ld(a, i);
+    const u64 y = bb_ld(b, i) + borrow;
+    borrow = 0;
+    if x < y {
+      borrow = 1;
+    };
+    bb_st(o, i, (x - y) & mask);
   };
-  return pt;
+  if borrow == 1 {
+    bb_add(o, o, p, 8);
+  };
 };
 
-fn pt_from_affine_mont(const vector::<u64> x, const vector::<u64> y, const vector::<u64> one_m) -> local vector::<u64> {
-  const let pt = pt_infinity();
-  pt_set_coord(pt, 0, x);
-  pt_set_coord(pt, 1, y);
-  pt_set_coord(pt, 2, one_m);
-  return pt;
+fn f256_double(const adr o, const adr a, const adr p) -> void {
+  f256_add(o, a, a, p);
 };
 
-fn pt_is_infinity(const vector::<u64> pt) -> bool {
-  const let z = pt_coord(pt, 2);
-  return bn_is_zero(z);
+fn f256_mul(const adr o, const adr a, const adr b, const adr ctx) -> void {
+  bb_mont_mul(ctx, ctx + 64, bb_ld(ctx, 17), 8, a, b, ctx + 280, o);
+};
+
+fn f256_slot(const adr tmp, const i32 i) -> adr {
+  return tmp + i * 64;
+};
+
+fn ptb_zero(const adr pt) -> void {
+  bb_zero(pt, 24);
+};
+
+fn ptb_is_infinity(const adr pt) -> bool {
+  return bb_is_zero(pt + 128, 8);
+};
+
+fn ptb_copy(const adr o, const adr a) -> void {
+  bb_copy(o, a, 24);
 };
 
 // Point doubling, a = -3 (formula dbl-2001-b), Montgomery coords.
-fn pt_double(const vector::<u64> pt, const vector::<u64> p, const u64 pinv) -> local vector::<u64> {
-  if pt_is_infinity(pt) {
-    return pt_infinity();
+// out may alias pt: every input is consumed into temps before the
+// result is written.
+fn pt_double_b(const adr out, const adr pt, const adr ctx, const adr tmp) -> void {
+  if ptb_is_infinity(pt) {
+    ptb_zero(out);
+    return;
   };
-  const let x = pt_coord(pt, 0);
-  const let y = pt_coord(pt, 1);
-  const let z = pt_coord(pt, 2);
-  const let delta = mont_mul(p, pinv, z, z);
-  const let gamma = mont_mul(p, pinv, y, y);
-  const let beta = mont_mul(p, pinv, x, gamma);
-  const let xmd = p256_sub(x, delta, p);
-  const let xpd = p256_add(x, delta, p);
-  const let alpha3 = mont_mul(p, pinv, xmd, xpd);
-  const let alpha = p256_add(p256_add(alpha3, alpha3, p), alpha3, p);
-  const let alpha_sq = mont_mul(p, pinv, alpha, alpha);
-  const let beta2 = p256_scale2(beta, p);
-  const let beta4 = p256_scale2(beta2, p);
-  const let beta8 = p256_scale2(beta4, p);
-  const let nx = p256_sub(alpha_sq, beta8, p);
-  const let ypz = p256_add(y, z, p);
-  const let ypz_sq = mont_mul(p, pinv, ypz, ypz);
-  const let nz_full = p256_sub(ypz_sq, gamma, p);
-  const let nz = p256_sub(nz_full, delta, p);
-  const let gamma_sq = mont_mul(p, pinv, gamma, gamma);
-  const let gamma2 = p256_scale2(gamma_sq, p);
-  const let gamma8 = p256_scale2(p256_scale2(gamma2, p), p);
-  const let beta4_minus_nx = p256_sub(beta4, nx, p);
-  const let lead = mont_mul(p, pinv, alpha, beta4_minus_nx);
-  const let ny = p256_sub(lead, gamma8, p);
-  const let out = pt_infinity();
-  pt_set_coord(out, 0, nx);
-  pt_set_coord(out, 1, ny);
-  pt_set_coord(out, 2, nz);
-  return out;
+  const adr p = ctx;
+  const adr x = pt;
+  const adr y = pt + 64;
+  const adr z = pt + 128;
+  const adr delta = f256_slot(tmp, 0);
+  const adr gamma = f256_slot(tmp, 1);
+  const adr beta = f256_slot(tmp, 2);
+  const adr xmd = f256_slot(tmp, 3);
+  const adr xpd = f256_slot(tmp, 4);
+  const adr alpha = f256_slot(tmp, 5);
+  const adr asq = f256_slot(tmp, 6);
+  const adr beta4 = f256_slot(tmp, 7);
+  const adr beta8 = f256_slot(tmp, 8);
+  const adr ypz = f256_slot(tmp, 9);
+  const adr nz = f256_slot(tmp, 10);
+  const adr g8 = f256_slot(tmp, 11);
+  const adr nx = f256_slot(tmp, 12);
+  const adr ny = f256_slot(tmp, 13);
+  const adr aux = f256_slot(tmp, 14);
+  f256_mul(delta, z, z, ctx);
+  f256_mul(gamma, y, y, ctx);
+  f256_mul(beta, x, gamma, ctx);
+  f256_sub(xmd, x, delta, p);
+  f256_add(xpd, x, delta, p);
+  f256_mul(alpha, xmd, xpd, ctx);
+  f256_add(aux, alpha, alpha, p);
+  f256_add(alpha, aux, alpha, p);
+  f256_mul(asq, alpha, alpha, ctx);
+  f256_double(beta8, beta, p);
+  f256_double(beta4, beta8, p);
+  f256_double(beta8, beta4, p);
+  f256_sub(nx, asq, beta8, p);
+  f256_add(ypz, y, z, p);
+  f256_mul(nz, ypz, ypz, ctx);
+  f256_sub(nz, nz, gamma, p);
+  f256_sub(nz, nz, delta, p);
+  f256_mul(g8, gamma, gamma, ctx);
+  f256_double(g8, g8, p);
+  f256_double(g8, g8, p);
+  f256_double(g8, g8, p);
+  f256_sub(aux, beta4, nx, p);
+  f256_mul(ny, alpha, aux, ctx);
+  f256_sub(ny, ny, g8, p);
+  bb_copy(out, nx, 8);
+  bb_copy(out + 64, ny, 8);
+  bb_copy(out + 128, nz, 8);
 };
 
 // Jacobian + affine addition (mixed), affine point given in
-// Montgomery coordinates with implicit Z = 1.
-fn pt_add_affine(const vector::<u64> pt, const vector::<u64> qx, const vector::<u64> qy, const vector::<u64> p, const u64 pinv, const vector::<u64> one_m) -> local vector::<u64> {
-  if pt_is_infinity(pt) {
-    return pt_from_affine_mont(qx, qy, one_m);
+// Montgomery coordinates with implicit Z = 1. out may alias pt.
+fn pt_add_affine_b(const adr out, const adr pt, const adr qx, const adr qy, const adr ctx, const adr tmp) -> void {
+  const adr p = ctx;
+  if ptb_is_infinity(pt) {
+    bb_copy(out, qx, 8);
+    bb_copy(out + 64, qy, 8);
+    bb_copy(out + 128, ctx + 216, 8);
+    return;
   };
-  const let x1 = pt_coord(pt, 0);
-  const let y1 = pt_coord(pt, 1);
-  const let z1 = pt_coord(pt, 2);
-  const let z1z1 = mont_mul(p, pinv, z1, z1);
-  const let u2 = mont_mul(p, pinv, qx, z1z1);
-  const let z1_cubed = mont_mul(p, pinv, z1z1, z1);
-  const let s2 = mont_mul(p, pinv, qy, z1_cubed);
-  const let h = p256_sub(u2, x1, p);
-  const let r0 = p256_sub(s2, y1, p);
-  if bn_is_zero(h) {
-    if bn_is_zero(r0) {
-      return pt_double(pt, p, pinv);
+  const adr x1 = pt;
+  const adr y1 = pt + 64;
+  const adr z1 = pt + 128;
+  const adr z1z1 = f256_slot(tmp, 0);
+  const adr u2 = f256_slot(tmp, 1);
+  const adr z1c = f256_slot(tmp, 2);
+  const adr s2v = f256_slot(tmp, 3);
+  const adr h = f256_slot(tmp, 4);
+  const adr r0 = f256_slot(tmp, 5);
+  const adr ival = f256_slot(tmp, 6);
+  const adr jval = f256_slot(tmp, 7);
+  const adr r = f256_slot(tmp, 8);
+  const adr vval = f256_slot(tmp, 9);
+  const adr rsq = f256_slot(tmp, 10);
+  const adr nx = f256_slot(tmp, 11);
+  const adr ny = f256_slot(tmp, 12);
+  const adr nz = f256_slot(tmp, 13);
+  const adr aux = f256_slot(tmp, 14);
+  f256_mul(z1z1, z1, z1, ctx);
+  f256_mul(u2, qx, z1z1, ctx);
+  f256_mul(z1c, z1z1, z1, ctx);
+  f256_mul(s2v, qy, z1c, ctx);
+  f256_sub(h, u2, x1, p);
+  f256_sub(r0, s2v, y1, p);
+  if bb_is_zero(h, 8) {
+    if bb_is_zero(r0, 8) {
+      pt_double_b(out, pt, ctx, tmp);
+      return;
     };
-    return pt_infinity();
+    ptb_zero(out);
+    return;
   };
-  const let h2 = p256_scale2(h, p);
-  const let i_val = mont_mul(p, pinv, h2, h2);
-  const let j_val = mont_mul(p, pinv, h, i_val);
-  const let r = p256_scale2(r0, p);
-  const let v_val = mont_mul(p, pinv, x1, i_val);
-  const let r_sq = mont_mul(p, pinv, r, r);
-  const let v2 = p256_scale2(v_val, p);
-  const let nx_full = p256_sub(r_sq, j_val, p);
-  const let nx = p256_sub(nx_full, v2, p);
-  const let v_minus_nx = p256_sub(v_val, nx, p);
-  const let lead = mont_mul(p, pinv, r, v_minus_nx);
-  const let y1j = mont_mul(p, pinv, y1, j_val);
-  const let y1j2 = p256_scale2(y1j, p);
-  const let ny = p256_sub(lead, y1j2, p);
-  const let z1h = mont_mul(p, pinv, z1, h);
-  const let nz = p256_scale2(z1h, p);
-  const let out = pt_infinity();
-  pt_set_coord(out, 0, nx);
-  pt_set_coord(out, 1, ny);
-  pt_set_coord(out, 2, nz);
-  return out;
+  f256_double(aux, h, p);
+  f256_mul(ival, aux, aux, ctx);
+  f256_mul(jval, h, ival, ctx);
+  f256_double(r, r0, p);
+  f256_mul(vval, x1, ival, ctx);
+  f256_mul(rsq, r, r, ctx);
+  f256_sub(nx, rsq, jval, p);
+  f256_double(aux, vval, p);
+  f256_sub(nx, nx, aux, p);
+  f256_sub(aux, vval, nx, p);
+  f256_mul(ny, r, aux, ctx);
+  f256_mul(aux, y1, jval, ctx);
+  f256_double(aux, aux, p);
+  f256_sub(ny, ny, aux, p);
+  f256_mul(nz, z1, h, ctx);
+  f256_double(nz, nz, p);
+  bb_copy(out, nx, 8);
+  bb_copy(out + 64, ny, 8);
+  bb_copy(out + 128, nz, 8);
 };
 
-// General Jacobian + Jacobian addition, for combining the two
-// scalar products in verification.
-fn pt_add(const vector::<u64> a, const vector::<u64> b, const vector::<u64> p, const u64 pinv, const vector::<u64> one_m, const vector::<u64> r2) -> local vector::<u64> {
-  if pt_is_infinity(a) {
-    return bn_clone(b);
+// General Jacobian + Jacobian addition, for combining the two scalar
+// products in verification. b is converted to affine (one modular
+// inverse through the vector bignum) and the mixed addition reused.
+fn pt_add_b(const adr out, const adr a, const adr b, const adr ctx, const adr tmp, const vector::<u64> p) -> void {
+  if ptb_is_infinity(a) {
+    ptb_copy(out, b);
+    return;
   };
-  if pt_is_infinity(b) {
-    return bn_clone(a);
+  if ptb_is_infinity(b) {
+    ptb_copy(out, a);
+    return;
   };
-  const let x1 = pt_coord(a, 0);
-  const let y1 = pt_coord(a, 1);
-  const let z1 = pt_coord(a, 2);
-  const let x2 = pt_coord(b, 0);
-  const let y2 = pt_coord(b, 1);
-  const let z2 = pt_coord(b, 2);
-  // Convert b to affine and reuse the mixed addition.
-  const let one_bytes = vector::<byte>();
-  one_bytes.push_back(1 as wrap byte);
-  const let one_bn = bn_from_bytes(one_bytes);
-  const let z2_plain = mont_mul(p, pinv, z2, one_bn);
-  const let z2_inv = bn_modinv(z2_plain, p);
-  const let z2_inv_m = mont_mul(p, pinv, z2_inv, r2);
-  const let z2_inv2_m = mont_mul(p, pinv, z2_inv_m, z2_inv_m);
-  const let z2_inv3_m = mont_mul(p, pinv, z2_inv2_m, z2_inv_m);
-  const let bx_aff = mont_mul(p, pinv, x2, z2_inv2_m);
-  const let by_aff = mont_mul(p, pinv, y2, z2_inv3_m);
-  // bx_aff/by_aff are X2/Z2^2 and Y2/Z2^3 in Montgomery form — but the
-  // mixed addition expects the affine point in the same Montgomery
-  // scaling as a plain affine point, which is exactly this.
-  return pt_add_affine(a, bx_aff, by_aff, p, pinv, one_m);
+  const adr z2p = f256_slot(tmp, 15);
+  const adr z2im = f256_slot(tmp, 16);
+  const adr bx = f256_slot(tmp, 17);
+  const adr by = f256_slot(tmp, 18);
+  const adr z2i2 = f256_slot(tmp, 19);
+  const adr one_p = f256_slot(tmp, 20);
+  bb_zero(one_p, 8);
+  bb_st(one_p, 0, 1 as wrap u64);
+  f256_mul(z2p, b + 128, one_p, ctx);
+  const let z2_inv = bn_modinv(bb_to_bn(z2p, 8), p);
+  bb_from_bn(z2im, z2_inv, 8);
+  f256_mul(z2im, z2im, ctx + 144, ctx);
+  f256_mul(z2i2, z2im, z2im, ctx);
+  f256_mul(bx, b, z2i2, ctx);
+  f256_mul(by, z2i2, z2im, ctx);
+  f256_mul(by, by, b + 64, ctx);
+  pt_add_affine_b(out, a, bx, by, ctx, tmp);
 };
 
 // k * (x, y) with the affine point in Montgomery form; scalar is a
 // plain bignum. Double-and-add from the top bit down.
-fn pt_mul(const vector::<u64> qx, const vector::<u64> qy, const vector::<u64> k, const vector::<u64> p, const u64 pinv, const vector::<u64> one_m) -> local vector::<u64> {
-  const let result = pt_infinity();
+fn pt_mul_b(const adr out, const adr qx, const adr qy, const vector::<u64> k, const adr ctx, const adr tmp) -> void {
+  ptb_zero(out);
   const let bits = bn_bit_length(k);
   mutable usize i = bits;
   while i > 0 {
     i = i - 1;
-    const let doubled = pt_double(result, p, pinv);
-    bn_assign(result, doubled);
+    pt_double_b(out, out, ctx, tmp);
     if bn_bit(k, i) == 1 {
-      const let grown = pt_add_affine(result, qx, qy, p, pinv, one_m);
-      bn_assign(result, grown);
+      pt_add_affine_b(out, out, qx, qy, ctx, tmp);
     };
   };
-  return result;
+};
+
+
+// a + b mod m for a, b < m, and a - b mod m for a, b < m. (The
+// helpers the P-256 section used for these lived with the point
+// arithmetic; they are bignum-level, so they live here now.)
+fn bn_add_mod(const vector::<u64> a, const vector::<u64> b, const vector::<u64> m) -> local vector::<u64> {
+  const let sum = bn_add(a, b);
+  if bn_cmp(sum, m) >= 0 {
+    return bn_sub(sum, m);
+  };
+  return sum;
+};
+
+fn bn_sub_mod(const vector::<u64> a, const vector::<u64> b, const vector::<u64> m) -> local vector::<u64> {
+  if bn_cmp(a, b) >= 0 {
+    return bn_sub(a, b);
+  };
+  const let diff = bn_sub(m, b);
+  return bn_add(a, diff);
 };
 
 // Verify an ECDSA P-256 signature. pubkey is the 65-byte
@@ -2366,9 +2556,10 @@ export fn ecdsa_p256_verify(const vector::<byte> pubkey, const vector::<byte> ha
   const let x2 = bn_modmul(qx, qx, p);
   const let x3 = bn_modmul(x2, qx, p);
   const let three_x = bn_add(bn_add(qx, qx), qx);
-  const let rhs0 = p256_sub(x3, bn_mod(three_x, p), p);
+  const let three_x_mod = bn_mod(three_x, p);
+  const let rhs0 = bn_sub_mod(x3, three_x_mod, p);
   const let b = p256_b();
-  const let rhs = p256_add(rhs0, b, p);
+  const let rhs = bn_add_mod(rhs0, b, p);
   if bn_cmp(lhs, rhs) != 0 {
     return false;
   };
@@ -2385,31 +2576,54 @@ export fn ecdsa_p256_verify(const vector::<byte> pubkey, const vector::<byte> ha
   const let w = bn_modinv(s, n);
   const let u1 = bn_modmul(z, w, n);
   const let u2 = bn_modmul(r, w, n);
-  // Montgomery context mod p.
-  const let p0 = p.get(0).unwrap();
-  const let pinv = mont_minv(p0);
-  const let r2 = mont_r2(p);
-  const let one_m = mont_mul(p, pinv, one, r2);
-  const let gx = p256_gx();
-  const let gy = p256_gy();
-  const let gx_m = mont_mul(p, pinv, gx, r2);
-  const let gy_m = mont_mul(p, pinv, gy, r2);
-  const let qx_m = mont_mul(p, pinv, qx, r2);
-  const let qy_m = mont_mul(p, pinv, qy, r2);
-  const let sum_g = pt_mul(gx_m, gy_m, u1, p, pinv, one_m);
-  const let sum_q = pt_mul(qx_m, qy_m, u2, p, pinv, one_m);
-  const let total = pt_add(sum_g, sum_q, p, pinv, one_m, r2);
-  if pt_is_infinity(total) {
-    return false;
+  // Montgomery context and point workspace (single allocations).
+  const adr ctx = af_malloc(424);
+  const adr ws = af_malloc(2176);
+  const adr sum_g = ws;
+  const adr sum_q = ws + 192;
+  const adr total = ws + 384;
+  const adr gx_m = ws + 576;
+  const adr gy_m = ws + 640;
+  const adr qx_m = ws + 704;
+  const adr qy_m = ws + 768;
+  const adr tmp = ws + 832;
+  const adr conv = f256_slot(tmp, 20);
+  bb_from_bn(ctx, p, 8);
+  bb_from_bn(ctx + 64, p, 9);
+  bb_st(ctx, 17, mont_minv(p.get(0).unwrap()));
+  bb_mont_r2(ctx + 64, 8, ctx + 144);
+  bb_zero(conv, 8);
+  bb_st(conv, 0, 1 as wrap u64);
+  f256_mul(ctx + 216, conv, ctx + 144, ctx);
+  bb_from_bn(gx_m, p256_gx(), 8);
+  f256_mul(gx_m, gx_m, ctx + 144, ctx);
+  bb_from_bn(gy_m, p256_gy(), 8);
+  f256_mul(gy_m, gy_m, ctx + 144, ctx);
+  bb_from_bn(qx_m, qx, 8);
+  f256_mul(qx_m, qx_m, ctx + 144, ctx);
+  bb_from_bn(qy_m, qy, 8);
+  f256_mul(qy_m, qy_m, ctx + 144, ctx);
+  pt_mul_b(sum_g, gx_m, gy_m, u1, ctx, tmp);
+  pt_mul_b(sum_q, qx_m, qy_m, u2, ctx, tmp);
+  pt_add_b(total, sum_g, sum_q, ctx, tmp, p);
+  mutable bool ok = false;
+  if !ptb_is_infinity(total) {
+    // Back to affine, out of Montgomery form.
+    bb_zero(conv, 8);
+    bb_st(conv, 0, 1 as wrap u64);
+    const adr tz_plain = f256_slot(tmp, 19);
+    f256_mul(tz_plain, total + 128, conv, ctx);
+    const let tz_inv = bn_modinv(bb_to_bn(tz_plain, 8), p);
+    const let tz_inv2 = bn_modmul(tz_inv, tz_inv, p);
+    const let x_aff_m = bn_modmul(bb_to_bn(total, 8), tz_inv2, p);
+    bb_from_bn(conv, x_aff_m, 8);
+    bb_zero(tz_plain, 8);
+    bb_st(tz_plain, 0, 1 as wrap u64);
+    f256_mul(conv, conv, tz_plain, ctx);
+    const let v = bn_mod(bb_to_bn(conv, 8), n);
+    ok = bn_cmp(v, r) == 0;
   };
-  // Back to affine, out of Montgomery form.
-  const let tz = pt_coord(total, 2);
-  const let tz_plain = mont_mul(p, pinv, tz, one);
-  const let tz_inv = bn_modinv(tz_plain, p);
-  const let tx = pt_coord(total, 0);
-  const let tz_inv2 = bn_modmul(tz_inv, tz_inv, p);
-  const let x_aff_m = bn_modmul(tx, tz_inv2, p);
-  const let x_aff = mont_mul(p, pinv, x_aff_m, one);
-  const let v = bn_mod(x_aff, n);
-  return bn_cmp(v, r) == 0;
+  af_free(ws);
+  af_free(ctx);
+  return ok;
 };
