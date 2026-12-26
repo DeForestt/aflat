@@ -1,0 +1,162 @@
+.needs <std>
+.needs <asm>
+.needs <Async.gs>
+import HttpsSession, HttpsRequest, HttpsResponse from "HTTPS";
+import uni_string from "uni_string";
+import {print} from "io" under io;
+import vector from "Collections/Vector";
+
+// End-to-end checks for HttpsSession (keep-alive) against the
+// Python TLS server started by run.py. The server counts accepted
+// connections; this program walks paths whose framing forces
+// specific reuse behavior:
+//   /one    Content-Length          (connection stays open)
+//   /echo   POST with a body        (same connection)
+//   /two    chunked + trailer       (same connection)
+//   /three  Connection: close       (next request reconnects)
+//   /four   Content-Length          (arrives over connection 2;
+//                                    the dead first connection is
+//                                    detected and the GET retried)
+//   /five   no length, close        (read-to-close framing)
+//   /six    Content-Length          (connection 3)
+// A good run therefore uses exactly 3 connections, which run.py
+// verifies from the server's count. Ports and bundle paths come
+// from files run.py writes (session.txt: port, good bundle, evil
+// bundle, one per line).
+
+fn read_text(const adr path) -> local uni_string {
+    const let text = uni_string("");
+    const let fd = sys_open(path, 0, 0);
+    if fd < 0 {
+        return text;
+    };
+    const let buf = af_malloc(4096);
+    const let got = sys_read(fd, buf, 4095);
+    sys_close(fd);
+    if got <= 0 {
+        af_free(buf);
+        return text;
+    };
+    for mutable i32 i = 0; i < got; i = i + 1 {
+        const let at = buf + i;
+        text.push_in_place(at as char);
+    };
+    af_free(buf);
+    return text;
+};
+
+fn atoi(const uni_string s) -> i32 {
+    mutable i32 v = 0;
+    for mutable i32 i = 0; i < s.len(); i = i + 1 {
+        const let code = 0 + s.at(i);
+        if (code < 48) | (code > 57) {
+            return v;
+        };
+        const let digit = code - 48;
+        const let scaled = v * 10;
+        v = scaled + digit;
+    };
+    return v;
+};
+
+fn fail(const adr what) -> i32 {
+    io.print("FAIL: ");
+    io.print(what);
+    io.print("\n");
+    return 1;
+};
+
+async fn expect_body(const HttpsSession session, const uni_string path, const adr want) -> i32 {
+    const let outcome = await session.get(path);
+    if outcome.isErr() {
+        const let err = $outcome.unwrapErr();
+        io.print("request error for ");
+        io.print(path.cstr());
+        io.print(": ");
+        io.print(err.render().cstr());
+        io.print("\n");
+        return 1;
+    };
+    const let response = outcome.unwrap();
+    if response.status != 200 {
+        io.print("bad status for ");
+        io.print(path.cstr());
+        io.print("\n");
+        return 1;
+    };
+    const let body = response.text();
+    if !body.equals(new uni_string(want)) {
+        io.print("bad body for ");
+        io.print(path.cstr());
+        io.print(": got ");
+        io.print(body.cstr());
+        io.print("\n");
+        return 1;
+    };
+    return 0;
+};
+
+async fn go() -> i32 {
+    const let text = read_text("session.txt");
+    const let lines = text.split('\n');
+    if lines.count() < 3 {
+        return fail("session.txt missing");
+    };
+    const let port = atoi(lines.get(0).unwrap());
+    const let session = new HttpsSession();
+    session.set_host(new uni_string("localhost"));
+    session.port = port;
+    const let good_bundle = lines.get(1).unwrap().copy().trim();
+    session.set_bundle_path(good_bundle);
+    session.timeout_ms = 10000;
+    const let p_one = new uni_string("/one");
+    const i32 r_first = await expect_body(session, p_one, "first");
+    if r_first != 0 { return 1; };
+    // POST with a body over the same connection.
+    const let echo = new HttpsRequest();
+    echo.set_method(new uni_string("POST"));
+    echo.set_path(new uni_string("/echo"));
+    echo.body.push_back(112 as wrap byte);
+    echo.body.push_back(105 as wrap byte);
+    echo.body.push_back(110 as wrap byte);
+    echo.body.push_back(103 as wrap byte);
+    const let echo_out = await session.request(echo);
+    if echo_out.isErr() {
+        return fail("echo request failed");
+    };
+    const let echo_resp = echo_out.unwrap();
+    if !echo_resp.text().equals(new uni_string("ping")) {
+        return fail("echo body mismatch");
+    };
+    const let p_second = new uni_string("/two");
+    const i32 r_second = await expect_body(session, p_second, "second");
+    if r_second != 0 { return 1; };
+    const let p_third = new uni_string("/three");
+    const i32 r_third = await expect_body(session, p_third, "third");
+    if r_third != 0 { return 1; };
+    const let p_fourth = new uni_string("/four");
+    const i32 r_fourth = await expect_body(session, p_fourth, "fourth");
+    if r_fourth != 0 { return 1; };
+    const let p_fifth = new uni_string("/five");
+    const i32 r_fifth = await expect_body(session, p_fifth, "fifth");
+    if r_fifth != 0 { return 1; };
+    const let p_sixth = new uni_string("/six");
+    const i32 r_sixth = await expect_body(session, p_sixth, "sixth");
+    if r_sixth != 0 { return 1; };
+    await session.close();
+    // An untrusted root must fail, session or not.
+    const let evil = new HttpsSession();
+    evil.set_host(new uni_string("localhost"));
+    evil.port = port;
+    const let evil_bundle = lines.get(2).unwrap().copy().trim();
+    evil.set_bundle_path(evil_bundle);
+    evil.timeout_ms = 10000;
+    const let bad = await evil.get(p_one);
+    if bad.isOk() {
+        return fail("untrusted root accepted");
+    };
+    io.print("https session checks ok\n");
+    return 0;
+};
+
+async fn main() -> i32 { return await go(); };
