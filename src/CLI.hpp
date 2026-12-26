@@ -19,6 +19,10 @@ struct CommandLineOptions {
   bool optAsm = true;
   bool optInline = true;
   bool optFunc = true;
+  bool optIR = true; // shipped default ON, like the other asm
+                     // passes; --no-opt-ir is the escape hatch.
+                     // (Was opt-in during development; flipped after
+                     // all verification gates passed — see DESIGN.md.)
   bool docsAll = false;
   bool installSource = false;
   std::string installName;

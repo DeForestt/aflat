@@ -3451,11 +3451,531 @@ void runFuncPasses(std::vector<asmc::Instruction *> &insts) {
   printFuncStatsDelta();
 }
 
+// ---------------------------------------------------------------------------
+// Function-local IR pass (v1, --opt-ir, DEFAULT ON with
+// --no-opt-ir as the escape hatch, like the other asm passes).
+//
+// For each eligible function, the emitted instruction list is lifted
+// into a function-local IR: basic blocks from the segment CFG, frame
+// slots (-N(%rbp)) as named virtual registers (mutable, three-address
+// form — the instruction list itself is the IR's operation list; SSA
+// construction is deliberately out of v1, see DESIGN.md), a backward
+// liveness analysis over those vregs, and a priority linear-scan
+// allocation of the hottest loop-carried vregs to callee-saved
+// registers that the function itself never references. Promoted
+// values are saved to a small frame extension in the prologue and
+// restored before every Return/TailJmp, so the function stays
+// ABI-clean for its caller even though AFlat's own codegen treats
+// r12-r15 as bare scratch inside a body.
+//
+// Eligibility is conservative — any doubt falls back to the untouched
+// stack codegen for the whole function or the individual slot:
+//   * exact codegen prologue (segmentFunctions/matchPrologue);
+//   * no alternate entry points (interior roots, address-taken or
+//     entry-label-targeted functions follow private protocols);
+//   * no SysCall; no call to anything named like async/task/frame
+//     machinery (async typed frames mirror the native frame — v1
+//     must not disturb them, so async-shaped functions are out);
+//   * a slot is promoted only when every one of its accesses is a
+//     full-width (QWord/AUTO) operand accounted for in the operand
+//     fields (a toString/field occurrence mismatch means some
+//     instruction shape — cmov, setcc, lea, partial access — touches
+//     it in a way this pass does not model: reject);
+//   * its inferred byte range overlaps no other referenced slot;
+//   * it is not live-in at function entry (no use before a dominating
+//     definition — the register needs no initial load);
+//   * it is not live across any Call (AFlat-generated callees may
+//     clobber r12-r15 as scratch, so a value carried over a call
+//     would be destroyed);
+//   * it is hot: at least 3 accesses inside a backward-jump loop
+//     interval.
+// Stats: AFLAT_IR_STATS=1 prints per-function promotions to stderr.
+// ---------------------------------------------------------------------------
+
+bool irEnabledFlag = false;
+
+struct IRStats {
+  long functions = 0;
+  long promoted = 0;
+  long skipped = 0;
+};
+IRStats irStats;
+long irStatsPrintedTotal = -1;
+
+bool irStatsRequested() {
+  static const bool requested = std::getenv("AFLAT_IR_STATS") != nullptr;
+  return requested;
+}
+
+void printIRStatsDelta() {
+  if (!irStatsRequested())
+    return;
+  const long total = irStats.functions + irStats.promoted + irStats.skipped;
+  if (total == irStatsPrintedTotal)
+    return;
+  irStatsPrintedTotal = total;
+  std::fprintf(stderr, "[ir-stats] functions=%ld promoted=%ld skipped=%ld\n",
+               irStats.functions, irStats.promoted, irStats.skipped);
+}
+
+long irSizeBytes(asmc::Size s) {
+  switch (s) {
+  case asmc::Byte:
+    return 1;
+  case asmc::Word:
+    return 2;
+  case asmc::DWord:
+    return 4;
+  default:
+    return 8;
+  }
+}
+
+// Access of one instruction to one frame-slot operand string.
+// 0 = none, 1 = use, 2 = def, 3 = use+def, -1 = disqualifying access
+// (partial width, float, address-of, or a shape this pass must not
+// rewrite). sizeOut receives the access width in bytes when known.
+int irSlotAccess(asmc::Instruction *inst, const std::string &S,
+                 long &sizeOut) {
+  sizeOut = 8;
+  if (auto *p = dynamic_cast<asmc::Mov *>(inst)) {
+    if (p->from != S && p->to != S)
+      return 0;
+    if (p->op == asmc::Float)
+      return -1;
+    sizeOut = irSizeBytes(p->size);
+    if (sizeOut != 8)
+      return -1;
+    return (p->from == S ? 1 : 0) | (p->to == S ? 2 : 0);
+  }
+  if (auto *p = dynamic_cast<asmc::Movq *>(inst)) {
+    if (p->from != S && p->to != S)
+      return 0;
+    return (p->from == S ? 1 : 0) | (p->to == S ? 2 : 0);
+  }
+  if (auto *p = dynamic_cast<asmc::Cmp *>(inst)) {
+    if (p->from != S && p->to != S)
+      return 0;
+    if (p->op == asmc::Float)
+      return -1;
+    sizeOut = irSizeBytes(p->size);
+    if (sizeOut != 8)
+      return -1;
+    return 1;
+  }
+  if (auto *p = dynamic_cast<asmc::Push *>(inst)) {
+    if (p->op != S)
+      return 0;
+    return 1;
+  }
+  if (auto *p = dynamic_cast<asmc::Pop *>(inst)) {
+    if (p->op != S)
+      return 0;
+    return 2;
+  }
+  if (auto *p = dynamic_cast<asmc::Cmov *>(inst)) {
+    if (p->from == S || p->to == S)
+      return -1; // not covered by operandFields: refuse to model it
+    return 0;
+  }
+  if (auto *p = dynamic_cast<asmc::ArithInst *>(inst)) {
+    if (p->op1 != S && p->op2 != S)
+      return 0;
+    if (p->opType == asmc::Float)
+      return -1;
+    sizeOut = irSizeBytes(p->size);
+    if (sizeOut != 8)
+      return -1;
+    if (dynamic_cast<asmc::Div *>(inst) != nullptr)
+      return p->op2 == S ? 1 : -1; // divisor is read-only; op1 unmodelled
+    return (p->op1 == S ? 1 : 0) | (p->op2 == S ? 3 : 0);
+  }
+  // Movl, Movzbl, Movdqu, Lea, Setcc, Subq and anything else with the
+  // slot among its operand fields is a partial/address/shape access.
+  for (const std::string *f : operandFields(inst))
+    if (*f == S)
+      return -1;
+  return 0;
+}
+
+std::size_t irCountOccurrences(const std::string &hay,
+                               const std::string &needle) {
+  std::size_t count = 0, pos = 0;
+  while ((pos = hay.find(needle, pos)) != std::string::npos) {
+    ++count;
+    pos += needle.size();
+  }
+  return count;
+}
+
+bool irNameIsAsyncish(const std::string &name) {
+  std::string low;
+  for (char c : name)
+    low.push_back(
+        static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
+  for (const char *bad : {"async", "task", "frame", "suspend", "yield",
+                          "coroutine", "future"})
+    if (low.find(bad) != std::string::npos)
+      return true;
+  return false;
+}
+
+void runIRPassOnSegment(std::vector<asmc::Instruction *> &insts,
+                        const FuncSeg &seg, const ModuleInfo &info) {
+  if (!seg.prologueOk)
+    return;
+  if (segmentHasInteriorRoots(info, seg) || entryLabelTargeted(insts, seg))
+    return;
+  if (info.addrTaken.count(seg.name))
+    return;
+  if (irNameIsAsyncish(seg.name))
+    return;
+  const std::size_t begin = seg.prologueEnd, end = seg.segEnd;
+  if (begin >= end)
+    return;
+
+  // Whole-function disqualifiers.
+  for (std::size_t k = begin; k < end; ++k) {
+    if (dynamic_cast<asmc::SysCall *>(insts[k]) != nullptr)
+      return;
+    if (auto *call = dynamic_cast<asmc::Call *>(insts[k]))
+      if (irNameIsAsyncish(call->function))
+        return;
+  }
+
+  SegCFG cfg;
+  if (!buildSegCFG(insts, seg, cfg))
+    return;
+
+  // Discover referenced frame offsets and their access shapes.
+  std::map<long, std::string> slotStr; // offset -> operand string
+  for (std::size_t k = begin; k < end; ++k) {
+    for (const std::string *f : operandFields(insts[k])) {
+      long off = 0;
+      if (parseFrameOperand(*f, off))
+        slotStr[off] = *f;
+    }
+    if (auto *cm = dynamic_cast<asmc::Cmov *>(insts[k])) {
+      long off = 0;
+      if (parseFrameOperand(cm->from, off))
+        slotStr[off] = cm->from;
+      if (parseFrameOperand(cm->to, off))
+        slotStr[off] = cm->to;
+    }
+  }
+  if (slotStr.empty())
+    return;
+
+  struct SlotInfo {
+    long off = 0;
+    std::string str;
+    long rangeBytes = 8;
+    bool bad = false;
+    bool hasUse = false, hasDef = false;
+    long loopScore = 0;
+    // per-instruction access codes, lazily filled for candidates
+    std::vector<int> access;
+  };
+  std::map<long, SlotInfo> slots;
+  for (const auto &kv : slotStr) {
+    SlotInfo si;
+    si.off = kv.first;
+    si.str = kv.second;
+    slots[kv.first] = si;
+  }
+
+  // Backward-jump loop intervals [labelIdx, jumpIdx] for hotness.
+  std::unordered_map<std::string, std::size_t> labelAt;
+  for (std::size_t k = seg.labelIdx; k < end; ++k)
+    if (auto *label = dynamic_cast<asmc::Label *>(insts[k]))
+      labelAt[label->label] = k;
+  std::vector<std::pair<std::size_t, std::size_t>> loops;
+  for (std::size_t k = begin; k < end; ++k) {
+    std::string *t = anyJumpTarget(insts[k]);
+    if (t == nullptr)
+      continue;
+    const auto it = labelAt.find(*t);
+    if (it != labelAt.end() && it->second < k && it->second >= begin)
+      loops.emplace_back(it->second, k);
+  }
+  if (loops.empty())
+    return;
+  auto inLoop = [&](std::size_t idx) {
+    for (const auto &lp : loops)
+      if (idx >= lp.first && idx <= lp.second)
+        return true;
+    return false;
+  };
+
+  // Classify every access of every slot; account occurrences.
+  for (auto &kv : slots) {
+    SlotInfo &si = kv.second;
+    si.access.assign(end, 0);
+    std::size_t fieldOcc = 0, textOcc = 0;
+    for (std::size_t k = begin; k < end; ++k) {
+      long sz = 8;
+      const int acc = irSlotAccess(insts[k], si.str, sz);
+      si.access[k] = acc;
+      if (acc == -1)
+        si.bad = true;
+      if (acc > 0) {
+        si.rangeBytes = std::max(si.rangeBytes, sz);
+        if (acc & 1)
+          si.hasUse = true;
+        if (acc & 2)
+          si.hasDef = true;
+        if (inLoop(k))
+          si.loopScore += (acc == 3 ? 2 : 1);
+      }
+      for (const std::string *f : operandFields(insts[k]))
+        if (*f == si.str)
+          ++fieldOcc;
+      textOcc += irCountOccurrences(insts[k]->toString(), si.str);
+    }
+    if (fieldOcc != textOcc)
+      si.bad = true; // an unmodelled shape touches this slot
+    if (!si.hasUse || !si.hasDef)
+      si.bad = true;
+    if (si.loopScore < 3)
+      si.bad = true;
+  }
+
+  // Byte-range overlap: candidate ranges must not intersect any other
+  // referenced slot's range.
+  for (auto &kv : slots) {
+    SlotInfo &si = kv.second;
+    if (si.bad)
+      continue;
+    const long lo = si.off - si.rangeBytes + 1, hi = si.off;
+    for (const auto &other : slots) {
+      if (other.first == kv.first)
+        continue;
+      const SlotInfo &o = other.second;
+      const long olo = o.off - o.rangeBytes + 1, ohi = o.off;
+      if (lo <= ohi && olo <= hi) {
+        si.bad = true;
+        break;
+      }
+    }
+  }
+
+  // Liveness over the segment CFG for the surviving candidates.
+  std::vector<long> candOffs;
+  for (const auto &kv : slots)
+    if (!kv.second.bad)
+      candOffs.push_back(kv.first);
+  if (candOffs.empty())
+    return;
+  const int nc = static_cast<int>(candOffs.size());
+  std::unordered_map<long, int> candIdx;
+  for (int i = 0; i < nc; ++i)
+    candIdx[candOffs[i]] = i;
+  const int nb = static_cast<int>(cfg.blocks.size());
+  std::vector<std::vector<char>> blkUse(nb, std::vector<char>(nc, 0)),
+      blkDef(nb, std::vector<char>(nc, 0)), liveIn(nb, std::vector<char>(nc, 0)),
+      liveOut(nb, std::vector<char>(nc, 0));
+  for (int b = 0; b < nb; ++b) {
+    for (std::size_t k = cfg.blocks[b].start; k < cfg.blocks[b].end; ++k) {
+      if (k < begin)
+        continue;
+      for (int c = 0; c < nc; ++c) {
+        const int acc = slots[candOffs[c]].access[k];
+        if (acc <= 0)
+          continue;
+        if ((acc & 1) && !blkDef[b][c])
+          blkUse[b][c] = 1;
+        if (acc & 2)
+          blkDef[b][c] = 1;
+      }
+    }
+  }
+  for (bool changed = true; changed;) {
+    changed = false;
+    for (int b = nb - 1; b >= 0; --b) {
+      std::vector<char> newOut(nc, 0);
+      for (int s : cfg.blocks[b].succ)
+        for (int c = 0; c < nc; ++c)
+          if (liveIn[s][c])
+            newOut[c] = 1;
+      std::vector<char> newIn = blkUse[b];
+      for (int c = 0; c < nc; ++c)
+        if (newOut[c] && !blkDef[b][c])
+          newIn[c] = 1;
+      if (newOut != liveOut[b] || newIn != liveIn[b]) {
+        liveOut[b] = newOut;
+        liveIn[b] = newIn;
+        changed = true;
+      }
+    }
+  }
+  // Per-instruction live-before, for the entry and Call checks.
+  std::vector<std::vector<char>> liveBefore(end, std::vector<char>(nc, 0));
+  std::vector<int> blockOf(end, -1);
+  for (int b = 0; b < nb; ++b)
+    for (std::size_t k = cfg.blocks[b].start; k < cfg.blocks[b].end; ++k)
+      blockOf[k] = b;
+  for (int b = 0; b < nb; ++b) {
+    std::vector<char> cur = liveOut[b];
+    for (std::size_t kk = cfg.blocks[b].end; kk > cfg.blocks[b].start; --kk) {
+      const std::size_t k = kk - 1;
+      liveBefore[k] = cur;
+      if (k < begin)
+        continue;
+      for (int c = 0; c < nc; ++c) {
+        const int acc = slots[candOffs[c]].access[k];
+        if (acc <= 0)
+          continue;
+        if (acc & 2)
+          cur[c] = 0;
+        if (acc & 1)
+          cur[c] = 1;
+      }
+    }
+  }
+  std::vector<long> eligible;
+  for (int c = 0; c < nc; ++c) {
+    const long off = candOffs[c];
+    if (liveBefore[begin][c])
+      continue; // used before any dominating definition
+    bool acrossCall = false;
+    for (std::size_t k = begin; k < end && !acrossCall; ++k)
+      if (dynamic_cast<asmc::Call *>(insts[k]) != nullptr && liveBefore[k][c])
+        acrossCall = true;
+    if (acrossCall)
+      continue;
+    eligible.push_back(off);
+  }
+  if (eligible.empty())
+    return;
+
+  // Register pool: callee-saved registers this function never
+  // references in any width anywhere in its body.
+  static const std::vector<std::pair<std::string, std::vector<std::string>>>
+      pool = {{"%r12", {"%r12", "%r12d", "%r12w", "%r12b"}},
+              {"%r13", {"%r13", "%r13d", "%r13w", "%r13b"}},
+              {"%r14", {"%r14", "%r14d", "%r14w", "%r14b"}},
+              {"%r15", {"%r15", "%r15d", "%r15w", "%r15b"}},
+              {"%rbx", {"%rbx", "%ebx", "%bx", "%bl"}}};
+  std::vector<std::string> freeRegs;
+  for (const auto &entry : pool) {
+    bool used = false;
+    for (std::size_t k = begin; k < end && !used; ++k) {
+      for (const std::string *f : operandFields(insts[k])) {
+        for (const std::string &variant : entry.second)
+          if (f->find(variant) != std::string::npos) {
+            used = true;
+            break;
+          }
+        if (used)
+          break;
+      }
+    }
+    if (!used)
+      freeRegs.push_back(entry.first);
+  }
+  if (freeRegs.empty())
+    return;
+
+  // Priority linear scan: hottest loop-carried slots first; v1
+  // intervals are whole-function (a promoted vreg holds its register
+  // from prologue to epilogue), so allocation is a direct assignment
+  // of the top-k candidates to the free callee-saved registers.
+  std::sort(eligible.begin(), eligible.end(), [&](long a, long b) {
+    return slots[a].loopScore > slots[b].loopScore;
+  });
+  const std::size_t kPromote =
+      std::min(eligible.size(), freeRegs.size());
+  if (kPromote == 0)
+    return;
+  std::map<long, std::string> assignment; // offset -> register
+  for (std::size_t i = 0; i < kPromote; ++i)
+    assignment[eligible[i]] = freeRegs[i];
+
+  // Frame extension for save/restore of the promoted registers.
+  long maxRef = seg.maxFrameRef;
+  for (const auto &kv : slots)
+    maxRef = std::max(maxRef, kv.first);
+  long startMag = (maxRef + 8 + 7) / 8 * 8;
+  std::map<std::string, std::string> saveSlot; // register -> operand
+  long lastMag = startMag;
+  int slotNo = 0;
+  for (const auto &kv : assignment) {
+    const long mag = startMag + 8L * slotNo++;
+    lastMag = mag;
+    saveSlot[kv.second] = "-" + std::to_string(mag) + "(%rbp)";
+  }
+  long delta = lastMag - 8 - seg.subq;
+  if (delta < 0)
+    delta = 0;
+  const long newSubq = seg.subq + ((delta + 15) / 16) * 16;
+  if (auto *subq = dynamic_cast<asmc::Subq *>(insts[seg.subqIdx]))
+    subq->op1 = "$" + std::to_string(newSubq);
+
+  auto makeMov = [](const std::string &from, const std::string &to) {
+    auto *mov = new asmc::Mov;
+    mov->from = from;
+    mov->to = to;
+    mov->size = asmc::QWord;
+    mov->op = asmc::Hard;
+    return mov;
+  };
+
+  // Rewrite operands in place, then splice saves/restores in.
+  for (std::size_t k = begin; k < end; ++k) {
+    for (std::string *f : operandFieldsMut(insts[k])) {
+      long off = 0;
+      if (parseFrameOperand(*f, off)) {
+        const auto it = assignment.find(off);
+        if (it != assignment.end())
+          *f = it->second;
+      }
+    }
+  }
+  std::vector<asmc::Instruction *> repl;
+  for (std::size_t k = seg.labelIdx; k < seg.prologueEnd; ++k)
+    repl.push_back(insts[k]);
+  for (const auto &kv : assignment)
+    repl.push_back(makeMov(kv.second, saveSlot[kv.second]));
+  for (std::size_t k = begin; k < end; ++k) {
+    if (dynamic_cast<asmc::Return *>(insts[k]) != nullptr ||
+        dynamic_cast<asmc::TailJmp *>(insts[k]) != nullptr)
+      for (const auto &kv : assignment)
+        repl.push_back(makeMov(saveSlot[kv.second], kv.second));
+    repl.push_back(insts[k]);
+  }
+  spliceRange(insts, seg.labelIdx, end, std::move(repl));
+
+  irStats.functions += 1;
+  irStats.promoted += static_cast<long>(assignment.size());
+  if (irStatsRequested()) {
+    std::string detail;
+    for (const auto &kv : assignment) {
+      detail += " -" + std::to_string(kv.first) + "(%rbp)->" + kv.second;
+    }
+    std::fprintf(stderr, "[ir] %s:%s\n", seg.name.c_str(), detail.c_str());
+  }
+}
+
+void runIRPasses(std::vector<asmc::Instruction *> &insts) {
+  const ModuleInfo info = analyzeModule(insts);
+  const long before = irStats.promoted;
+  forEachSegmentFresh(insts, [&](const FuncSeg &seg) {
+    runIRPassOnSegment(insts, seg, info);
+  });
+  if (irStats.promoted == before)
+    irStats.skipped += 1;
+  printIRStatsDelta();
+}
+
 } // namespace
 
 void asmc::setFuncEnabled(bool enabled) { funcEnabledFlag = enabled; }
 
 bool asmc::funcEnabled() { return funcEnabledFlag; }
+
+void asmc::setIREnabled(bool enabled) { irEnabledFlag = enabled; }
+
+bool asmc::irEnabled() { return irEnabledFlag; }
 
 void asmc::File::optimize() {
   // The list is stored in reverse emission order (build() inverts it
@@ -3482,6 +4002,18 @@ void asmc::File::optimize() {
   // inliner: --no-opt-asm turns the whole asm optimizer off.
   if (peepholeEnabledFlag && funcEnabledFlag)
     runFuncPasses(insts);
+
+  // Function-local IR pass: liveness + register allocation over the
+  // final function bodies. It must run AFTER the function-level
+  // passes: copy propagation is known to synthesize new frame-slot
+  // loads as substitutes, and the cmov pass creates new slot
+  // operands — either, applied to a slot this pass has promoted,
+  // would read/write the stale memory copy while the live value
+  // sits in the register. The peephole rules that run after this
+  // pass only delete instructions or rewrite register operands;
+  // none synthesizes a frame-slot reference.
+  if (irEnabledFlag)
+    runIRPasses(insts);
 
   // Pass 1: nops and self-moves (the pre-existing rules).
   {
