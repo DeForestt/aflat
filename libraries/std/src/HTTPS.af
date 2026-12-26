@@ -28,6 +28,19 @@ import {len} from "strings" under str;
 // HTTPMessage's parser rebuilds the body as text lines, which would
 // corrupt binary bodies, while this skin keeps the body byte-exact
 // and decodes chunked transfer encoding itself.
+//
+// HttpsSession is the keep-alive form: one TLS connection (one
+// handshake) carries many requests. Responses are framed by their
+// headers — Content-Length or chunked transfer encoding — instead
+// of by connection close, and any bytes past a response are kept
+// for the next one. A response that can only be framed by close
+// (no length, not chunked) is still delivered, and the session
+// reconnects on the next request; the same happens when a server
+// sends Connection: close, or closes an idle connection between
+// requests (a stale connection is retried once, for idempotent
+// methods only). The session's host/port/bundle/timeout govern
+// every request sent through it; a request object contributes its
+// method, path, body, and extra headers.
 // ---------------------------------------------------------------------------
 
 fn https_lower_copy(const uni_string s) -> local uni_string {
@@ -324,7 +337,7 @@ fn https_parse_response(const vector::<byte> raw, const HttpsResponse response) 
     if lines.count() < 1 {
         return -2;
     };
-    const let status_line = lines.get(0).unwrap().copy().trim();
+    const let status_line = lines.get(0).unwrap().copy().trim().trim('\n').trim();
     const let parts = status_line.split(' ');
     if parts.count() < 2 {
         return -3;
@@ -335,13 +348,16 @@ fn https_parse_response(const vector::<byte> raw, const HttpsResponse response) 
         response.set_reason(reason);
     };
     // Headers: lines after the first, in "Name: value" form. The
-    // split on '\r' leaves a leading '\n' on each following line,
-    // which trim removes.
+    // split on '\r' leaves a leading '\n' on each following line;
+    // uni_string.trim() strips one character kind (spaces by
+    // default), so the '\n' needs its own trim pass — without it
+    // every header name silently keeps the newline and no lookup
+    // or framing comparison ever matches.
     mutable i32 content_length = -1;
     mutable bool chunked = false;
     for mutable usize li = 1; li < lines.count(); li = li + 1 {
         const let raw_line = lines.get(li).unwrap().copy();
-        const let line = raw_line.trim();
+        const let line = raw_line.trim().trim('\n').trim();
         if line.len() == 0 {
             continue;
         };
@@ -449,22 +465,13 @@ export shared class HttpsRequest {
     };
 };
 
-export async fn https_request(const HttpsRequest request) -> result::<HttpsResponse> {
-    const let method = request.method;
-    const let host = request.host;
-    const let path = request.path;
-    const let body = request.body;
-    mutable i32 use_port = request.port;
-    if use_port == 0 {
-        use_port = 443;
-    };
-    // Build the request bytes before connecting: the request
-    // does not depend on the connection, so it is fully
-    // serialized up front.
+// Serialize one request. The Host header and the port come from
+// the caller (a session's own settings win over the request's).
+fn https_build_request(const HttpsRequest request, const uni_string host, const i32 use_port, const bool keep_alive) -> local vector::<byte> {
     const let req = vector::<byte>();
-    append_uni(req, method);
+    append_uni(req, request.method);
     append_adr(req, " ");
-    append_uni(req, path);
+    append_uni(req, request.path);
     append_adr(req, " HTTP/1.1\r\n");
     append_adr(req, "Host: ");
     append_uni(req, host);
@@ -483,11 +490,48 @@ export async fn https_request(const HttpsRequest request) -> result::<HttpsRespo
         };
     };
     append_adr(req, "Content-Length: ");
-    append_int(req, body.count() as wrap i32);
+    append_int(req, request.body.count() as wrap i32);
     append_adr(req, "\r\n");
-    append_adr(req, "Connection: close\r\n");
+    if keep_alive {
+        append_adr(req, "Connection: keep-alive\r\n");
+    } else {
+        append_adr(req, "Connection: close\r\n");
+    };
     append_adr(req, "\r\n");
-    append_bytes(req, body);
+    append_bytes(req, request.body);
+    return req;
+};
+
+// Parse a complete raw response into an HttpsResponse result,
+// mapping the parser's codes to messages.
+fn https_finish_response(const vector::<byte> raw) -> result::<HttpsResponse> {
+    const let response = new HttpsResponse();
+    const let parsed = https_parse_response(raw, response);
+    if parsed == -1 {
+        return res.reject::<HttpsResponse>(new Error("https: response has no header terminator"));
+    };
+    if parsed == -2 {
+        return res.reject::<HttpsResponse>(new Error("https: empty response"));
+    };
+    if parsed == -3 {
+        return res.reject::<HttpsResponse>(new Error("https: malformed status line"));
+    };
+    if parsed == -4 {
+        return res.reject::<HttpsResponse>(new Error("https: malformed chunked response body"));
+    };
+    return res.accept::<HttpsResponse>($response);
+};
+
+export async fn https_request(const HttpsRequest request) -> result::<HttpsResponse> {
+    const let host = request.host;
+    mutable i32 use_port = request.port;
+    if use_port == 0 {
+        use_port = 443;
+    };
+    // Build the request bytes before connecting: the request
+    // does not depend on the connection, so it is fully
+    // serialized up front.
+    const let req = https_build_request(request, host, use_port, false);
     const let bundle = https_pick_bundle(request.bundle_path);
     const let connected = await tls.tls_connect(host, use_port, bundle, request.timeout_ms);
     if connected.isErr() {
@@ -518,21 +562,7 @@ export async fn https_request(const HttpsRequest request) -> result::<HttpsRespo
         };
     };
     await conn.close();
-    const let response = new HttpsResponse();
-    const let parsed = https_parse_response(raw, response);
-    if parsed == -1 {
-        return res.reject::<HttpsResponse>(new Error("https: response has no header terminator"));
-    };
-    if parsed == -2 {
-        return res.reject::<HttpsResponse>(new Error("https: empty response"));
-    };
-    if parsed == -3 {
-        return res.reject::<HttpsResponse>(new Error("https: malformed status line"));
-    };
-    if parsed == -4 {
-        return res.reject::<HttpsResponse>(new Error("https: malformed chunked response body"));
-    };
-    return res.accept::<HttpsResponse>($response);
+    return https_finish_response(raw);
 };
 
 // Convenience GET against the system root bundle on port 443.
@@ -541,4 +571,433 @@ export async fn https_get(const uni_string host, const uni_string path) -> resul
     request.set_host(host);
     request.set_path(path);
     return await https_request(request);
+};
+
+// ---------------------------------------------------------------------------
+// Keep-alive framing and HttpsSession.
+// ---------------------------------------------------------------------------
+
+// What one response's headers say about its body and the
+// connection's future. Filled by https_scan_head.
+export shared class HeadScan {
+    public i32 status = 0;
+    public i32 content_length = -1;
+    public bool chunked = false;
+    public bool close_after = false;
+
+    fn init() -> Self {
+        return my;
+    };
+
+    fn del() -> void {
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
+};
+
+// Scan a response head (the bytes through the blank line) for the
+// status and the framing headers. Mirrors the header handling in
+// https_parse_response, without touching a response object.
+fn https_scan_head(const vector::<byte> data, const i32 head_end, const HeadScan scan) -> void {
+    const let head = https_bytes_to_string(data, 0, head_end);
+    const let lines = head.split('\r');
+    if lines.count() < 1 {
+        return;
+    };
+    const let status_line = lines.get(0).unwrap().copy().trim().trim('\n').trim();
+    const let parts = status_line.split(' ');
+    if parts.count() > 1 {
+        scan.status = parse_int_text(parts.get(1).unwrap());
+    };
+    for mutable usize li = 1; li < lines.count(); li = li + 1 {
+        const let raw_line = lines.get(li).unwrap().copy();
+        const let line = raw_line.trim().trim('\n').trim();
+        if line.len() == 0 {
+            continue;
+        };
+        const let colon = line.indexOf(':');
+        if colon < 1 {
+            continue;
+        };
+        const let name_part = line.subString(0, colon);
+        const let trimmed_name = name_part.trim();
+        const let name = https_lower_copy(trimmed_name);
+        const let value_part = line.subString(colon + 1, line.len());
+        const let value = value_part.trim();
+        if name == "content-length" {
+            scan.content_length = parse_int_text(value);
+        };
+        if name == "transfer-encoding" {
+            const let lowered = https_lower_copy(value);
+            if str_contains(lowered, "chunked") {
+                scan.chunked = true;
+            };
+        };
+        if name == "connection" {
+            const let lowered = https_lower_copy(value);
+            if str_contains(lowered, "close") {
+                scan.close_after = true;
+            };
+        };
+    };
+    if scan.status == 101 {
+        scan.close_after = true;
+    };
+};
+
+// The length of the chunked body starting at `start`, including
+// the trailer section after the terminal chunk: > 0 when the body
+// is complete in `data`, 0 when more bytes are needed, -1 when the
+// chunk framing is malformed. (dechunk decodes a body but does not
+// report where it ended, which framing needs.)
+fn https_chunked_end(const vector::<byte> data, const i32 start) -> i32 {
+    const i32 n = data.count() as wrap i32;
+    mutable i32 pos = start;
+    while true {
+        // One chunk-size line, terminated by CRLF.
+        mutable i32 size = 0;
+        mutable bool saw_digit = false;
+        mutable bool in_ext = false;
+        mutable bool line_done = false;
+        while !line_done {
+            if pos >= n {
+                return 0;
+            };
+            const i32 b = data.get(pos as wrap usize).unwrap() as i32;
+            if b == 13 {
+                if pos + 1 >= n {
+                    return 0;
+                };
+                if data.get((pos + 1) as wrap usize).unwrap() != 10 {
+                    return -1;
+                };
+                pos = pos + 2;
+                line_done = true;
+            } else {
+                pos = pos + 1;
+                if b == 59 {
+                    in_ext = true;
+                } else {
+                    if !in_ext {
+                        mutable i32 digit = -1;
+                        if (b >= 48) & (b <= 57) {
+                            digit = b - 48;
+                        };
+                        if (b >= 97) & (b <= 102) {
+                            digit = b - 87;
+                        };
+                        if (b >= 65) & (b <= 70) {
+                            digit = b - 55;
+                        };
+                        if digit < 0 {
+                            return -1;
+                        };
+                        saw_digit = true;
+                        const i32 scaled = size * 16;
+                        size = scaled + digit;
+                    };
+                };
+            };
+        };
+        if !saw_digit {
+            return -1;
+        };
+        if size == 0 {
+            // Trailer section: lines until an empty line. The
+            // section may be empty (a bare CRLF).
+            while true {
+                if pos >= n {
+                    return 0;
+                };
+                if data.get(pos as wrap usize).unwrap() == 13 {
+                    if pos + 1 >= n {
+                        return 0;
+                    };
+                    if data.get((pos + 1) as wrap usize).unwrap() != 10 {
+                        return -1;
+                    };
+                    return pos + 2 - start;
+                };
+                mutable bool eol = false;
+                while !eol {
+                    if pos >= n {
+                        return 0;
+                    };
+                    if data.get(pos as wrap usize).unwrap() == 13 {
+                        if pos + 1 >= n {
+                            return 0;
+                        };
+                        if data.get((pos + 1) as wrap usize).unwrap() != 10 {
+                            return -1;
+                        };
+                        pos = pos + 2;
+                        eol = true;
+                    } else {
+                        pos = pos + 1;
+                    };
+                };
+            };
+        };
+        if pos + size + 2 > n {
+            return 0;
+        };
+        if data.get((pos + size) as wrap usize).unwrap() != 13 {
+            return -1;
+        };
+        if data.get((pos + size + 1) as wrap usize).unwrap() != 10 {
+            return -1;
+        };
+        pos = pos + size + 2;
+    };
+};
+
+// How many bytes of `data` form one complete response: > 0 when a
+// full response is present, 0 when more bytes are needed, -1 when
+// the framing is malformed, -2 when the body can only be delimited
+// by connection close. `scan` receives the header facts either way.
+fn https_frame_total(const vector::<byte> data, const bool head_request, const HeadScan scan) -> i32 {
+    const i32 head_end = find_header_end(data);
+    if head_end < 0 {
+        if data.count() > 65536 {
+            return -1;
+        };
+        return 0;
+    };
+    https_scan_head(data, head_end, scan);
+    if (scan.status >= 100) & (scan.status < 200) & (scan.status != 101) {
+        // An interim response (100 Continue, 103, ...): headers only.
+        return head_end;
+    };
+    if head_request | (scan.status == 204) | (scan.status == 304) {
+        return head_end;
+    };
+    if scan.chunked {
+        const i32 body = https_chunked_end(data, head_end);
+        if body <= 0 {
+            return body;
+        };
+        return head_end + body;
+    };
+    if scan.content_length >= 0 {
+        const i32 total = head_end + scan.content_length;
+        if (data.count() as wrap i32) < total {
+            return 0;
+        };
+        return total;
+    };
+    return -2;
+};
+
+// Copy the first n bytes of src into out.
+fn vec_take(const vector::<byte> src, const i32 n, const vector::<byte> out) -> void {
+    for mutable i32 i = 0; i < n; i = i + 1 {
+        out.push_back(src.get(i as wrap usize).unwrap());
+    };
+};
+
+// A keep-alive HTTPS session to one origin. Set host (and port,
+// bundle_path, timeout_ms as needed), then send HttpsRequest
+// objects with request(); the session connects on first use and
+// reuses the connection until the server closes it, the response
+// framing requires close, or close() is called. Call close()
+// before discarding a live session.
+export shared class HttpsSession {
+    public uni_string host = new uni_string("");
+    public i32 port = 0; // 0 = 443
+    public i32 timeout_ms = 30000;
+    public uni_string bundle_path = new uni_string("");
+    mutable TlsConnection conn = NULL;
+    mutable vector::<byte> pending = new vector::<byte>();
+    mutable bool live = false;
+    mutable bool stale_fail = false;
+
+    fn init() -> Self {
+        return my;
+    };
+
+    fn set_host(const uni_string v) -> void {
+        if my.host != NULL { delete my.host; };
+        my.host = v.copy();
+    };
+
+    fn set_bundle_path(const uni_string v) -> void {
+        if my.bundle_path != NULL { delete my.bundle_path; };
+        my.bundle_path = v.copy();
+    };
+
+    fn del() -> void {
+        if my.host != NULL { delete my.host; };
+        if my.bundle_path != NULL { delete my.bundle_path; };
+        if my.pending != NULL { delete my.pending; };
+        if my.conn != NULL { delete my.conn; };
+    };
+
+    fn endScope() -> void {
+        my.del();
+        af_free(my);
+    };
+
+    // Close the current connection (if any) and forget buffered
+    // bytes. The next request reconnects.
+    async fn drop_conn() -> void {
+        if my.conn != NULL {
+            await my.conn.close();
+            delete my.conn;
+            my.conn = NULL;
+        };
+        my.live = false;
+        if my.pending.count() > 0 {
+            delete my.pending;
+            my.pending = new vector::<byte>();
+        };
+    };
+
+    fn consume(const i32 n) -> void {
+        // The tail is built as a fresh heap vector: a `local`
+        // return value lives in this frame and cannot be sold
+        // into the field.
+        const let tail = new vector::<byte>();
+        const i32 total = my.pending.count() as wrap i32;
+        for mutable i32 i = n; i < total; i = i + 1 {
+            tail.push_back(my.pending.get(i as wrap usize).unwrap());
+        };
+        delete my.pending;
+        my.pending = $tail;
+    };
+
+    // One request/response exchange over the live connection.
+    // Sets stale_fail when the connection died before any response
+    // byte arrived — the caller decides whether a retry is safe.
+    async fn exchange(const vector::<byte> bytes, const bool is_head) -> result::<HttpsResponse> {
+        my.stale_fail = false;
+        const let sent = await my.conn.sendApp(bytes);
+        if sent < 0 {
+            my.stale_fail = true;
+            await my.drop_conn();
+            return res.reject::<HttpsResponse>(new Error("https: failed to send the request"));
+        };
+        mutable bool read_any = false;
+        while true {
+            const let scan = new HeadScan();
+            const i32 frame = https_frame_total(my.pending, is_head, scan);
+            if frame == -1 {
+                await my.drop_conn();
+                return res.reject::<HttpsResponse>(new Error("https: malformed response framing"));
+            };
+            if frame == -2 {
+                // No length and not chunked: the body runs to
+                // connection close. Drain it, deliver it, and let
+                // the next request reconnect.
+                while true {
+                    const let n = await my.conn.recvInto(my.pending, 16384);
+                    if n < 0 {
+                        await my.drop_conn();
+                        return res.reject::<HttpsResponse>(new Error("https: failed reading the response"));
+                    };
+                    if n == 0 {
+                        break;
+                    };
+                    read_any = true;
+                    if my.pending.count() > 33554432 {
+                        await my.drop_conn();
+                        return res.reject::<HttpsResponse>(new Error("https: response exceeds 32 MiB"));
+                    };
+                };
+                // Parse straight from the field buffer (the
+                // parser copies what it keeps), then drop the
+                // connection, which clears the buffer.
+                const let outcome = https_finish_response(my.pending);
+                await my.drop_conn();
+                return outcome;
+            };
+            if frame > 0 {
+                if (scan.status >= 100) & (scan.status < 200) & (scan.status != 101) {
+                    // Interim response: drop it and frame the real one.
+                    my.consume(frame);
+                    continue;
+                };
+                const let raw = vector::<byte>();
+                vec_take(my.pending, frame, raw);
+                my.consume(frame);
+                if scan.close_after {
+                    await my.drop_conn();
+                };
+                return https_finish_response(raw);
+            };
+            const let n = await my.conn.recvInto(my.pending, 16384);
+            if n <= 0 {
+                const bool stale = !read_any & (my.pending.count() == 0);
+                await my.drop_conn();
+                if stale {
+                    my.stale_fail = true;
+                    return res.reject::<HttpsResponse>(new Error("https: connection closed by the peer"));
+                };
+                if n < 0 {
+                    return res.reject::<HttpsResponse>(new Error("https: failed reading the response"));
+                };
+                return res.reject::<HttpsResponse>(new Error("https: connection closed mid-response"));
+            };
+            read_any = true;
+            if my.pending.count() > 33554432 {
+                await my.drop_conn();
+                return res.reject::<HttpsResponse>(new Error("https: response exceeds 32 MiB"));
+            };
+        };
+    };
+
+    // Send one request over the session, connecting first if
+    // needed. The session's host/port/bundle/timeout apply; the
+    // request contributes method, path, body, and extra headers.
+    async fn request(const HttpsRequest req) -> result::<HttpsResponse> {
+        mutable i32 use_port = my.port;
+        if use_port == 0 {
+            use_port = 443;
+        };
+        const let bytes = https_build_request(req, my.host, use_port, true);
+        const bool is_head = req.method.equals(new uni_string("HEAD"));
+        const bool idempotent = is_head | req.method.equals(new uni_string("GET"));
+        mutable i32 attempts = 0;
+        while true {
+            attempts = attempts + 1;
+            const bool reused = my.live;
+            if !my.live {
+                const let bundle = https_pick_bundle(my.bundle_path);
+                const let connected = await tls.tls_connect(my.host, use_port, bundle, my.timeout_ms);
+                if connected.isErr() {
+                    const let inner = connected.unwrapErr();
+                    const let why = inner.render();
+                    return res.reject::<HttpsResponse>(new Error(why));
+                };
+                const let fresh = $connected.unwrap();
+                my.conn = $fresh;
+                my.live = true;
+            };
+            const let outcome = await my.exchange(bytes, is_head);
+            if outcome.isOk() {
+                return outcome;
+            };
+            if my.stale_fail & reused & idempotent & (attempts < 2) {
+                // The server closed an idle connection between
+                // requests. Retry once on a fresh connection.
+                continue;
+            };
+            return outcome;
+        };
+    };
+
+    // Convenience GET of a path over the session.
+    async fn get(const uni_string path) -> result::<HttpsResponse> {
+        const let req = new HttpsRequest();
+        req.set_path(path);
+        return await my.request(req);
+    };
+
+    // Close the connection. The session stays usable; the next
+    // request reconnects.
+    async fn close() -> void {
+        await my.drop_conn();
+    };
 };
