@@ -30,6 +30,8 @@ bool parseCommandLine(int argc, char **argv, CommandLineOptions &opts) {
                                  {"no-opt-inline", no_argument, nullptr, 1007},
                                  {"opt-func", no_argument, nullptr, 1008},
                                  {"no-opt-func", no_argument, nullptr, 1009},
+                                 {"opt-ir", no_argument, nullptr, 1010},
+                                 {"no-opt-ir", no_argument, nullptr, 1011},
                                  {nullptr, 0, nullptr, 0}};
 
   int opt;
@@ -105,6 +107,12 @@ bool parseCommandLine(int argc, char **argv, CommandLineOptions &opts) {
     case 1009:
       opts.optFunc = false;
       break;
+    case 1010:
+      opts.optIR = true;
+      break;
+    case 1011:
+      opts.optIR = false;
+      break;
     case 'h':
     case '?':
       printUsage(argv[0]);
@@ -173,6 +181,8 @@ void printUsage(const char *prog) {
       << "      --no-opt-inline Disable asm-level function inlining\n"
       << "      --opt-func      Enable function-level asm passes (default)\n"
       << "      --no-opt-func   Disable function-level asm passes\n"
+      << "      --opt-ir        Enable function-local IR register allocation\n"
+      << "      --no-opt-ir     Disable function-local IR register allocation\n"
       << "  -V, --version       Display the compiler version\n"
       << "  -h, --help          Display this help message\n";
 }

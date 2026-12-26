@@ -380,6 +380,13 @@ bool inlineEnabled();
 void setFuncEnabled(bool enabled);
 bool funcEnabled();
 
+// Enables/disables the function-local IR pass in File::optimize()
+// (liveness + register allocation promoting hot loop-carried frame
+// slots to callee-saved registers). Shipped default ON, matching the
+// other asm passes; the driver can turn it off with --no-opt-ir.
+void setIREnabled(bool enabled);
+bool irEnabled();
+
 class File {
 public:
   links::LinkedList<Instruction *> text = links::LinkedList<Instruction *>();
