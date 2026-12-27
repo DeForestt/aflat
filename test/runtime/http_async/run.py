@@ -113,13 +113,25 @@ def send_request(port: int, method: str, path: str, body: str | None) -> tuple[s
     req = f"{method} {path} HTTP/1.1\r\nHost: localhost\r\nContent-Length: {len(payload)}\r\n\r\n".encode() + payload
     with socket.create_connection(("127.0.0.1", port), timeout=10) as sock:
         sock.sendall(req)
-        chunks = []
+        # The server frames responses with Content-Length and keeps
+        # the connection open (HTTP/1.1 keep-alive); read exactly one
+        # framed response, then close.
+        raw_bytes = b""
         while True:
+            head, sep, body = raw_bytes.partition(b"\r\n\r\n")
+            if sep:
+                length = None
+                for line in head.split(b"\r\n")[1:]:
+                    if line.lower().startswith(b"content-length:"):
+                        length = int(line.split(b":", 1)[1].strip())
+                if length is not None and len(body) >= length:
+                    raw_bytes = head + sep + body[:length]
+                    break
             data = sock.recv(65536)
             if not data:
                 break
-            chunks.append(data)
-    raw = b"".join(chunks).decode("utf-8", "replace")
+            raw_bytes += data
+    raw = raw_bytes.decode("utf-8", "replace")
     head, _, resp_body = raw.partition("\r\n\r\n")
     lines = head.split("\r\n")
     status_line = lines[0]

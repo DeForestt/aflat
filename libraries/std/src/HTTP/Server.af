@@ -4,6 +4,7 @@
 import Endpoint, AsyncEndpoint, NotFoundImpl from "HTTP/Endpoint";
 import TransportOptions, RequestBuffer from "HTTP/Transport";
 import {transportStatusResponse} from "HTTP/Transport" under transport;
+import {responseClosesConnection} from "HTTP/Transport" under transport;
 import Socket from "Socket";
 import {listenTcp, acceptAsync, writeAllAsync, deadline} from "Socket" under net;
 import {len} from "strings" under str;
@@ -122,6 +123,36 @@ fn errorResponse(const Error err) -> HTTPResponse {
 // error envelope, and serialization, over the AsyncEndpoints, with
 // the handler awaited. The handler's result is an owned
 // result::<HTTPResponse>, never a loan (finding #33).
+
+fn lowerCopyOf(const uni_string value) -> uni_string {
+    const uni_string out = new uni_string("");
+    for int i = 0; i < value.len(); i = i + 1 {
+        const i32 code = 0 + value.at(i);
+        mutable i32 lowered = code;
+        if (code >= 65) & (code <= 90) lowered = code + 32;
+        out.push_in_place(lowered as wrap char);
+    };
+    return out;
+};
+
+// Whether the connection ends after this request's response:
+// HTTP/1.1 stays open unless the request says `Connection: close`;
+// HTTP/1.0 closes unless it says `Connection: keep-alive`.
+fn requestWantsClose(const HTTPMessage msg) -> bool {
+    const option::<uni_string> conn = msg.getHeader("Connection");
+    mutable bool hasClose = false;
+    mutable bool hasKeepAlive = false;
+    if conn.isSome() {
+        const uni_string value = lowerCopyOf(conn.expect("Connection header vanished"));
+        if value.contains(new uni_string("close")) hasClose = true;
+        if value.contains(new uni_string("keep-alive")) hasKeepAlive = true;
+    };
+    if msg.version.equals(new uni_string("HTTP/1.0")) {
+        return !hasKeepAlive;
+    };
+    return hasClose;
+};
+
 async fn dispatchAsyncCore(const Server server, const adr _msg) -> adr {
     const let msg = parseRequestMessage(_msg);
     const uni_string method = http.methodToString(msg.method);
@@ -148,7 +179,7 @@ async fn dispatchAsyncCore(const Server server, const adr _msg) -> adr {
                 shortResponse = $decision.expect("Missing middleware response");
             };
             shortResponse = await server.runAfterAsync(processed, shortResponse, e.metadata, before.reached);
-            return server.renderResponse(shortResponse);
+            return server.renderForRequest(shortResponse, msg);
         };
         result::<HTTPResponse> response;
         const task<result::<HTTPResponse>><AsyncEndpoint, Server, HTTPMessage, uni_string> dispatch = e.dispatch;
@@ -167,18 +198,18 @@ async fn dispatchAsyncCore(const Server server, const adr _msg) -> adr {
             r = $response.expect("HTTP handler response was unexpectedly empty");
         };
         r = await server.runAfterAsync(processed, r, e.metadata, before.reached);
-        return server.renderResponse(r);
+        return server.renderForRequest(r, msg);
     };
 
     if server.notFound != NULL {
         const let notFound = server.notFound;
         const let handler = notFound.imp;
         const HTTPResponse r = handler(server, data);
-        return server.renderResponse(r);
+        return server.renderForRequest(r, msg);
     };
     const uni_string text = `Endpoint: [{method}] {endpoint} not implemented`;
     const HTTPResponse r = new HTTPResponse(text.cstr(), "501", "Not Implemented");
-    return server.renderResponse(r);
+    return server.renderForRequest(r, msg);
 };
 
 // One connection's lifetime as a task: read the request (suspending
@@ -187,17 +218,21 @@ async fn dispatchAsyncCore(const Server server, const adr _msg) -> adr {
 // with the same canned responses the synchronous transport sends.
 async fn serveConnectionCore(const Server server, const int descriptor, const TransportOptions options, const AsyncServeState state) -> void {
     const let client = Socket(descriptor);
-    const let request = makeRequestBuffer();
-    const int status = await request.receiveAsync(client.fd(), options);
-    if status == 200 {
-        const adr response = await dispatchAsyncCore(server, request.data());
-        if response != NULL {
-            await net.writeAllAsync(client.fd(), response, str.len(response), net.deadline(options.timeoutMs));
-            af_free(response);
+    while true {
+        const let request = makeRequestBuffer();
+        const int status = await request.receiveAsync(client.fd(), options);
+        if status == 0 break;
+        if status != 200 {
+            const adr rejected = transport.transportStatusResponse(status);
+            await net.writeAllAsync(client.fd(), rejected, str.len(rejected), net.deadline(options.timeoutMs));
+            break;
         };
-    } else if status != 0 {
-        const adr response = transport.transportStatusResponse(status);
+        const adr response = await dispatchAsyncCore(server, request.data());
+        if response == NULL break;
         await net.writeAllAsync(client.fd(), response, str.len(response), net.deadline(options.timeoutMs));
+        const bool closing = transport.responseClosesConnection(response);
+        af_free(response);
+        if closing break;
     };
     state.inflight = state.inflight - 1;
 };
@@ -439,6 +474,14 @@ shared class Server {
         return current;
     };
 
+    // Renders a response for a specific request, marking it
+    // `Connection: close` when the request's version or Connection
+    // header ends the connection after this response.
+    fn renderForRequest(const HTTPResponse r, const HTTPMessage msg) -> adr {
+        r.setCloseAfter(requestWantsClose(msg));
+        return my.renderResponse(r);
+    };
+
     fn renderResponse(const HTTPResponse r) -> adr {
         const uni_string out = r.toString();
         const int outBytes = out.len() + 1;
@@ -474,7 +517,7 @@ shared class Server {
                     shortResponse = $decision.expect("Missing middleware response");
                 };
                 shortResponse = my.runAfter(processed, shortResponse, e.metadata, before.reached);
-                return my.renderResponse(shortResponse);
+                return my.renderForRequest(shortResponse, msg);
             };
             const let dispatch = e.dispatch;
             result::<HTTPResponse> response;
@@ -493,18 +536,18 @@ shared class Server {
                 r = $response.expect("HTTP handler response was unexpectedly empty");
             };
             r = my.runAfter(processed, r, e.metadata, before.reached);
-            return my.renderResponse(r);
+            return my.renderForRequest(r, msg);
         };
 
         if my.notFound != NULL {
             const let notFound = my.notFound;
             const let handler = notFound.imp;
             const HTTPResponse r = handler(my, data);
-            return my.renderResponse(r);
+            return my.renderForRequest(r, msg);
         };
         const uni_string text = `Endpoint: [{method}] {endpoint} not implemented`;
         const HTTPResponse r = new HTTPResponse(text.cstr(), "501", "Not Implemented");
-        return my.renderResponse(r);
+        return my.renderForRequest(r, msg);
     };
 
     // Thin wrapper over dispatchAsyncCore (above). The receiver is

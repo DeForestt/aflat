@@ -250,6 +250,53 @@ unique class RequestBuffer {
     };
 };
 
+
+// True when the response head carries a `Connection: close` header.
+// The serve loops continue with the next request on the connection
+// unless the response says close (transport-level rejections always
+// close; they are answered outside the loop).
+export fn responseClosesConnection(const adr response) -> bool {
+    int total = str.len(response);
+    int headEnd = -1;
+    for int i = 0; i + 3 < total; i = i + 1 {
+        if (byteAt(response, i) == '\r') & (byteAt(response, i + 1) == '\n') &
+        (byteAt(response, i + 2) == '\r') & (byteAt(response, i + 3) == '\n') {
+            headEnd = i;
+            break;
+        };
+    };
+    if headEnd < 0 return true;
+    // Skip the status line.
+    int position = 0;
+    while position + 1 < headEnd {
+        if (byteAt(response, position) == '\r') & (byteAt(response, position + 1) == '\n') break;
+        position = position + 1;
+    };
+    position = position + 2;
+    while position < headEnd {
+        int end = position;
+        while end + 1 < headEnd + 2 {
+            if (byteAt(response, end) == '\r') & (byteAt(response, end + 1) == '\n') break;
+            end = end + 1;
+        };
+        int colon = position;
+        while (colon < end) & (byteAt(response, colon) != ':') {
+            colon = colon + 1;
+        };
+        if headerIs(response, position, colon - position, "connection") {
+            int value = colon + 1;
+            while value + 4 < end {
+                if (byteAt(response, value) == 'c') | (byteAt(response, value) == 'C') {
+                    if headerIs(response, value, 5, "close") return true;
+                };
+                value = value + 1;
+            };
+        };
+        position = end + 2;
+    };
+    return false;
+};
+
 private fn errorResponse(const int status) -> adr {
     if status == -400 return "HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
     if status == -408 return "HTTP/1.1 408 Request Timeout\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
@@ -261,23 +308,31 @@ private fn errorResponse(const int status) -> adr {
 
 private fn handleConnection(const int descriptor, const adr handler, const adr data, const TransportOptions options) -> void {
     const let client = Socket(descriptor);
-    const let request = RequestBuffer();
-    const int status = request.receive(client.fd(), options);
-    if status == 0 return;
-    if status != 200 {
-        const adr response = errorResponse(status);
+    // Keep-alive: serve requests until the peer goes away, a
+    // transport-level rejection answers (those always close), or a
+    // response marks the connection for closing. receive() never
+    // reads past the current request, so bytes of a pipelined next
+    // request stay in the socket for the next iteration.
+    while true {
+        const let request = RequestBuffer();
+        const int status = request.receive(client.fd(), options);
+        if status == 0 return;
+        if status != 200 {
+            const adr rejected = errorResponse(status);
+            net.writeAll(client.fd(), rejected, str.len(rejected), net.deadline(options.timeoutMs));
+            return;
+        };
+        adr response = NULL;
+        if options.legacyCallback {
+            handler(request.data(), ?response, data);
+        } else {
+            response = handler(request.data(), data);
+        };
+        if response == NULL return;
         net.writeAll(client.fd(), response, str.len(response), net.deadline(options.timeoutMs));
-        return;
-    };
-    adr response = NULL;
-    if options.legacyCallback {
-        handler(request.data(), ?response, data);
-    } else {
-        response = handler(request.data(), data);
-    };
-    if response != NULL {
-        net.writeAll(client.fd(), response, str.len(response), net.deadline(options.timeoutMs));
+        const bool closing = responseClosesConnection(response);
         af_free(response);
+        if closing return;
     };
 };
 
