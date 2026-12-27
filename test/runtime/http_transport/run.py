@@ -80,6 +80,18 @@ def request(body=b'', path=b'/echo'):
 def response(peer):
     data = bytearray()
     while True:
+        # A response framed with Content-Length is complete once the
+        # body arrives (the server may keep the connection open);
+        # anything else is close-delimited and ends at EOF.
+        head, sep, body = bytes(data).partition(b'\r\n\r\n')
+        if sep:
+            length = None
+            for line in head.split(b'\r\n')[1:]:
+                if line.lower().startswith(b'content-length:'):
+                    length = int(line.split(b':', 1)[1].strip())
+            if length is not None and len(body) >= length:
+                data = bytearray(head + sep + body[:length])
+                break
         try:
             chunk = peer.recv(65536)
         except ConnectionResetError:

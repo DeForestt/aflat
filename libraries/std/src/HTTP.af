@@ -786,6 +786,7 @@ shared class HTTPResponse {
     private uni_string statusMessage = new uni_string("");
     private uni_string statusCode = new uni_string("");
     private uni_string body = new uni_string("");
+    private mutable bool closeAfter = false;
 
     fn __from__(const HTTPResponse other) -> Self {
         my.statusMessage = other.statusMessage.copy();
@@ -840,6 +841,19 @@ shared class HTTPResponse {
         my.body = new uni_string(body);
     };
 
+    // Marks the response as the last one on its connection: the
+    // renderer emits `Connection: close` and the serve loops close
+    // after writing it. The server sets this from the request (an
+    // HTTP/1.0 request without keep-alive, or an explicit
+    // `Connection: close`); handlers may set it directly.
+    void setCloseAfter(const bool value) {
+        my.closeAfter = value;
+    };
+
+    fn getCloseAfter() -> bool {
+        return my.closeAfter;
+    };
+
     uni_string getHeaders() {
         const uni_string ret = new uni_string("");
         const vector::<uni_string> keys = my.headers.keys();
@@ -862,9 +876,22 @@ shared class HTTPResponse {
         ret.append_raw(" ");
         ret.append(my.statusMessage);
         ret.append_raw("\r\n");
-        ret.append_raw("Connection: close\r\n");
+        if my.closeAfter {
+            ret.append_raw("Connection: close\r\n");
+        };
         const uni_string renderedHeaders = my.getHeaders();
         ret.append(renderedHeaders);
+        if my.getHeader("Content-Length").isNone() {
+            // Frame the body by length so the connection can stay
+            // open for the next request; a handler that set its own
+            // Content-Length keeps it.
+            const adr lenBuf = af_malloc(24);
+            str.int_toString(my.body.len(), lenBuf);
+            ret.append_raw("Content-Length: ");
+            ret.append(new uni_string(lenBuf));
+            ret.append_raw("\r\n");
+            af_free(lenBuf);
+        };
         ret.append_raw("\r\n");
         ret.append(my.body);
         return ret;
